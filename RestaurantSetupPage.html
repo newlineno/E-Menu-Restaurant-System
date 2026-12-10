@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, Tahoma, sans-serif;
+      color: #1f2937;
+      background: #f4f6fa;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: auto;
+    }
+
+    .header {
+      padding: 22px;
+      color: white;
+      background: linear-gradient(135deg, #183153, #2865a0);
+      border-radius: 16px;
+      margin-bottom: 18px;
+    }
+
+    .header h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 13px;
+      opacity: .9;
+      line-height: 1.6;
+    }
+
+    .section {
+      background: white;
+      padding: 18px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.04);
+    }
+
+    .section h3 {
+      margin: 0 0 16px;
+      font-size: 16px;
+      color: #183153;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 7px;
+    }
+
+    .required {
+      color: #dc2626;
+    }
+
+    input,
+    textarea {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d5dce5;
+      border-radius: 9px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: #3478bd;
+      box-shadow: 0 0 0 3px rgba(52,120,189,.1);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 75px;
+    }
+
+    .readonly {
+      padding: 12px;
+      border-radius: 9px;
+      background: #f0f4f8;
+      font-size: 14px;
+      color: #334155;
+    }
+
+    .hint {
+      color: #64748b;
+      font-size: 11px;
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      background: #183153;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    .message {
+      display: none;
+      padding: 12px;
+      margin-bottom: 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .success {
+      display: block;
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .error {
+      display: block;
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .footer {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 11px;
+      padding: 10px;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 12px;
+      }
+
+      .section {
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <div class="header">
+      <h2>ตั้งค่าร้านอาหาร</h2>
+      <p>
+        กรอกข้อมูลพื้นฐานของร้านและสาขาหลัก
+        ข้อมูลนี้สามารถกลับมาแก้ไขได้ภายหลัง
+      </p>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <form id="setupForm">
+
+      <div class="section">
+        <h3>ข้อมูลร้านอาหาร</h3>
+
+        <div class="field">
+          <label>ชื่อร้านอาหาร <span class="required">*</span></label>
+          <input
+            type="text"
+            id="restaurantName"
+            maxlength="150"
+            required
+            placeholder="เช่น ร้านอาหารบ้านสวน">
+        </div>
+
+        <div class="field">
+          <label>ชื่อจดทะเบียน / ชื่อนิติบุคคล</label>
+          <input
+            type="text"
+            id="legalName"
+            maxlength="200"
+            placeholder="ไม่บังคับ">
+        </div>
+
+        <div class="field">
+          <label>เบอร์โทรศัพท์</label>
+          <input
+            type="tel"
+            id="phone"
+            maxlength="40"
+            placeholder="เบอร์โทรร้าน">
+        </div>
+
+        <div class="field">
+          <label>อีเมล</label>
+          <input
+            type="email"
+            id="email"
+            maxlength="150"
+            placeholder="example@email.com">
+        </div>
+
+        <div class="field">
+          <label>ที่อยู่ร้าน</label>
+          <textarea
+            id="address"
+            maxlength="1000"
+            placeholder="กรอกที่อยู่ร้านอาหาร"></textarea>
+        </div>
+
+        <div class="field">
+          <label>ลิงก์โลโก้ร้าน</label>
+          <input
+            type="url"
+            id="logoUrl"
+            maxlength="1000"
+            placeholder="https://...">
+          <div class="hint">
+            ใส่ลิงก์รูปภาพที่เปิดดูได้โดยตรง หรือเว้นว่างไว้ก่อนก็ได้
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>ข้อมูลสาขาหลัก</h3>
+
+        <div class="field">
+          <label>ชื่อสาขา <span class="required">*</span></label>
+          <input
+            type="text"
+            id="branchName"
+            maxlength="150"
+            required
+            placeholder="เช่น สาขาหลัก">
+        </div>
+
+        <div class="field">
+          <label>เขตเวลา</label>
+          <div class="readonly">Asia/Bangkok (เวลาไทย)</div>
+        </div>
+
+        <div class="field">
+          <label>สกุลเงิน</label>
+          <div class="readonly">THB — บาทไทย (฿)</div>
+        </div>
+
+        <div class="field">
+          <label>ภาษา</label>
+          <div class="readonly">ไทย (th-TH)</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>ยืนยันข้อมูล</h3>
+        <p class="hint">
+          การบันทึกครั้งแรกจะสร้างร้านหลักและสาขาหลัก
+          หากมีข้อมูลอยู่แล้ว ระบบจะอัปเดตข้อมูลรายการแรก
+          โดยไม่ลบข้อมูลเดิมในตารางอื่น
+        </p>
+
+        <button type="submit" id="saveButton">
+          บันทึกข้อมูลร้านอาหาร
+        </button>
+      </div>
+
+    </form>
+
+    <div class="footer">
+      E-Menu & Restaurant Management System
+    </div>
+
+  </div>
+
+  <script>
+    const form = document.getElementById('setupForm');
+    const saveButton = document.getElementById('saveButton');
+    const messageBox = document.getElementById('message');
+
+    function showMessage(text, type) {
+      messageBox.textContent = text;
+      messageBox.className = 'message ' + type;
+    }
+
+    function loadData() {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (!result || !result.success) return;
+
+          const restaurant = result.restaurant || {};
+          const branch = result.branch || {};
+
+          document.getElementById('restaurantName').value =
+            restaurant.restaurant_name || '';
+
+          document.getElementById('legalName').value =
+            restaurant.legal_name || '';
+
+          document.getElementById('phone').value =
+            restaurant.phone || '';
+
+          document.getElementById('email').value =
+            restaurant.email || '';
+
+          document.getElementById('address').value =
+            restaurant.address || '';
+
+          document.getElementById('logoUrl').value =
+            restaurant.logo_url || '';
+
+          document.getElementById('branchName').value =
+            branch.branch_name || '';
+        })
+        .withFailureHandler(function(error) {
+          showMessage(
+            error.message || 'ไม่สามารถโหลดข้อมูลเดิมได้',
+            'error'
+          );
+        })
+        .getRestaurantSetupData();
+    }
+
+    form.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      if (!form.reportValidity()) return;
+
+      const data = {
+        restaurantName:
+          document.getElementById('restaurantName').value,
+
+        legalName:
+          document.getElementById('legalName').value,
+
+        phone:
+          document.getElementById('phone').value,
+
+        email:
+          document.getElementById('email').value,
+
+        address:
+          document.getElementById('address').value,
+
+        logoUrl:
+          document.getElementById('logoUrl').value,
+
+        branchName:
+          document.getElementById('branchName').value
+      };
+
+      saveButton.disabled = true;
+      saveButton.textContent = 'กำลังบันทึกข้อมูล...';
+
+      messageBox.className = 'message';
+      messageBox.textContent = '';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          saveButton.disabled = false;
+          saveButton.textContent = 'บันทึกข้อมูลร้านอาหาร';
+
+          showMessage(
+            'บันทึกข้อมูลเรียบร้อยแล้ว\n' +
+            'รหัสร้าน: ' + result.restaurantId + '\n' +
+            'รหัสสาขา: ' + result.branchId,
+            'success'
+          );
+        })
+        .withFailureHandler(function(error) {
+          saveButton.disabled = false;
+          saveButton.textContent = 'บันทึกข้อมูลร้านอาหาร';
+
+          showMessage(
+            error.message || 'เกิดข้อผิดพลาดในการบันทึก',
+            'error'
+          );
+        })
+        .saveRestaurantSetup(data);
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
