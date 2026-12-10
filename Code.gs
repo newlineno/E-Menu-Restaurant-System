@@ -21,8 +21,8 @@
 const APP_CONFIG = Object.freeze({
   NAME: 'E-Menu & Restaurant Management System',
   VERSION: '1.0.0',
-  TIMEZONE: 'Asia/Vientiane',
-  CURRENCY: 'LAK',
+  TIMEZONE: 'Asia/Bangkok',
+  CURRENCY: 'THB',
 
   HEADER_COLOR: '#183153',
   HEADER_TEXT_COLOR: '#FFFFFF',
@@ -770,12 +770,10 @@ const APP_CONFIG = Object.freeze({
   ]
 });
 
-
 /**
  * เพิ่มเมนูใน Google Sheets
  */
 function onOpen() {
-
   SpreadsheetApp.getUi()
     .createMenu('E-Menu System')
     .addItem(
@@ -786,10 +784,13 @@ function onOpen() {
       'ตรวจสอบโครงสร้างฐานข้อมูล',
       'validateRestaurantDatabase'
     )
+    .addSeparator()
+    .addItem(
+      'ตั้งค่าร้านอาหารและสาขาหลัก',
+      'openRestaurantSetup'
+    )
     .addToUi();
-
 }
-
 
 /**
  * ติดตั้งฐานข้อมูล

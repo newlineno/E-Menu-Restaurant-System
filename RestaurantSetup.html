@@ -456,29 +456,53 @@ function getFirstDataObject_(sheet, headers) {
 }
 
 /**
- * หาแถวข้อมูลแรกที่มีข้อมูล
+ * หาแถวข้อมูลแรกที่มีสถานะ ACTIVE
+ * หากไม่มีแถว ACTIVE จะคืนค่า null
  */
 function findFirstActiveDataRow_(sheet) {
   const lastRow = sheet.getLastRow();
 
   if (lastRow < 2) return null;
 
+  const lastColumn = sheet.getLastColumn();
+
+  const headers = sheet
+    .getRange(1, 1, 1, lastColumn)
+    .getDisplayValues()[0];
+
+  const statusIndex = headers.indexOf('status');
+
+  if (statusIndex === -1) {
+    throw new Error(
+      'ไม่พบคอลัมน์ status ในชีต ' + sheet.getName()
+    );
+  }
+
   const values = sheet.getRange(
     2,
     1,
     lastRow - 1,
-    sheet.getLastColumn()
+    lastColumn
   ).getValues();
 
   for (let i = 0; i < values.length; i++) {
-    if (values[i].some(value => value !== '' && value !== null)) {
+    const row = values[i];
+
+    const hasData = row.some(
+      value => value !== '' && value !== null
+    );
+
+    const status = String(
+      row[statusIndex] || ''
+    ).trim().toUpperCase();
+
+    if (hasData && status === 'ACTIVE') {
       return i + 2;
     }
   }
 
   return null;
 }
-
 /**
  * แปลงแถวเป็น Object
  */
