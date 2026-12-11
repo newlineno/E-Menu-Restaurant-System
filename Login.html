@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <title>E-Menu — เข้าสู่ระบบ</title>
+
+  <style>
+    :root {
+      --navy: #183153;
+      --blue: #2878c8;
+      --blue-dark: #1e5f9f;
+      --bg: #f3f6fa;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dce3ec;
+      --danger: #c62828;
+      --success: #16834a;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family:
+        Arial,
+        Tahoma,
+        sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--white);
+      border-radius: 18px;
+      padding: 34px;
+      box-shadow: 0 12px 40px rgba(24, 49, 83, 0.09);
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .brand-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 15px;
+      color: white;
+      background: var(--navy);
+      font-size: 27px;
+      font-weight: 800;
+    }
+
+    .brand h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 23px;
+      font-weight: 800;
+    }
+
+    .brand p {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      color: #374151;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .field input {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+      font-size: 15px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .field input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(40, 120, 200, .12);
+    }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-wrap input {
+      padding-right: 74px;
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 49px;
+      border: 0;
+      border-radius: 10px;
+      margin-top: 7px;
+      color: white;
+      background: var(--blue);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .submit-btn:hover {
+      background: var(--blue-dark);
+    }
+
+    .submit-btn:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+    }
+
+    .message {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 9px;
+      margin-bottom: 17px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .message.error {
+      display: block;
+      color: var(--danger);
+      background: #fff0f0;
+      border: 1px solid #ffd6d6;
+    }
+
+    .message.success {
+      display: block;
+      color: var(--success);
+      background: #effaf3;
+      border: 1px solid #ccebd7;
+    }
+
+    .footer {
+      margin-top: 25px;
+      text-align: center;
+      color: #9ca3af;
+      font-size: 11px;
+    }
+
+    .loading-screen {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 15px;
+      border: 3px solid #dbe6f2;
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .dashboard {
+      display: none;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 17px 25px;
+      background: var(--navy);
+      color: white;
+    }
+
+    .topbar-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .logout-btn {
+      padding: 9px 14px;
+      border: 1px solid rgba(255,255,255,.4);
+      border-radius: 8px;
+      color: white;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .dashboard-content {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 30px 22px;
+    }
+
+    .welcome-card {
+      padding: 25px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(24,49,83,.05);
+    }
+
+    .welcome-card h2 {
+      margin: 0 0 10px;
+      color: var(--navy);
+      font-size: 21px;
+    }
+
+    .welcome-card p {
+      margin: 7px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .permission-section {
+      margin-top: 22px;
+      padding: 22px;
+      background: white;
+      border-radius: 15px;
+    }
+
+    .permission-section h3 {
+      margin: 0 0 15px;
+      color: var(--navy);
+      font-size: 15px;
+    }
+
+    .permission-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .permission-tag {
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: #edf4fc;
+      color: #285b8d;
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .empty-permission {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 480px) {
+      .page {
+        padding: 15px;
+      }
+
+      .login-card {
+        padding: 25px 21px;
+      }
+
+      .topbar {
+        padding: 14px 16px;
+      }
+
+      .dashboard-content {
+        padding: 20px 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOGIN -->
+  <main id="loginPage" class="page">
+    <section class="login-card">
+
+      <div id="initialLoading" class="loading-screen">
+        <div class="spinner"></div>
+        กำลังตรวจสอบ Session...
+      </div>
+
+      <div id="loginContent" style="display:none">
+
+        <div class="brand">
+          <div class="brand-icon">E</div>
+          <h1>E-Menu</h1>
+          <p>Restaurant Management System</p>
+        </div>
+
+        <div id="messageBox" class="message"></div>
+
+        <form id="loginForm">
+
+          <div class="field">
+            <label for="username">Username</label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              maxlength="40"
+              required
+              placeholder="กรอกชื่อผู้ใช้">
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+
+            <div class="password-wrap">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                maxlength="128"
+                required
+                placeholder="กรอกรหัสผ่าน">
+
+              <button
+                type="button"
+                id="togglePassword"
+                class="toggle-password">
+                แสดง
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="loginButton"
+            type="submit"
+            class="submit-btn">
+            เข้าสู่ระบบ
+          </button>
+
+        </form>
+
+        <div class="footer">
+          E-Menu & Restaurant Management System
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+
+  <!-- AUTHENTICATED LANDING PAGE -->
+  <main id="dashboardPage" class="dashboard">
+
+    <header class="topbar">
+      <div class="topbar-title">E-Menu System</div>
+
+      <button
+        type="button"
+        id="logoutButton"
+        class="logout-btn">
+        ออกจากระบบ
+      </button>
+    </header>
+
+    <section class="dashboard-content">
+
+      <div class="welcome-card">
+        <h2 id="welcomeName">ยินดีต้อนรับ</h2>
+
+        <p id="welcomeUsername"></p>
+        <p id="welcomeRole"></p>
+        <p id="welcomeBranch"></p>
+        <p id="sessionExpiry"></p>
+      </div>
+
+      <div class="permission-section">
+        <h3>สิทธิ์การใช้งานบัญชีนี้</h3>
+        <div id="permissionList" class="permission-list"></div>
+      </div>
+
+    </section>
+  </main>
+
+
+  <script>
+    'use strict';
+
+    const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+    let currentToken = '';
+    let isSubmitting = false;
+
+
+    /**
+     * เริ่มต้นหน้า
+     */
+    document.addEventListener('DOMContentLoaded', function() {
+      document
+        .getElementById('loginForm')
+        .addEventListener('submit', handleLogin);
+
+      document
+        .getElementById('togglePassword')
+        .addEventListener('click', togglePassword);
+
+      document
+        .getElementById('logoutButton')
+        .addEventListener('click', handleLogout);
+
+      checkExistingSession();
+    });
+
+
+    /**
+     * ตรวจ Session ที่เก็บไว้ใน sessionStorage
+     */
+    function checkExistingSession() {
+      const token = sessionStorage.getItem(SESSION_KEY);
+
+      if (!token) {
+        showLogin();
+        return;
+      }
+
+      currentToken = token;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (!result || result.success !== true) {
+            clearSession();
+            showLogin();
+            return;
+          }
+
+          showDashboard(result);
+        })
+        .withFailureHandler(function() {
+          clearSession();
+          showLogin();
+        })
+        .getAppBootstrap(token);
+    }
+
+
+    /**
+     * Login
+     */
+    function handleLogin(event) {
+      event.preventDefault();
+
+      if (isSubmitting) {
+        return;
+      }
+
+      const username =
+        document.getElementById('username').value.trim();
+
+      const password =
+        document.getElementById('password').value;
+
+      if (!username || !password) {
+        showMessage('กรุณากรอก Username และ Password', 'error');
+        return;
+      }
+
+      isSubmitting = true;
+      setLoginLoading(true);
+      hideMessage();
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          isSubmitting = false;
+          setLoginLoading(false);
+
+          if (!result || result.success !== true || !result.token) {
+            showMessage('ไม่สามารถเข้าสู่ระบบได้', 'error');
+            return;
+          }
+
+          currentToken = result.token;
+
+          // เก็บเฉพาะ App Session Token
+          // ไม่เก็บ Password หรือ Firebase Token
+          sessionStorage.setItem(
+            SESSION_KEY,
+            result.token
+          );
+
+          document.getElementById('password').value = '';
+
+          showDashboard({
+            success: true,
+            user: result.user,
+            permissions: result.permissions,
+            expiresAt: result.expiresAt
+          });
+        })
+        .withFailureHandler(function(error) {
+          isSubmitting = false;
+          setLoginLoading(false);
+
+          const message =
+            error && error.message
+              ? error.message
+              : 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่';
+
+          showMessage(message, 'error');
+        })
+        .loginWithFirebase({
+          username: username,
+          password: password
+        });
+    }
+
+
+    /**
+     * แสดง / ซ่อน Password
+     */
+    function togglePassword() {
+      const input = document.getElementById('password');
+      const button = document.getElementById('togglePassword');
+
+      if (input.type === 'password') {
+        input.type = 'text';
+        button.textContent = 'ซ่อน';
+      } else {
+        input.type = 'password';
+        button.textContent = 'แสดง';
+      }
+    }
+
+
+    /**
+     * แสดง Dashboard หลังยืนยัน Session
+     */
+    function showDashboard(data) {
+      if (!data || !data.user) {
+        clearSession();
+        showLogin();
+        return;
+      }
+
+      const user = data.user;
+      const permissions = Array.isArray(data.permissions)
+        ? data.permissions
+        : [];
+
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('dashboardPage').style.display = 'block';
+
+      document.getElementById('welcomeName').textContent =
+        'ยินดีต้อนรับ ' + (user.displayName || '');
+
+      document.getElementById('welcomeUsername').textContent =
+        'Username: ' + (user.username || '');
+
+      document.getElementById('welcomeRole').textContent =
+        'บทบาท: ' + (user.roleName || user.roleCode || '');
+
+      document.getElementById('welcomeBranch').textContent =
+        'สาขา: ' + (user.branchId || '-');
+
+      document.getElementById('sessionExpiry').textContent =
+        'Session หมดอายุ: ' +
+        formatDate(data.expiresAt);
+
+      renderPermissions(permissions);
+    }
+
+
+    /**
+     * แสดงรายการ Permission
+     */
+    function renderPermissions(permissions) {
+      const container =
+        document.getElementById('permissionList');
+
+      container.textContent = '';
+
+      if (permissions.indexOf('*') >= 0) {
+        const tag = document.createElement('span');
+        tag.className = 'permission-tag';
+        tag.textContent = 'ทุกสิทธิ์ (OWNER)';
+        container.appendChild(tag);
+        return;
+      }
+
+      if (!permissions.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-permission';
+        empty.textContent = 'ยังไม่มีสิทธิ์ที่ได้รับอนุญาต';
+        container.appendChild(empty);
+        return;
+      }
+
+      permissions.forEach(function(permission) {
+        const tag = document.createElement('span');
+
+        tag.className = 'permission-tag';
+        tag.textContent = permission;
+
+        container.appendChild(tag);
+      });
+    }
+
+
+    /**
+     * Logout
+     */
+    function handleLogout() {
+      const token = currentToken ||
+        sessionStorage.getItem(SESSION_KEY);
+
+      if (!token) {
+        clearSession();
+        showLogin();
+        return;
+      }
+
+      const button =
+        document.getElementById('logoutButton');
+
+      button.disabled = true;
+      button.textContent = 'กำลังออกจากระบบ...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          clearSession();
+          showLogin();
+        })
+        .withFailureHandler(function() {
+          // หาก Server ติดต่อไม่ได้ ให้ล้าง Token ฝั่ง Browser
+          // แต่ Session ฝั่ง Server อาจยังไม่ถูก Revoke
+          clearSession();
+          showLogin();
+        })
+        .logoutUserSession(token);
+    }
+
+
+    /**
+     * ล้าง Session ใน Browser
+     */
+    function clearSession() {
+      sessionStorage.removeItem(SESSION_KEY);
+      currentToken = '';
+    }
+
+
+    /**
+     * กลับหน้า Login
+     */
+    function showLogin() {
+      document.getElementById('dashboardPage').style.display = 'none';
+      document.getElementById('loginPage').style.display = 'flex';
+
+      document.getElementById('initialLoading').style.display = 'none';
+      document.getElementById('loginContent').style.display = 'block';
+
+      document.getElementById('loginButton').disabled = false;
+      document.getElementById('loginButton').textContent = 'เข้าสู่ระบบ';
+
+      document.getElementById('logoutButton').disabled = false;
+      document.getElementById('logoutButton').textContent = 'ออกจากระบบ';
+    }
+
+
+    /**
+     * Loading ระหว่าง Login
+     */
+    function setLoginLoading(loading) {
+      const button = document.getElementById('loginButton');
+
+      button.disabled = loading;
+      button.textContent = loading
+        ? 'กำลังตรวจสอบ...'
+        : 'เข้าสู่ระบบ';
+    }
+
+
+    /**
+     * แสดงข้อความ
+     */
+    function showMessage(message, type) {
+      const box = document.getElementById('messageBox');
+
+      box.textContent = message;
+      box.className = 'message ' + type;
+    }
+
+
+    function hideMessage() {
+      const box = document.getElementById('messageBox');
+
+      box.textContent = '';
+      box.className = 'message';
+    }
+
+
+    /**
+     * จัดรูปแบบวันหมดอายุ
+     */
+    function formatDate(value) {
+      if (!value) {
+        return '-';
+      }
+
+      const date = new Date(value);
+
+      if (isNaN(date.getTime())) {
+        return '-';
+      }
+
+      return date.toLocaleString('th-TH', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      });
+    }
+
+  </script>
+
+</body>
+</html>
