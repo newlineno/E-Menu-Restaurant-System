@@ -395,16 +395,6 @@ function migrateUsersAddFirebaseUid() {
 }
 
 
-function saveFirebaseApiKeyOnce() {
-  PropertiesService.getScriptProperties().setProperty(
-    'FIREBASE_WEB_API_KEY',
-    'ใส่ค่า_API_KEY_ของคุณตรงนี้'
-  );
-
-  return 'บันทึก Firebase API Key สำเร็จ';
-}
-
-
 function testScriptProperties() {
   const props = PropertiesService.getScriptProperties();
 
@@ -413,19 +403,6 @@ function testScriptProperties() {
   Logger.log(
     'TEST_PROPERTY = ' + props.getProperty('TEST_PROPERTY')
   );
-}
-
-function addFirebaseApiKeyProperty() {
-  const apiKey = 'AIzaSyBgB23FQ5AFUW2aa7T-Fu0PjnEZr5nHJ8g';
-
-  if (!apiKey || apiKey.includes('ใส่ Firebase')) {
-    throw new Error('กรุณาใส่ Firebase API Key ก่อน');
-  }
-
-  PropertiesService.getScriptProperties()
-    .setProperty('FIREBASE_WEB_API_KEY', apiKey);
-
-  return 'บันทึก Firebase API Key สำเร็จ';
 }
 
 function checkFirebaseApiKeyProperty() {
