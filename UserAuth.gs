@@ -1,4 +1,3 @@
-
 /**
  * E-MENU — USER AUTH FOUNDATION
  * Stage 3.2A: Initial Owner Bootstrap
@@ -539,16 +538,7 @@ function linkExistingOwnerToFirebase(formData) {
       throw new Error('บัญชีนี้ไม่ใช่ Owner');
     }
 
-    // หากเชื่อมแล้ว ไม่สร้างซ้ำ
-    if (String(user[col.firebase_uid] || '').trim()) {
-      return {
-        success: true,
-        alreadyLinked: true,
-        message: 'บัญชี Owner นี้เชื่อมกับ Firebase อยู่แล้ว'
-      };
-    }
-
-    // ตรวจสอบรหัสผ่านเดิมจาก salt:hash
+    // ตรวจสอบรหัสผ่านเดิมจาก salt:hash ก่อนดำเนินการต่อ
     const storedHash = String(user[col.password_hash] || '');
     const separator = storedHash.indexOf(':');
 
@@ -566,9 +556,18 @@ function linkExistingOwnerToFirebase(formData) {
     );
 
     if (!safeCompareHash_(actualHash, expectedHash)) {
-  throw new Error('Username หรือ Password ไม่ถูกต้อง');
-}
-    // 
+      throw new Error('Username หรือ Password ไม่ถูกต้อง');
+    }
+
+    // ตรวจสอบว่าเชื่อมแล้วหลังจากยืนยันรหัสผ่านสำเร็จเท่านั้น
+    if (String(user[col.firebase_uid] || '').trim()) {
+      return {
+        success: true,
+        alreadyLinked: true,
+        message: 'บัญชี Owner นี้เชื่อมกับ Firebase อยู่แล้ว'
+      };
+    }
+
     // ใช้อีเมลภายในสำหรับ Firebase
     // ผู้ใช้ยังคงเข้าสู่ระบบด้วย Username ได้ในภายหลัง
     const firebaseEmail =
@@ -691,6 +690,9 @@ function linkExistingOwnerToFirebase(formData) {
 }
 
 
+/**
+ * เปรียบเทียบ Hash โดยลดความแตกต่างของเวลาตามตำแหน่งตัวอักษร
+ */
 function safeCompareHash_(a, b) {
   a = String(a);
   b = String(b);
@@ -706,4 +708,3 @@ function safeCompareHash_(a, b) {
 
   return diff === 0;
 }
-
