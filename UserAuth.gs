@@ -568,16 +568,17 @@ function linkExistingOwnerToFirebase(formData) {
     if (!safeCompareHash_(actualHash, expectedHash)) {
   throw new Error('Username หรือ Password ไม่ถูกต้อง');
 }
+    // 
     // ใช้อีเมลภายในสำหรับ Firebase
     // ผู้ใช้ยังคงเข้าสู่ระบบด้วย Username ได้ในภายหลัง
     const firebaseEmail =
       username + '@sab-sadet-emenu.firebaseapp.com';
 
-    const url =
+    const signUpUrl =
       'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' +
       encodeURIComponent(apiKey);
 
-    const response = UrlFetchApp.fetch(url, {
+    const signUpResponse = UrlFetchApp.fetch(signUpUrl, {
       method: 'post',
       contentType: 'application/json',
       payload: JSON.stringify({
@@ -589,37 +590,92 @@ function linkExistingOwnerToFirebase(formData) {
       muteHttpExceptions: true
     });
 
-    const statusCode = response.getResponseCode();
-    const result = JSON.parse(response.getContentText() || '{}');
+    const signUpCode = signUpResponse.getResponseCode();
+    const signUpResult = JSON.parse(
+      signUpResponse.getContentText() || '{}'
+    );
 
-    if (statusCode !== 200 || !result.localId) {
-      const errorCode = result.error?.message || '';
+    let firebaseUid = '';
+
+    if (signUpCode === 200 && signUpResult.localId) {
+      // สร้างบัญชี Firebase ใหม่สำเร็จ
+      firebaseUid = String(signUpResult.localId);
+
+    } else {
+      const errorCode = signUpResult.error?.message || '';
 
       if (errorCode.includes('EMAIL_EXISTS')) {
-        throw new Error(
-          'อีเมลภายในนี้มีบัญชี Firebase อยู่แล้ว ' +
-          'ระบบหยุดเพื่อป้องกันการเชื่อมบัญชีผิดคน'
-        );
-      }
+        // กรณีเคยสร้าง Firebase แล้ว แต่ยังไม่ได้บันทึก UID ลง Sheets
+        // ต้องยืนยัน Password กับ Firebase ก่อนนำ UID มาเชื่อม
+        const signInUrl =
+          'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' +
+          encodeURIComponent(apiKey);
 
-      if (errorCode.includes('OPERATION_NOT_ALLOWED')) {
+        const signInResponse = UrlFetchApp.fetch(signInUrl, {
+          method: 'post',
+          contentType: 'application/json',
+          payload: JSON.stringify({
+            email: firebaseEmail,
+            password: password,
+            returnSecureToken: true
+          }),
+          muteHttpExceptions: true
+        });
+
+        const signInCode = signInResponse.getResponseCode();
+        const signInResult = JSON.parse(
+          signInResponse.getContentText() || '{}'
+        );
+
+        if (
+          signInCode !== 200 ||
+          !signInResult.localId ||
+          String(signInResult.email || '').toLowerCase() !==
+            firebaseEmail.toLowerCase()
+        ) {
+          throw new Error(
+            'พบ Firebase Account ของ Username นี้ แต่ยืนยันตัวตนไม่สำเร็จ ระบบไม่ได้เชื่อมบัญชี'
+          );
+        }
+
+        firebaseUid = String(signInResult.localId);
+
+      } else if (errorCode.includes('OPERATION_NOT_ALLOWED')) {
         throw new Error(
           'Firebase ยังไม่ได้เปิดใช้งาน Email/Password'
         );
-      }
 
-      if (errorCode.includes('WEAK_PASSWORD')) {
+      } else if (errorCode.includes('WEAK_PASSWORD')) {
         throw new Error('Firebase ปฏิเสธรหัสผ่าน');
-      }
 
-      throw new Error(
-        'Firebase สร้างบัญชีไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า Firebase'
-      );
+      } else {
+        throw new Error(
+          'Firebase สร้างหรือยืนยันบัญชีไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า Firebase'
+        );
+      }
+    }
+
+    if (!firebaseUid) {
+      throw new Error('ไม่พบ Firebase UID ระบบหยุดเพื่อป้องกันข้อมูลผิดพลาด');
+    }
+
+    // ป้องกันการนำ UID เดียวกันไปผูกกับผู้ใช้คนอื่นใน Sheets
+    const currentUsers = userSheet.getDataRange().getValues();
+
+    for (let i = 1; i < currentUsers.length; i++) {
+      if (
+        i + 1 !== account.row &&
+        String(currentUsers[i][col.firebase_uid] || '').trim() === firebaseUid
+      ) {
+        throw new Error(
+          'Firebase UID นี้ถูกผูกกับบัญชีอื่นในระบบแล้ว ระบบไม่ได้แก้ไขข้อมูล'
+        );
+      }
     }
 
     // บันทึก UID กลับไปยังบัญชี Owner เดิม
     userSheet.getRange(account.row, col.firebase_uid + 1)
-      .setValue(result.localId);
+      .setValue(firebaseUid);
 
     SpreadsheetApp.flush();
 
