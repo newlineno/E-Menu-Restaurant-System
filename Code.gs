@@ -231,7 +231,8 @@ const APP_CONFIG = Object.freeze({
         'status',
         'last_login_at',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'firebase_uid'
       ]
     },
 

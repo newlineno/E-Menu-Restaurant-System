@@ -10,11 +10,23 @@
 
 const USER_AUTH_CONFIG = Object.freeze({
   USER_HEADERS: [
-    'user_id', 'restaurant_id', 'branch_id', 'username',
-    'password_hash', 'pin_hash', 'display_name', 'role_id',
-    'status', 'last_login_at', 'created_at', 'updated_at'
+    'user_id',
+    'restaurant_id',
+    'branch_id',
+    'username',
+    'password_hash',
+    'pin_hash',
+    'display_name',
+    'role_id',
+    'status',
+    'last_login_at',
+    'created_at',
+    'updated_at',
+    'firebase_uid'
   ],
+
   SESSION_SHEET: 'UserSessions',
+
   SESSION_HEADERS: [
     'session_id',
     'user_id',
@@ -24,6 +36,7 @@ const USER_AUTH_CONFIG = Object.freeze({
     'last_seen_at',
     'revoked_at'
   ],
+
   PEPPER_PROPERTY: 'E_MENU_AUTH_PEPPER',
   HASH_ROUNDS: 1200
 });
@@ -293,3 +306,113 @@ function hashUserPassword_(password, salt, pepper) {
 
   return value;
 }
+
+
+/**
+ * Stage 3.2B
+ * เพิ่ม firebase_uid ต่อท้าย Users
+ *
+ * ปลอดภัยต่อข้อมูลเดิม:
+ * - ตรวจสอบหัวตารางเดิม 12 ช่อง
+ * - เพิ่ม firebase_uid ในช่องที่ 13 เท่านั้น
+ * - ไม่ลบหรือแก้ไขข้อมูลบัญชีเดิม
+ * - รันซ้ำได้
+ */
+function migrateUsersAddFirebaseUid() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    const ss = getUserAuthSpreadsheet_();
+    const sheet = ss.getSheetByName('Users');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีต Users');
+    }
+
+    const oldHeaders = [
+      'user_id',
+      'restaurant_id',
+      'branch_id',
+      'username',
+      'password_hash',
+      'pin_hash',
+      'display_name',
+      'role_id',
+      'status',
+      'last_login_at',
+      'created_at',
+      'updated_at'
+    ];
+
+    const current = sheet
+      .getRange(1, 1, 1, 12)
+      .getDisplayValues()[0];
+
+    if (JSON.stringify(current) !== JSON.stringify(oldHeaders)) {
+      throw new Error(
+        'หัวตาราง Users 12 ช่องแรกไม่ตรงกับมาตรฐาน หยุดเพื่อป้องกันข้อมูลเสียหาย'
+      );
+    }
+
+    const lastColumn = sheet.getLastColumn();
+
+    if (lastColumn >= 13) {
+      const existing = String(
+        sheet.getRange(1, 13).getDisplayValue()
+      ).trim();
+
+      if (existing !== 'firebase_uid') {
+        throw new Error(
+          'พบข้อมูลหรือหัวตารางอื่นในคอลัมน์ที่ 13 กรุณาตรวจสอบก่อน'
+        );
+      }
+    } else {
+      if (sheet.getMaxColumns() < 13) {
+        sheet.insertColumnAfter(sheet.getMaxColumns());
+      }
+
+      sheet.getRange(1, 13).setValue('firebase_uid');
+    }
+
+    sheet.getRange(1, 13)
+      .setBackground(APP_CONFIG.HEADER_COLOR)
+      .setFontColor(APP_CONFIG.HEADER_TEXT_COLOR)
+      .setFontWeight('bold');
+
+    sheet.setColumnWidth(13, 220);
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'เพิ่ม firebase_uid สำเร็จ',
+      totalColumns: 13
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+function saveFirebaseApiKeyOnce() {
+  PropertiesService.getScriptProperties().setProperty(
+    'FIREBASE_WEB_API_KEY',
+    'ใส่ค่า_API_KEY_ของคุณตรงนี้'
+  );
+
+  return 'บันทึก Firebase API Key สำเร็จ';
+}
+
+
+function testScriptProperties() {
+  const props = PropertiesService.getScriptProperties();
+
+  props.setProperty('TEST_PROPERTY', 'OK');
+
+  Logger.log(
+    'TEST_PROPERTY = ' + props.getProperty('TEST_PROPERTY')
+  );
+}
+
+
