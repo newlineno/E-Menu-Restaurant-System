@@ -588,16 +588,9 @@ function linkExistingOwnerToFirebase(formData) {
       getOrCreateUserAuthPepper_()
     );
 
-    if (
-      actualHash.length !== expectedHash.length ||
-      !Utilities.constantTimeCompare(
-        actualHash,
-        expectedHash
-      )
-    ) {
-      throw new Error('Username หรือ Password ไม่ถูกต้อง');
-    }
-
+    if (!safeCompareHash_(actualHash, expectedHash)) {
+  throw new Error('Username หรือ Password ไม่ถูกต้อง');
+}
     // ใช้อีเมลภายในสำหรับ Firebase
     // ผู้ใช้ยังคงเข้าสู่ระบบด้วย Username ได้ในภายหลัง
     const firebaseEmail =
@@ -663,3 +656,21 @@ function linkExistingOwnerToFirebase(formData) {
     lock.releaseLock();
   }
 }
+
+
+function safeCompareHash_(a, b) {
+  a = String(a);
+  b = String(b);
+
+  let diff = a.length ^ b.length;
+  const maxLength = Math.max(a.length, b.length);
+
+  for (let i = 0; i < maxLength; i++) {
+    const ca = i < a.length ? a.charCodeAt(i) : 0;
+    const cb = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
+  }
+
+  return diff === 0;
+}
+
