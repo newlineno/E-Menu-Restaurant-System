@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 22px;
+      color: #183153;
+      background: #f5f7fb;
+    }
+    .card {
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
+      box-shadow: 0 3px 15px rgba(0,0,0,.07);
+    }
+    h2 { margin-top: 0; }
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      font-weight: bold;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px;
+      border: 1px solid #ccd5e0;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px;
+      background: #183153;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; }
+    #message {
+      margin-top: 15px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .hint { color: #64748b; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>สร้างบัญชี Owner</h2>
+    <p class="hint">
+      บัญชีนี้เป็นผู้ดูแลสูงสุดของระบบร้านอาหาร
+      โปรดเก็บชื่อผู้ใช้และรหัสผ่านไว้ในที่ปลอดภัย
+    </p>
+
+    <form id="ownerForm">
+      <label>ชื่อแสดงผล</label>
+      <input id="displayName" required maxlength="100"
+        placeholder="เช่น ผู้ดูแลร้าน">
+
+      <label>ชื่อผู้ใช้</label>
+      <input id="username" required minlength="4" maxlength="40"
+        autocomplete="username" placeholder="เช่น owner">
+
+      <label>รหัสผ่าน</label>
+      <input id="password" type="password" required
+        minlength="12" maxlength="128" autocomplete="new-password">
+
+      <label>ยืนยันรหัสผ่าน</label>
+      <input id="confirmPassword" type="password" required
+        minlength="12" maxlength="128" autocomplete="new-password">
+
+      <button id="submitButton" type="submit">
+        สร้างบัญชี Owner
+      </button>
+    </form>
+
+    <div id="message"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('ownerForm');
+    const button = document.getElementById('submitButton');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      const password = document.getElementById('password').value;
+      const confirmPassword =
+        document.getElementById('confirmPassword').value;
+
+      if (password !== confirmPassword) {
+        message.textContent = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+        return;
+      }
+
+      button.disabled = true;
+      message.textContent = 'กำลังสร้างบัญชี...';
+
+      const data = {
+        displayName:
+          document.getElementById('displayName').value,
+        username:
+          document.getElementById('username').value,
+        password: password
+      };
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result && result.success) {
+            message.textContent =
+              'สำเร็จ: ' + result.message +
+              '\nชื่อผู้ใช้: ' + result.username +
+              '\nกรุณาเก็บข้อมูลเข้าสู่ระบบไว้ให้ปลอดภัย';
+
+            form.reset();
+            button.disabled = true;
+          } else {
+            message.textContent = 'ไม่สามารถสร้างบัญชีได้';
+            button.disabled = false;
+          }
+        })
+        .withFailureHandler(function(error) {
+          message.textContent =
+            'เกิดข้อผิดพลาด: ' +
+            (error && error.message ? error.message : error);
+          button.disabled = false;
+        })
+        .createInitialOwnerAccount(data);
+    });
+  </script>
+</body>
+</html>
