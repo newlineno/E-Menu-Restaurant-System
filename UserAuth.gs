@@ -438,3 +438,228 @@ function checkFirebaseApiKeyProperty() {
       : 'FIREBASE_WEB_API_KEY: NOT FOUND'
   );
 }
+
+
+/**
+ * Stage 3.2C — เปิดหน้าต่างเชื่อม Owner เดิมกับ Firebase
+ */
+function openOwnerFirebaseLink() {
+  const ss = getUserAuthSpreadsheet_();
+  const sheet = ss.getSheetByName('Users');
+
+  if (!sheet) throw new Error('ไม่พบชีต Users');
+
+  validateUserAuthHeaders_(sheet, USER_AUTH_CONFIG.USER_HEADERS);
+
+  const html = HtmlService
+    .createHtmlOutputFromFile('OwnerFirebaseLink')
+    .setWidth(430)
+    .setHeight(500);
+
+  SpreadsheetApp.getUi().showModalDialog(
+    html,
+    'เชื่อมบัญชี Owner กับ Firebase'
+  );
+}
+
+/**
+ * ตรวจสอบ Owner เดิมและเชื่อมกับ Firebase
+ * ไม่สร้างบัญชี Owner ใน Google Sheets ซ้ำ
+ */
+function linkExistingOwnerToFirebase(formData) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    const username = String(formData?.username || '')
+      .trim()
+      .toLowerCase();
+
+    const password = String(formData?.password || '');
+
+    if (!/^[a-z0-9._-]{4,40}$/.test(username)) {
+      throw new Error('รูปแบบ Username ไม่ถูกต้อง');
+    }
+
+    if (!password || password.length > 128) {
+      throw new Error('กรุณากรอกรหัสผ่านให้ถูกต้อง');
+    }
+
+    const apiKey = PropertiesService
+      .getScriptProperties()
+      .getProperty('FIREBASE_WEB_API_KEY');
+
+    if (!apiKey) {
+      throw new Error('ไม่พบ Firebase API Key ใน Script Properties');
+    }
+
+    const ss = getUserAuthSpreadsheet_();
+    const userSheet = ss.getSheetByName('Users');
+    const roleSheet = ss.getSheetByName('Roles');
+
+    if (!userSheet || !roleSheet) {
+      throw new Error('ไม่พบชีต Users หรือ Roles');
+    }
+
+    validateUserAuthHeaders_(
+      userSheet,
+      USER_AUTH_CONFIG.USER_HEADERS
+    );
+
+    const users = userSheet.getDataRange().getValues();
+    const headers = users[0].map(String);
+
+    const col = {};
+    headers.forEach((name, index) => {
+      col[name] = index;
+    });
+
+    const matches = [];
+
+    for (let i = 1; i < users.length; i++) {
+      if (
+        String(users[i][col.username]).trim().toLowerCase() === username
+      ) {
+        matches.push({
+          row: i + 1,
+          data: users[i]
+        });
+      }
+    }
+
+    if (matches.length !== 1) {
+      throw new Error(
+        matches.length === 0
+          ? 'ไม่พบ Username นี้ในระบบ'
+          : 'พบ Username ซ้ำในฐานข้อมูล กรุณาตรวจสอบก่อน'
+      );
+    }
+
+    const account = matches[0];
+    const user = account.data;
+
+    if (String(user[col.status]).toUpperCase() !== 'ACTIVE') {
+      throw new Error('บัญชีนี้ไม่ได้เปิดใช้งาน');
+    }
+
+    // ตรวจสอบว่าเป็น Owner จริง
+    const roles = roleSheet.getDataRange().getValues();
+    const roleHeaders = roles[0].map(String);
+
+    const roleIdIndex = roleHeaders.indexOf('role_id');
+    const roleCodeIndex = roleHeaders.indexOf('role_code');
+
+    if (roleIdIndex < 0 || roleCodeIndex < 0) {
+      throw new Error('โครงสร้างชีต Roles ไม่ถูกต้อง');
+    }
+
+    const role = roles.slice(1).find(row =>
+      String(row[roleIdIndex]).trim() ===
+      String(user[col.role_id]).trim()
+    );
+
+    if (!role || String(role[roleCodeIndex]).trim() !== 'OWNER') {
+      throw new Error('บัญชีนี้ไม่ใช่ Owner');
+    }
+
+    // หากเชื่อมแล้ว ไม่สร้างซ้ำ
+    if (String(user[col.firebase_uid] || '').trim()) {
+      return {
+        success: true,
+        alreadyLinked: true,
+        message: 'บัญชี Owner นี้เชื่อมกับ Firebase อยู่แล้ว'
+      };
+    }
+
+    // ตรวจสอบรหัสผ่านเดิมจาก salt:hash
+    const storedHash = String(user[col.password_hash] || '');
+    const separator = storedHash.indexOf(':');
+
+    if (separator < 1) {
+      throw new Error('ข้อมูลรหัสผ่านในฐานข้อมูลไม่ถูกต้อง');
+    }
+
+    const salt = storedHash.substring(0, separator);
+    const expectedHash = storedHash.substring(separator + 1);
+
+    const actualHash = hashUserPassword_(
+      password,
+      salt,
+      getOrCreateUserAuthPepper_()
+    );
+
+    if (
+      actualHash.length !== expectedHash.length ||
+      !Utilities.constantTimeCompare(
+        actualHash,
+        expectedHash
+      )
+    ) {
+      throw new Error('Username หรือ Password ไม่ถูกต้อง');
+    }
+
+    // ใช้อีเมลภายในสำหรับ Firebase
+    // ผู้ใช้ยังคงเข้าสู่ระบบด้วย Username ได้ในภายหลัง
+    const firebaseEmail =
+      username + '@sab-sadet-emenu.firebaseapp.com';
+
+    const url =
+      'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' +
+      encodeURIComponent(apiKey);
+
+    const response = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        email: firebaseEmail,
+        password: password,
+        displayName: String(user[col.display_name] || ''),
+        returnSecureToken: true
+      }),
+      muteHttpExceptions: true
+    });
+
+    const statusCode = response.getResponseCode();
+    const result = JSON.parse(response.getContentText() || '{}');
+
+    if (statusCode !== 200 || !result.localId) {
+      const errorCode = result.error?.message || '';
+
+      if (errorCode.includes('EMAIL_EXISTS')) {
+        throw new Error(
+          'อีเมลภายในนี้มีบัญชี Firebase อยู่แล้ว ' +
+          'ระบบหยุดเพื่อป้องกันการเชื่อมบัญชีผิดคน'
+        );
+      }
+
+      if (errorCode.includes('OPERATION_NOT_ALLOWED')) {
+        throw new Error(
+          'Firebase ยังไม่ได้เปิดใช้งาน Email/Password'
+        );
+      }
+
+      if (errorCode.includes('WEAK_PASSWORD')) {
+        throw new Error('Firebase ปฏิเสธรหัสผ่าน');
+      }
+
+      throw new Error(
+        'Firebase สร้างบัญชีไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า Firebase'
+      );
+    }
+
+    // บันทึก UID กลับไปยังบัญชี Owner เดิม
+    userSheet.getRange(account.row, col.firebase_uid + 1)
+      .setValue(result.localId);
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      alreadyLinked: false,
+      message: 'เชื่อมบัญชี Owner กับ Firebase สำเร็จ'
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}

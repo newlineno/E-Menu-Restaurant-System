@@ -790,6 +790,10 @@ function onOpen() {
       'ตั้งค่าร้านอาหารและสาขาหลัก',
       'openRestaurantSetup'
     )
+    .addItem(
+      'เชื่อมบัญชี Owner กับ Firebase',
+      'openOwnerFirebaseLink'
+    )
     .addToUi();
 }
 

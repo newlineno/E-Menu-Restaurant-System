@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 22px;
+      color: #183153;
+      background: #f5f7fb;
+    }
+    .card {
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
+      box-shadow: 0 3px 15px rgba(0,0,0,.07);
+    }
+    h2 { margin-top: 0; }
+    label {
+      display: block;
+      margin: 16px 0 6px;
+      font-weight: bold;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px;
+      border: 1px solid #ccd5e0;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px;
+      background: #183153;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; }
+    #message {
+      margin-top: 15px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .hint {
+      color: #64748b;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>เชื่อมบัญชี Owner</h2>
+
+    <p class="hint">
+      ใช้ Username และ Password ของ Owner เดิม
+      ระบบจะตรวจสอบบัญชีและเชื่อม Firebase โดยไม่สร้าง
+      Owner ใหม่ในฐานข้อมูล
+    </p>
+
+    <form id="linkForm">
+      <label>Username</label>
+      <input id="username" required
+        minlength="4" maxlength="40"
+        autocomplete="username">
+
+      <label>Password</label>
+      <input id="password" type="password"
+        required maxlength="128"
+        autocomplete="current-password">
+
+      <button id="submitButton" type="submit">
+        เชื่อมบัญชีกับ Firebase
+      </button>
+    </form>
+
+    <div id="message"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('linkForm');
+    const button = document.getElementById('submitButton');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      button.disabled = true;
+      message.textContent = 'กำลังตรวจสอบและเชื่อมบัญชี...';
+
+      const data = {
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          message.textContent =
+            result && result.success
+              ? result.message
+              : 'ไม่สามารถเชื่อมบัญชีได้';
+
+          if (result && result.success) {
+            form.reset();
+            button.disabled = true;
+          } else {
+            button.disabled = false;
+          }
+        })
+        .withFailureHandler(function(error) {
+          message.textContent =
+            'เกิดข้อผิดพลาด: ' +
+            (error && error.message ? error.message : error);
+
+          button.disabled = false;
+        })
+        .linkExistingOwnerToFirebase(data);
+    });
+  </script>
+</body>
+</html>
