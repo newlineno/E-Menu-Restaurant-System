@@ -415,4 +415,26 @@ function testScriptProperties() {
   );
 }
 
+function addFirebaseApiKeyProperty() {
+  const apiKey = 'AIzaSyBgB23FQ5AFUW2aa7T-Fu0PjnEZr5nHJ8g';
 
+  if (!apiKey || apiKey.includes('ใส่ Firebase')) {
+    throw new Error('กรุณาใส่ Firebase API Key ก่อน');
+  }
+
+  PropertiesService.getScriptProperties()
+    .setProperty('FIREBASE_WEB_API_KEY', apiKey);
+
+  return 'บันทึก Firebase API Key สำเร็จ';
+}
+
+function checkFirebaseApiKeyProperty() {
+  const key = PropertiesService.getScriptProperties()
+    .getProperty('FIREBASE_WEB_API_KEY');
+
+  Logger.log(
+    key && key.trim() !== ''
+      ? 'FIREBASE_WEB_API_KEY: FOUND'
+      : 'FIREBASE_WEB_API_KEY: NOT FOUND'
+  );
+}
