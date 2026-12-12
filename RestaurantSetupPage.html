@@ -298,6 +298,7 @@
     const form = document.getElementById('setupForm');
     const saveButton = document.getElementById('saveButton');
     const messageBox = document.getElementById('message');
+    const SETUP_UI_TOKEN = <?!= JSON.stringify(setupUiToken) ?>;
 
     function showMessage(text, type) {
       messageBox.textContent = text;
@@ -339,7 +340,7 @@
             'error'
           );
         })
-        .getRestaurantSetupData();
+        .getRestaurantSetupData(SETUP_UI_TOKEN);
     }
 
     form.addEventListener('submit', function(event) {
@@ -397,7 +398,7 @@
             'error'
           );
         })
-        .saveRestaurantSetup(data);
+        .saveRestaurantSetup(SETUP_UI_TOKEN, data);
     });
 
     loadData();

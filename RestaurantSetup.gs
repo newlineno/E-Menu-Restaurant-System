@@ -12,6 +12,8 @@ const RESTAURANT_SETUP_CONFIG = Object.freeze({
   TIMEZONE: 'Asia/Bangkok',
   CURRENCY: 'THB',
   LOCALE: 'th-TH',
+  UI_TOKEN_TTL_SECONDS: 900,
+  UI_TOKEN_CACHE_PREFIX: 'RESTAURANT_SETUP_UI_',
   REQUIRED_SHEETS: [
     'Restaurants',
     'Branches',
@@ -25,8 +27,19 @@ const RESTAURANT_SETUP_CONFIG = Object.freeze({
  * เปิดหน้าตั้งค่าร้านอาหาร
  */
 function openRestaurantSetup() {
-  const html = HtmlService
-    .createHtmlOutputFromFile('RestaurantSetupPage')
+  const uiToken = Utilities.getUuid().replace(/-/g, '') +
+    Utilities.getUuid().replace(/-/g, '');
+
+  CacheService.getScriptCache().put(
+    restaurantSetupUiCacheKey_(uiToken),
+    'AUTHORIZED',
+    RESTAURANT_SETUP_CONFIG.UI_TOKEN_TTL_SECONDS
+  );
+
+  const template = HtmlService.createTemplateFromFile('RestaurantSetupPage');
+  template.setupUiToken = uiToken;
+
+  const html = template.evaluate()
     .setWidth(520)
     .setHeight(720);
 
@@ -38,8 +51,26 @@ function openRestaurantSetup() {
 
 /**
  * โหลดข้อมูลร้านเดิมมาแสดงในแบบฟอร์ม
+ * สำหรับหน้าต่างที่เปิดจาก Google Sheets
  */
-function getRestaurantSetupData() {
+function getRestaurantSetupData(uiToken) {
+  requireRestaurantSetupUiToken_(uiToken);
+  return getRestaurantSetupData_();
+}
+
+/**
+ * API สำหรับ Web App หลัง Login
+ * ผู้ใช้ต้องมีสิทธิ์ดูข้อมูลร้านอาหาร
+ */
+function getRestaurantSetupDataForSession(token) {
+  requireUserPermission(token, 'RESTAURANT_VIEW');
+  return getRestaurantSetupData_();
+}
+
+/**
+ * ฟังก์ชันภายในสำหรับอ่านข้อมูลร้าน
+ */
+function getRestaurantSetupData_() {
   const ss = getRestaurantSetupSpreadsheet_();
 
   validateRestaurantSetupSheets_(ss);
@@ -88,8 +119,26 @@ function getRestaurantSetupData() {
 
 /**
  * บันทึกข้อมูลร้านและสาขาแรก
+ * สำหรับหน้าต่างที่เปิดจาก Google Sheets
  */
-function saveRestaurantSetup(formData) {
+function saveRestaurantSetup(uiToken, formData) {
+  requireRestaurantSetupUiToken_(uiToken);
+  return saveRestaurantSetup_(formData);
+}
+
+/**
+ * API สำหรับ Web App หลัง Login
+ * ผู้ใช้ต้องมีสิทธิ์แก้ไขข้อมูลร้านอาหาร
+ */
+function saveRestaurantSetupForSession(token, formData) {
+  requireUserPermission(token, 'RESTAURANT_EDIT');
+  return saveRestaurantSetup_(formData);
+}
+
+/**
+ * ฟังก์ชันภายในสำหรับบันทึกข้อมูลร้านและสาขา
+ */
+function saveRestaurantSetup_(formData) {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
 
@@ -266,7 +315,7 @@ function saveRestaurantSetup(formData) {
       );
     }
 
-    // อัปเดตค่าตั้งต้นระบบ แม้จะมีค่าเก่าอยู่แล้ว
+    // อัปเดต SystemSettings โดยไม่เพิ่ม key ซ้ำ
     updateRestaurantSystemSetting_(
       ss,
       'DEFAULT_TIMEZONE',
@@ -457,7 +506,6 @@ function getFirstDataObject_(sheet, headers) {
 
 /**
  * หาแถวข้อมูลแรกที่มีสถานะ ACTIVE
- * หากไม่มีแถว ACTIVE จะคืนค่า null
  */
 function findFirstActiveDataRow_(sheet) {
   const lastRow = sheet.getLastRow();
@@ -503,6 +551,7 @@ function findFirstActiveDataRow_(sheet) {
 
   return null;
 }
+
 /**
  * แปลงแถวเป็น Object
  */
@@ -623,4 +672,43 @@ function cleanSetupText_(value, maxLength) {
   return String(value)
     .trim()
     .substring(0, maxLength);
+}
+
+/**
+ * ตรวจสอบ Token สำหรับหน้าต่างตั้งค่าที่เปิดจาก Google Sheets
+ */
+function requireRestaurantSetupUiToken_(token) {
+  token = String(token || '').trim();
+
+  if (!token || token.length < 40 || token.length > 100) {
+    throw new Error(
+      'หน้าตั้งค่าหมดอายุ กรุณาปิดแล้วเปิดจากเมนู E-Menu System ใหม่'
+    );
+  }
+
+  if (
+    CacheService.getScriptCache().get(
+      restaurantSetupUiCacheKey_(token)
+    ) !== 'AUTHORIZED'
+  ) {
+    throw new Error(
+      'ไม่มีสิทธิ์ใช้งานหน้าตั้งค่านี้ หรือ Token หมดอายุแล้ว'
+    );
+  }
+}
+
+/**
+ * สร้าง Cache Key จาก Hash ของ Token
+ */
+function restaurantSetupUiCacheKey_(token) {
+  const digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(token),
+    Utilities.Charset.UTF_8
+  );
+
+  const hash = Utilities.base64EncodeWebSafe(digest)
+    .replace(/=+$/g, '');
+
+  return RESTAURANT_SETUP_CONFIG.UI_TOKEN_CACHE_PREFIX + hash;
 }
