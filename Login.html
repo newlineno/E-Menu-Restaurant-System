@@ -1,13 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
-
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-
-  <title>E-Menu — เข้าสู่ระบบ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu — Restaurant Management System</title>
 
   <style>
     :root {
@@ -30,12 +28,14 @@
     body {
       margin: 0;
       min-height: 100vh;
-      font-family:
-        Arial,
-        Tahoma,
-        sans-serif;
+      font-family: Arial, Tahoma, sans-serif;
       color: var(--text);
       background: var(--bg);
+    }
+
+    button,
+    input {
+      font: inherit;
     }
 
     .page {
@@ -49,25 +49,25 @@
     .login-card {
       width: 100%;
       max-width: 420px;
-      background: var(--white);
-      border-radius: 18px;
       padding: 34px;
-      box-shadow: 0 12px 40px rgba(24, 49, 83, 0.09);
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(24,49,83,.09);
     }
 
     .brand {
-      text-align: center;
       margin-bottom: 30px;
+      text-align: center;
     }
 
     .brand-icon {
       width: 64px;
       height: 64px;
-      border-radius: 18px;
+      margin: 0 auto 15px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto 15px;
+      border-radius: 18px;
       color: white;
       background: var(--navy);
       font-size: 27px;
@@ -78,7 +78,6 @@
       margin: 0;
       color: var(--navy);
       font-size: 23px;
-      font-weight: 800;
     }
 
     .brand p {
@@ -94,7 +93,6 @@
     .field label {
       display: block;
       margin-bottom: 8px;
-      color: #374151;
       font-size: 14px;
       font-weight: 700;
     }
@@ -106,15 +104,14 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       outline: none;
-      background: #fff;
+      background: white;
       color: var(--text);
       font-size: 15px;
-      transition: border-color .15s, box-shadow .15s;
     }
 
     .field input:focus {
       border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(40, 120, 200, .12);
+      box-shadow: 0 0 0 3px rgba(40,120,200,.12);
     }
 
     .password-wrap {
@@ -122,35 +119,34 @@
     }
 
     .password-wrap input {
-      padding-right: 74px;
+      padding-right: 75px;
     }
 
     .toggle-password {
       position: absolute;
-      right: 10px;
       top: 50%;
+      right: 10px;
       transform: translateY(-50%);
+      padding: 8px;
       border: 0;
       background: transparent;
       color: var(--blue);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      padding: 8px;
     }
 
     .submit-btn {
       width: 100%;
       height: 49px;
+      margin-top: 7px;
       border: 0;
       border-radius: 10px;
-      margin-top: 7px;
       color: white;
       background: var(--blue);
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      transition: background .15s;
     }
 
     .submit-btn:hover {
@@ -165,8 +161,8 @@
     .message {
       display: none;
       padding: 12px 14px;
-      border-radius: 9px;
       margin-bottom: 17px;
+      border-radius: 9px;
       font-size: 13px;
       line-height: 1.5;
     }
@@ -210,10 +206,10 @@
     }
 
     @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
+      to { transform: rotate(360deg); }
     }
+
+    /* Dashboard */
 
     .dashboard {
       display: none;
@@ -247,21 +243,27 @@
       font-weight: 700;
     }
 
+    .logout-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
     .dashboard-content {
-      max-width: 1000px;
+      max-width: 1100px;
       margin: 0 auto;
       padding: 30px 22px;
     }
 
-    .welcome-card {
-      padding: 25px;
-      background: white;
+    .welcome-card,
+    .permission-section {
+      padding: 23px;
       border-radius: 15px;
+      background: white;
       box-shadow: 0 5px 20px rgba(24,49,83,.05);
     }
 
     .welcome-card h2 {
-      margin: 0 0 10px;
+      margin: 0 0 12px;
       color: var(--navy);
       font-size: 21px;
     }
@@ -274,15 +276,12 @@
 
     .permission-section {
       margin-top: 22px;
-      padding: 22px;
-      background: white;
-      border-radius: 15px;
     }
 
     .permission-section h3 {
       margin: 0 0 15px;
       color: var(--navy);
-      font-size: 15px;
+      font-size: 16px;
     }
 
     .permission-list {
@@ -302,6 +301,88 @@
 
     .empty-permission {
       color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Menu */
+
+    .menu-section {
+      margin-top: 22px;
+    }
+
+    .menu-section:first-child {
+      margin-top: 0;
+    }
+
+    .menu-section-title {
+      margin: 0 0 12px;
+      color: var(--navy);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 13px;
+    }
+
+    .menu-card {
+      min-height: 132px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: white;
+      box-shadow: 0 4px 15px rgba(24,49,83,.035);
+    }
+
+    .menu-card h4 {
+      margin: 0 0 8px;
+      color: var(--navy);
+      font-size: 15px;
+    }
+
+    .menu-card p {
+      min-height: 34px;
+      margin: 0 0 13px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .menu-status {
+      display: inline-block;
+      padding: 5px 8px;
+      border-radius: 6px;
+      color: #77521a;
+      background: #fff5df;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .menu-status.ready {
+      color: #17643b;
+      background: #e8f7ee;
+    }
+
+    .dashboard-note {
+      margin-top: 18px;
+      padding: 13px 15px;
+      border: 1px solid #d9e7f7;
+      border-radius: 10px;
+      color: #45627f;
+      background: #f0f6fd;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .dashboard-error {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      color: var(--danger);
+      background: #fff0f0;
       font-size: 13px;
     }
 
@@ -327,7 +408,8 @@
 
 <body>
 
-  <!-- LOGIN -->
+  <!-- LOGIN PAGE -->
+
   <main id="loginPage" class="page">
     <section class="login-card">
 
@@ -400,7 +482,8 @@
   </main>
 
 
-  <!-- AUTHENTICATED LANDING PAGE -->
+  <!-- DASHBOARD PAGE -->
+
   <main id="dashboardPage" class="dashboard">
 
     <header class="topbar">
@@ -416,6 +499,8 @@
 
     <section class="dashboard-content">
 
+      <!-- User information -->
+
       <div class="welcome-card">
         <h2 id="welcomeName">ยินดีต้อนรับ</h2>
 
@@ -424,6 +509,31 @@
         <p id="welcomeBranch"></p>
         <p id="sessionExpiry"></p>
       </div>
+
+      <!-- Permission-filtered menu -->
+
+      <div class="permission-section">
+        <h3>เมนูการทำงาน</h3>
+
+        <p id="menuLoading" class="empty-permission">
+          กำลังโหลดเมนูตามสิทธิ์...
+        </p>
+
+        <div id="menuGroups"></div>
+
+        <div id="dashboardError" class="dashboard-error"></div>
+
+        <div class="dashboard-note">
+          เมนูจะแสดงตามสิทธิ์ของบัญชี ส่วนที่ระบุว่า
+          "เตรียมพัฒนา" ยังไม่เปิดให้ใช้งานจริง
+
+          การซ่อนเมนูเป็นเพียงการควบคุมหน้าจอ
+          API ของแต่ละโมดูลต้องตรวจ Permission ฝั่ง Server
+          ก่อนดำเนินการเสมอ
+        </div>
+      </div>
+
+      <!-- Permission details -->
 
       <div class="permission-section">
         <h3>สิทธิ์การใช้งานบัญชีนี้</h3>
@@ -447,6 +557,7 @@
      * เริ่มต้นหน้า
      */
     document.addEventListener('DOMContentLoaded', function() {
+
       document
         .getElementById('loginForm')
         .addEventListener('submit', handleLogin);
@@ -467,6 +578,7 @@
      * ตรวจ Session ที่เก็บไว้ใน sessionStorage
      */
     function checkExistingSession() {
+
       const token = sessionStorage.getItem(SESSION_KEY);
 
       if (!token) {
@@ -478,6 +590,7 @@
 
       google.script.run
         .withSuccessHandler(function(result) {
+
           if (!result || result.success !== true) {
             clearSession();
             showLogin();
@@ -498,6 +611,7 @@
      * Login
      */
     function handleLogin(event) {
+
       event.preventDefault();
 
       if (isSubmitting) {
@@ -511,21 +625,33 @@
         document.getElementById('password').value;
 
       if (!username || !password) {
-        showMessage('กรุณากรอก Username และ Password', 'error');
+        showMessage(
+          'กรุณากรอก Username และ Password',
+          'error'
+        );
         return;
       }
 
       isSubmitting = true;
+
       setLoginLoading(true);
       hideMessage();
 
       google.script.run
         .withSuccessHandler(function(result) {
+
           isSubmitting = false;
           setLoginLoading(false);
 
-          if (!result || result.success !== true || !result.token) {
-            showMessage('ไม่สามารถเข้าสู่ระบบได้', 'error');
+          if (
+            !result ||
+            result.success !== true ||
+            !result.token
+          ) {
+            showMessage(
+              'ไม่สามารถเข้าสู่ระบบได้',
+              'error'
+            );
             return;
           }
 
@@ -533,6 +659,7 @@
 
           // เก็บเฉพาะ App Session Token
           // ไม่เก็บ Password หรือ Firebase Token
+
           sessionStorage.setItem(
             SESSION_KEY,
             result.token
@@ -548,6 +675,7 @@
           });
         })
         .withFailureHandler(function(error) {
+
           isSubmitting = false;
           setLoginLoading(false);
 
@@ -569,8 +697,12 @@
      * แสดง / ซ่อน Password
      */
     function togglePassword() {
-      const input = document.getElementById('password');
-      const button = document.getElementById('togglePassword');
+
+      const input =
+        document.getElementById('password');
+
+      const button =
+        document.getElementById('togglePassword');
 
       if (input.type === 'password') {
         input.type = 'text';
@@ -586,6 +718,7 @@
      * แสดง Dashboard หลังยืนยัน Session
      */
     function showDashboard(data) {
+
       if (!data || !data.user) {
         clearSession();
         showLogin();
@@ -593,11 +726,13 @@
       }
 
       const user = data.user;
+
       const permissions = Array.isArray(data.permissions)
         ? data.permissions
         : [];
 
       document.getElementById('loginPage').style.display = 'none';
+
       document.getElementById('dashboardPage').style.display = 'block';
 
       document.getElementById('welcomeName').textContent =
@@ -613,10 +748,170 @@
         'สาขา: ' + (user.branchId || '-');
 
       document.getElementById('sessionExpiry').textContent =
-        'Session หมดอายุ: ' +
-        formatDate(data.expiresAt);
+        'Session หมดอายุ: ' + formatDate(data.expiresAt);
 
       renderPermissions(permissions);
+
+      loadDashboardMenu();
+    }
+
+
+    /**
+     * โหลดเมนูจาก Server
+     *
+     * Server ตรวจ Session และ Permission ใหม่ทุกครั้ง
+     */
+    function loadDashboardMenu() {
+
+      const loading =
+        document.getElementById('menuLoading');
+
+      const groups =
+        document.getElementById('menuGroups');
+
+      const error =
+        document.getElementById('dashboardError');
+
+      loading.style.display = 'block';
+
+      loading.textContent =
+        'กำลังโหลดเมนูตามสิทธิ์...';
+
+      groups.textContent = '';
+
+      error.style.display = 'none';
+      error.textContent = '';
+
+      if (!currentToken) {
+        loading.style.display = 'none';
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+
+          loading.style.display = 'none';
+
+          if (
+            !result ||
+            result.success !== true ||
+            !Array.isArray(result.groups)
+          ) {
+            error.textContent =
+              'ไม่สามารถโหลดเมนูได้ กรุณาเข้าสู่ระบบใหม่';
+
+            error.style.display = 'block';
+            return;
+          }
+
+          renderDashboardMenu(result.groups);
+        })
+        .withFailureHandler(function(err) {
+
+          loading.style.display = 'none';
+
+          error.textContent =
+            err && err.message
+              ? err.message
+              : 'เกิดข้อผิดพลาดขณะโหลดเมนู';
+
+          error.style.display = 'block';
+        })
+        .getDashboardMenu(currentToken);
+    }
+
+
+    /**
+     * สร้างเมนู Dashboard
+     *
+     * ใช้ textContent แทน innerHTML
+     * เพื่อไม่ให้ข้อมูลจาก Server กลายเป็น HTML ที่รันได้
+     */
+    function renderDashboardMenu(groups) {
+
+      const container =
+        document.getElementById('menuGroups');
+
+      container.textContent = '';
+
+      if (!groups.length) {
+
+        const empty = document.createElement('p');
+
+        empty.className = 'empty-permission';
+
+        empty.textContent =
+          'บัญชีนี้ยังไม่มีสิทธิ์เข้าถึงเมนูใด';
+
+        container.appendChild(empty);
+        return;
+      }
+
+      groups.forEach(function(group) {
+
+        const section =
+          document.createElement('section');
+
+        section.className = 'menu-section';
+
+        const heading =
+          document.createElement('h3');
+
+        heading.className = 'menu-section-title';
+
+        heading.textContent =
+          group.title || 'เมนู';
+
+        section.appendChild(heading);
+
+        const grid =
+          document.createElement('div');
+
+        grid.className = 'menu-grid';
+
+        (group.items || []).forEach(function(item) {
+
+          const card =
+            document.createElement('article');
+
+          card.className = 'menu-card';
+
+          const title =
+            document.createElement('h4');
+
+          title.textContent =
+            item.title || 'เมนู';
+
+          card.appendChild(title);
+
+          const description =
+            document.createElement('p');
+
+          description.textContent =
+            item.description || '';
+
+          card.appendChild(description);
+
+          const status =
+            document.createElement('span');
+
+          status.className =
+            'menu-status' +
+            (item.status === 'READY' ? ' ready' : '');
+
+          status.textContent =
+            item.status === 'READY'
+              ? 'พร้อมใช้งาน'
+              : 'เตรียมพัฒนา';
+
+          card.appendChild(status);
+
+          grid.appendChild(card);
+        });
+
+        section.appendChild(grid);
+        container.appendChild(section);
+      });
     }
 
 
@@ -624,28 +919,38 @@
      * แสดงรายการ Permission
      */
     function renderPermissions(permissions) {
+
       const container =
         document.getElementById('permissionList');
 
       container.textContent = '';
 
       if (permissions.indexOf('*') >= 0) {
+
         const tag = document.createElement('span');
+
         tag.className = 'permission-tag';
         tag.textContent = 'ทุกสิทธิ์ (OWNER)';
+
         container.appendChild(tag);
         return;
       }
 
       if (!permissions.length) {
+
         const empty = document.createElement('div');
+
         empty.className = 'empty-permission';
-        empty.textContent = 'ยังไม่มีสิทธิ์ที่ได้รับอนุญาต';
+
+        empty.textContent =
+          'ยังไม่มีสิทธิ์ที่ได้รับอนุญาต';
+
         container.appendChild(empty);
         return;
       }
 
       permissions.forEach(function(permission) {
+
         const tag = document.createElement('span');
 
         tag.className = 'permission-tag';
@@ -660,7 +965,9 @@
      * Logout
      */
     function handleLogout() {
-      const token = currentToken ||
+
+      const token =
+        currentToken ||
         sessionStorage.getItem(SESSION_KEY);
 
       if (!token) {
@@ -677,12 +984,16 @@
 
       google.script.run
         .withSuccessHandler(function() {
+
           clearSession();
           showLogin();
         })
         .withFailureHandler(function() {
-          // หาก Server ติดต่อไม่ได้ ให้ล้าง Token ฝั่ง Browser
+
+          // หาก Server ติดต่อไม่ได้
+          // ล้าง Token ฝั่ง Browser
           // แต่ Session ฝั่ง Server อาจยังไม่ถูก Revoke
+
           clearSession();
           showLogin();
         })
@@ -694,7 +1005,9 @@
      * ล้าง Session ใน Browser
      */
     function clearSession() {
+
       sessionStorage.removeItem(SESSION_KEY);
+
       currentToken = '';
     }
 
@@ -703,17 +1016,28 @@
      * กลับหน้า Login
      */
     function showLogin() {
+
       document.getElementById('dashboardPage').style.display = 'none';
+
       document.getElementById('loginPage').style.display = 'flex';
 
       document.getElementById('initialLoading').style.display = 'none';
+
       document.getElementById('loginContent').style.display = 'block';
 
       document.getElementById('loginButton').disabled = false;
-      document.getElementById('loginButton').textContent = 'เข้าสู่ระบบ';
+
+      document.getElementById('loginButton').textContent =
+        'เข้าสู่ระบบ';
 
       document.getElementById('logoutButton').disabled = false;
-      document.getElementById('logoutButton').textContent = 'ออกจากระบบ';
+
+      document.getElementById('logoutButton').textContent =
+        'ออกจากระบบ';
+
+      document.getElementById('menuGroups').textContent = '';
+
+      document.getElementById('dashboardError').style.display = 'none';
     }
 
 
@@ -721,9 +1045,12 @@
      * Loading ระหว่าง Login
      */
     function setLoginLoading(loading) {
-      const button = document.getElementById('loginButton');
+
+      const button =
+        document.getElementById('loginButton');
 
       button.disabled = loading;
+
       button.textContent = loading
         ? 'กำลังตรวจสอบ...'
         : 'เข้าสู่ระบบ';
@@ -734,17 +1061,26 @@
      * แสดงข้อความ
      */
     function showMessage(message, type) {
-      const box = document.getElementById('messageBox');
+
+      const box =
+        document.getElementById('messageBox');
 
       box.textContent = message;
+
       box.className = 'message ' + type;
     }
 
 
+    /**
+     * ซ่อนข้อความ
+     */
     function hideMessage() {
-      const box = document.getElementById('messageBox');
+
+      const box =
+        document.getElementById('messageBox');
 
       box.textContent = '';
+
       box.className = 'message';
     }
 
@@ -753,6 +1089,7 @@
      * จัดรูปแบบวันหมดอายุ
      */
     function formatDate(value) {
+
       if (!value) {
         return '-';
       }
@@ -765,7 +1102,8 @@
 
       return date.toLocaleString('th-TH', {
         dateStyle: 'medium',
-        timeStyle: 'short'
+        timeStyle: 'short',
+        timeZone: 'Asia/Bangkok'
       });
     }
 
