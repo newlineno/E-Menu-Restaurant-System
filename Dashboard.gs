@@ -340,7 +340,9 @@ function getDashboardMenu(token) {
           id: item.id,
           title: item.title,
           description: item.description,
-          status: DASHBOARD_CONFIG.STATUS_COMING_SOON
+          status: item.id === 'RESTAURANT_PROFILE'
+            ? DASHBOARD_CONFIG.STATUS_READY
+            : DASHBOARD_CONFIG.STATUS_COMING_SOON
         });
       }
     });

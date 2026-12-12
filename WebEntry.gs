@@ -1,13 +1,26 @@
+
 /**
  * E-MENU — WEB APP ENTRY
- * Stage 3.3
+ * Stage 3.4
  *
- * เป็นจุดเริ่มต้นของ Web App
+ * หน้าเริ่มต้นและหน้าโมดูลของ Web App
  */
 
 function doGet(e) {
+  const page = e && e.parameter
+    ? String(e.parameter.page || '').trim()
+    : '';
+
+  let fileName = 'Login';
+  let title = 'E-Menu — เข้าสู่ระบบ';
+
+  if (page === 'restaurant') {
+    fileName = 'RestaurantProfilePage';
+    title = 'E-Menu — ข้อมูลร้านอาหาร';
+  }
+
   return HtmlService
-    .createHtmlOutputFromFile('Login')
-    .setTitle('E-Menu — เข้าสู่ระบบ')
+    .createHtmlOutputFromFile(fileName)
+    .setTitle(title)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }

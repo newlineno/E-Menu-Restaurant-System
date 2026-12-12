@@ -1,0 +1,614 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu — ข้อมูลร้านอาหาร</title>
+
+  <style>
+    :root {
+      --navy: #183153;
+      --blue: #2878c8;
+      --bg: #f3f6fa;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dce3ec;
+      --danger: #c62828;
+      --success: #16834a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Tahoma, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    button, input, textarea {
+      font: inherit;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      color: white;
+      background: var(--navy);
+    }
+
+    .topbar-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .back-btn {
+      padding: 9px 13px;
+      border: 1px solid rgba(255,255,255,.45);
+      border-radius: 8px;
+      color: white;
+      background: transparent;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .container {
+      width: min(850px, calc(100% - 30px));
+      margin: 28px auto;
+    }
+
+    .heading {
+      margin-bottom: 20px;
+    }
+
+    .heading h1 {
+      margin: 0 0 8px;
+      color: var(--navy);
+      font-size: 23px;
+    }
+
+    .heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .section {
+      margin-bottom: 17px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: white;
+      box-shadow: 0 4px 15px rgba(24,49,83,.035);
+    }
+
+    .section h2 {
+      margin: 0 0 18px;
+      color: var(--navy);
+      font-size: 17px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      color: var(--text);
+      background: white;
+      font-size: 14px;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(40,120,200,.1);
+    }
+
+    input:disabled, textarea:disabled {
+      color: #596579;
+      background: #f3f5f8;
+      cursor: not-allowed;
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .readonly-note {
+      display: none;
+      margin-bottom: 15px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      color: #45627f;
+      background: #f0f6fd;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .save-btn {
+      min-width: 140px;
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 9px;
+      color: white;
+      background: var(--blue);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .save-btn:hover {
+      background: #1e5f9f;
+    }
+
+    .save-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .message {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .message.error {
+      display: block;
+      color: var(--danger);
+      background: #fff0f0;
+      border: 1px solid #ffd6d6;
+    }
+
+    .message.success {
+      display: block;
+      color: var(--success);
+      background: #effaf3;
+      border: 1px solid #ccebd7;
+    }
+
+    .loading {
+      padding: 35px 15px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      margin: 0 auto 12px;
+      border: 3px solid #dbe6f2;
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .footer {
+      padding: 15px 0 25px;
+      color: #9ca3af;
+      text-align: right;
+      font-size: 11px;
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 14px 15px;
+      }
+
+      .container {
+        margin-top: 20px;
+      }
+
+      .section {
+        padding: 17px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field.full {
+        grid-column: auto;
+      }
+
+      .heading h1 {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <div class="topbar-title">E-Menu System</div>
+    <button type="button" class="back-btn" onclick="goBack()">
+      กลับ Dashboard
+    </button>
+  </header>
+
+  <main class="container">
+
+    <div class="heading">
+      <h1>ข้อมูลร้านอาหาร</h1>
+      <p>
+        จัดการข้อมูลหลักของร้านอาหารและสาขาหลัก
+        ข้อมูลนี้ใช้เป็นข้อมูลพื้นฐานของระบบ E-Menu
+      </p>
+    </div>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      กำลังตรวจสอบสิทธิ์และโหลดข้อมูล...
+    </div>
+
+    <div id="pageContent" style="display:none">
+
+      <div id="message" class="message"></div>
+
+      <div id="readonlyNote" class="readonly-note">
+        บัญชีของคุณมีสิทธิ์ดูข้อมูลเท่านั้น
+        หากต้องการแก้ไข กรุณาติดต่อผู้ดูแลระบบ
+      </div>
+
+      <form id="profileForm">
+
+        <section class="section">
+          <h2>ข้อมูลร้านอาหาร</h2>
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="restaurantName">ชื่อร้านอาหาร *</label>
+              <input id="restaurantName"
+                data-editable="true"
+                maxlength="150"
+                required>
+            </div>
+
+            <div class="field">
+              <label for="legalName">ชื่อนิติบุคคล</label>
+              <input id="legalName"
+                data-editable="true"
+                maxlength="200">
+            </div>
+
+            <div class="field">
+              <label for="phone">เบอร์โทรศัพท์</label>
+              <input id="phone"
+                data-editable="true"
+                maxlength="40"
+                type="tel">
+            </div>
+
+            <div class="field">
+              <label for="email">อีเมล</label>
+              <input id="email"
+                data-editable="true"
+                maxlength="150"
+                type="email">
+            </div>
+
+            <div class="field full">
+              <label for="address">ที่อยู่</label>
+              <textarea id="address"
+                data-editable="true"
+                maxlength="1000"></textarea>
+            </div>
+
+            <div class="field full">
+              <label for="logoUrl">ลิงก์โลโก้ร้าน (HTTPS)</label>
+              <input id="logoUrl"
+                data-editable="true"
+                maxlength="1000"
+                type="url"
+                placeholder="https://...">
+            </div>
+
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>ข้อมูลสาขาหลัก</h2>
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="branchName">ชื่อสาขา *</label>
+              <input id="branchName"
+                data-editable="true"
+                maxlength="150"
+                required>
+            </div>
+
+            <div class="field">
+              <label>เขตเวลา</label>
+              <input id="timezone" disabled>
+            </div>
+
+            <div class="field">
+              <label>สกุลเงิน</label>
+              <input id="currency" disabled>
+            </div>
+
+          </div>
+        </section>
+
+        <div class="actions">
+          <button id="saveButton" type="submit" class="save-btn">
+            บันทึกข้อมูล
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    <div class="footer">NEWCNC</div>
+
+  </main>
+
+  <script>
+    'use strict';
+
+    const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+    let currentToken = '';
+    let canEdit = false;
+    let isSaving = false;
+
+    document.addEventListener('DOMContentLoaded', initializePage);
+
+    function initializePage() {
+      currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+      if (!currentToken) {
+        goBack();
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(bootstrap) {
+          if (!bootstrap || bootstrap.success !== true) {
+            expireSession();
+            return;
+          }
+
+          const permissions = Array.isArray(bootstrap.permissions)
+            ? bootstrap.permissions
+            : [];
+
+          const canView =
+            permissions.indexOf('*') >= 0 ||
+            permissions.indexOf('RESTAURANT_VIEW') >= 0;
+
+          canEdit =
+            permissions.indexOf('*') >= 0 ||
+            permissions.indexOf('RESTAURANT_EDIT') >= 0;
+
+          if (!canView) {
+            showFatalError('บัญชีนี้ไม่มีสิทธิ์ดูข้อมูลร้านอาหาร');
+            return;
+          }
+
+          setEditMode(canEdit);
+          loadRestaurantData();
+        })
+        .withFailureHandler(function() {
+          expireSession();
+        })
+        .getAppBootstrap(currentToken);
+    }
+
+    function loadRestaurantData() {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (!result || result.success !== true) {
+            showFatalError('ไม่สามารถโหลดข้อมูลร้านอาหารได้');
+            return;
+          }
+
+          const restaurant = result.restaurant || {};
+          const branch = result.branch || {};
+
+          setValue('restaurantName', restaurant.restaurant_name);
+          setValue('legalName', restaurant.legal_name);
+          setValue('phone', restaurant.phone);
+          setValue('email', restaurant.email);
+          setValue('address', restaurant.address);
+          setValue('logoUrl', restaurant.logo_url);
+          setValue('branchName', branch.branch_name);
+          setValue('timezone', result.timezone || 'Asia/Bangkok');
+          setValue('currency', result.currency || 'THB');
+
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('pageContent').style.display = 'block';
+        })
+        .withFailureHandler(function(error) {
+          const message = error && error.message
+            ? error.message
+            : 'ไม่สามารถโหลดข้อมูลได้';
+
+          showFatalError(message);
+        })
+        .getRestaurantSetupDataForSession(currentToken);
+    }
+
+    function setEditMode(enabled) {
+      document.querySelectorAll('[data-editable="true"]')
+        .forEach(function(element) {
+          element.disabled = !enabled;
+        });
+
+      document.getElementById('saveButton').style.display =
+        enabled ? 'inline-block' : 'none';
+
+      document.getElementById('readonlyNote').style.display =
+        enabled ? 'none' : 'block';
+    }
+
+    function setValue(id, value) {
+      document.getElementById(id).value =
+        value === null || value === undefined ? '' : String(value);
+    }
+
+    function handleSave(event) {
+      event.preventDefault();
+
+      if (!canEdit || isSaving) return;
+
+      const form = document.getElementById('profileForm');
+
+      if (!form.reportValidity()) return;
+
+      const formData = {
+        restaurantName: document.getElementById('restaurantName').value,
+        legalName: document.getElementById('legalName').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        address: document.getElementById('address').value,
+        logoUrl: document.getElementById('logoUrl').value,
+        branchName: document.getElementById('branchName').value
+      };
+
+      isSaving = true;
+
+      const button = document.getElementById('saveButton');
+      button.disabled = true;
+      button.textContent = 'กำลังบันทึก...';
+      hideMessage();
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          isSaving = false;
+          button.disabled = false;
+          button.textContent = 'บันทึกข้อมูล';
+
+          if (!result || result.success !== true) {
+            showMessage('ไม่สามารถบันทึกข้อมูลได้', 'error');
+            return;
+          }
+
+          showMessage(
+            result.message || 'บันทึกข้อมูลเรียบร้อยแล้ว',
+            'success'
+          );
+
+          loadRestaurantDataAfterSave();
+        })
+        .withFailureHandler(function(error) {
+          isSaving = false;
+          button.disabled = false;
+          button.textContent = 'บันทึกข้อมูล';
+
+          showMessage(
+            error && error.message
+              ? error.message
+              : 'เกิดข้อผิดพลาดในการบันทึก',
+            'error'
+          );
+        })
+        .saveRestaurantSetupForSession(currentToken, formData);
+    }
+
+    function loadRestaurantDataAfterSave() {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (!result || result.success !== true) return;
+
+          const restaurant = result.restaurant || {};
+          const branch = result.branch || {};
+
+          setValue('restaurantName', restaurant.restaurant_name);
+          setValue('legalName', restaurant.legal_name);
+          setValue('phone', restaurant.phone);
+          setValue('email', restaurant.email);
+          setValue('address', restaurant.address);
+          setValue('logoUrl', restaurant.logo_url);
+          setValue('branchName', branch.branch_name);
+        })
+        .getRestaurantSetupDataForSession(currentToken);
+    }
+
+    function showMessage(message, type) {
+      const box = document.getElementById('message');
+      box.textContent = message;
+      box.className = 'message ' + type;
+    }
+
+    function hideMessage() {
+      const box = document.getElementById('message');
+      box.textContent = '';
+      box.className = 'message';
+    }
+
+    function showFatalError(message) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('pageContent').style.display = 'block';
+      document.getElementById('profileForm').style.display = 'none';
+      document.getElementById('readonlyNote').style.display = 'none';
+      showMessage(message, 'error');
+    }
+
+    function expireSession() {
+      sessionStorage.removeItem(SESSION_KEY);
+      currentToken = '';
+      goBack();
+    }
+
+    function goBack() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('page');
+      url.hash = '';
+      window.location.href = url.toString();
+    }
+
+    document.getElementById('profileForm')
+      .addEventListener('submit', handleSave);
+  </script>
+
+</body>
+</html>

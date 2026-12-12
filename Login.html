@@ -336,6 +336,23 @@
       box-shadow: 0 4px 15px rgba(24,49,83,.035);
     }
 
+    .menu-card.clickable {
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease,
+                  border-color .15s ease;
+    }
+
+    .menu-card.clickable:hover {
+      transform: translateY(-2px);
+      border-color: #2878c8;
+      box-shadow: 0 7px 20px rgba(24,49,83,.09);
+    }
+
+    .menu-card.clickable:focus {
+      outline: 3px solid rgba(40,120,200,.25);
+      outline-offset: 2px;
+    }
+
     .menu-card h4 {
       margin: 0 0 8px;
       color: var(--navy);
@@ -876,6 +893,25 @@
 
           card.className = 'menu-card';
 
+            if (
+              item.status === 'READY' &&
+              item.id === 'RESTAURANT_PROFILE'
+            ) {
+              card.classList.add('clickable');
+              card.tabIndex = 0;
+              card.setAttribute('role', 'button');
+              card.setAttribute('aria-label', 'เปิดข้อมูลร้านอาหาร');
+
+              card.addEventListener('click', openRestaurantProfile);
+
+              card.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  openRestaurantProfile();
+                }
+              });
+            }
+
           const title =
             document.createElement('h4');
 
@@ -914,6 +950,17 @@
       });
     }
 
+        /**
+     * เปิดหน้า Restaurant Profile
+     */
+    function openRestaurantProfile() {
+      const url = new URL(window.location.href);
+
+      url.searchParams.set('page', 'restaurant');
+      url.hash = '';
+
+      window.location.href = url.toString();
+    }
 
     /**
      * แสดงรายการ Permission
