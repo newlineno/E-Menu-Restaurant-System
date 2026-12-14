@@ -761,19 +761,19 @@
         container.appendChild(section);
       });
     }
-
+    
     function openRestaurantProfile() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('page', 'restaurant');
-      url.hash = '';
-      window.location.href = url.toString();
+      const baseUrl =
+        'https://script.google.com/macros/s/AKfycbydN-KT59UCbOiLuRButW_jKST63UlhX6emW-74OPs/dev';
+
+      window.top.location.href = baseUrl + '?page=restaurant';
     }
 
     function openBranchManagement() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('page', 'branches');
-      url.hash = '';
-      window.location.href = url.toString();
+      const baseUrl =
+        'https://script.google.com/macros/s/AKfycbydN-KT59UCbOiLuRButW_jKST63UlhX6emW-74OPs/dev';
+
+      window.top.location.href = baseUrl + '?page=branches';
     }
 
     function renderPermissions(permissions) {
