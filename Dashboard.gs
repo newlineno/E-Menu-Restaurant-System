@@ -1,7 +1,6 @@
-
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 3.4
+ * Stage 3.5
  *
  * หน้าที่:
  * - โหลดเมนูหลัง Login
@@ -9,10 +8,6 @@
  * - กรองเมนูตาม RolePermissions
  * - Owner เห็นเมนูทั้งหมด
  * - ไม่แสดงเมนูที่บัญชีไม่มี Permission
- *
- * หมายเหตุ:
- * เมนูทุกโมดูลใน Stage นี้ยังเป็น Coming Soon
- * การเปิดใช้ API จริงต้องตรวจ Permission ซ้ำทุกครั้ง
  */
 
 const DASHBOARD_CONFIG = Object.freeze({
@@ -22,13 +17,6 @@ const DASHBOARD_CONFIG = Object.freeze({
 });
 
 
-/**
- * รายการเมนูทั้งหมดของ E-Menu
- *
- * requiredPermissions:
- * ผู้ใช้ต้องมีอย่างน้อยหนึ่ง Permission
- * จึงจะเห็นเมนูนั้น
- */
 function getDashboardMenuCatalog_() {
   return [
     {
@@ -302,11 +290,6 @@ function dashboardHasAnyPermission_(userPermissions, requiredPermissions) {
 
 /**
  * API สำหรับโหลดเมนู Dashboard
- *
- * เรียกจาก Login.html:
- * google.script.run.getDashboardMenu(token)
- *
- * ตรวจ Session ใหม่ทุกครั้ง
  */
 function getDashboardMenu(token) {
   const session = authFindAndValidateSession_(token);
@@ -323,7 +306,6 @@ function getDashboardMenu(token) {
   }
 
   const catalog = getDashboardMenuCatalog_();
-
   const visibleGroups = [];
 
   catalog.forEach(function(group) {
@@ -336,11 +318,15 @@ function getDashboardMenu(token) {
           item.requiredPermissions
         )
       ) {
+        const isReady =
+          item.id === 'RESTAURANT_PROFILE' ||
+          item.id === 'BRANCH_MANAGEMENT';
+
         visibleItems.push({
           id: item.id,
           title: item.title,
           description: item.description,
-          status: item.id === 'RESTAURANT_PROFILE'
+          status: isReady
             ? DASHBOARD_CONFIG.STATUS_READY
             : DASHBOARD_CONFIG.STATUS_COMING_SOON
         });

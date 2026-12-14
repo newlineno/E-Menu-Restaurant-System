@@ -1,7 +1,6 @@
-
 /**
  * E-MENU — WEB APP ENTRY
- * Stage 3.4
+ * Stage 3.5
  *
  * หน้าเริ่มต้นและหน้าโมดูลของ Web App
  */
@@ -17,6 +16,9 @@ function doGet(e) {
   if (page === 'restaurant') {
     fileName = 'RestaurantProfilePage';
     title = 'E-Menu — ข้อมูลร้านอาหาร';
+  } else if (page === 'branches') {
+    fileName = 'BranchManagementPage';
+    title = 'E-Menu — จัดการสาขา';
   }
 
   return HtmlService

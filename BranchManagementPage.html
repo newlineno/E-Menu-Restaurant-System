@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu — จัดการสาขา</title>
+
+  <style>
+    :root {
+      --navy:#183153;
+      --blue:#2878c8;
+      --bg:#f3f6fa;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --border:#dce3ec;
+      --danger:#c62828;
+      --success:#16834a;
+    }
+
+    * { box-sizing:border-box; }
+
+    body {
+      margin:0;
+      min-height:100vh;
+      font-family:Arial,Tahoma,sans-serif;
+      color:var(--text);
+      background:var(--bg);
+    }
+
+    button,input,textarea { font:inherit; }
+
+    .topbar {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:16px 24px;
+      color:white;
+      background:var(--navy);
+    }
+
+    .topbar-title {
+      font-size:17px;
+      font-weight:800;
+    }
+
+    .back-btn {
+      padding:9px 13px;
+      border:1px solid rgba(255,255,255,.45);
+      border-radius:8px;
+      color:white;
+      background:transparent;
+      cursor:pointer;
+      font-size:13px;
+    }
+
+    .container {
+      width:min(1000px,calc(100% - 30px));
+      margin:28px auto;
+    }
+
+    .heading { margin-bottom:20px; }
+
+    .heading h1 {
+      margin:0 0 8px;
+      color:var(--navy);
+      font-size:23px;
+    }
+
+    .heading p {
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.6;
+    }
+
+    .notice {
+      display:none;
+      margin-bottom:16px;
+      padding:12px 14px;
+      border-radius:9px;
+      font-size:13px;
+      line-height:1.6;
+    }
+
+    .notice.error {
+      display:block;
+      color:var(--danger);
+      background:#fff0f0;
+      border:1px solid #ffd6d6;
+    }
+
+    .notice.success {
+      display:block;
+      color:var(--success);
+      background:#effaf3;
+      border:1px solid #ccebd7;
+    }
+
+    .layout {
+      display:grid;
+      grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);
+      gap:17px;
+      align-items:start;
+    }
+
+    .section {
+      padding:21px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background:white;
+      box-shadow:0 4px 15px rgba(24,49,83,.035);
+    }
+
+    .section h2 {
+      margin:0 0 16px;
+      color:var(--navy);
+      font-size:17px;
+    }
+
+    .branch-list {
+      display:grid;
+      gap:11px;
+    }
+
+    .branch-card {
+      padding:15px;
+      border:1px solid var(--border);
+      border-radius:11px;
+      background:white;
+    }
+
+    .branch-head {
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:flex-start;
+    }
+
+    .branch-name {
+      margin:0;
+      color:var(--navy);
+      font-size:15px;
+      font-weight:800;
+      overflow-wrap:anywhere;
+    }
+
+    .branch-meta {
+      margin-top:6px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.7;
+      overflow-wrap:anywhere;
+      white-space:pre-line;
+    }
+
+    .status {
+      display:inline-block;
+      padding:4px 8px;
+      border-radius:6px;
+      background:#e8f7ee;
+      color:#17643b;
+      font-size:11px;
+      font-weight:700;
+      white-space:nowrap;
+    }
+
+    .card-actions {
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:12px;
+    }
+
+    .btn {
+      padding:9px 12px;
+      border:0;
+      border-radius:8px;
+      cursor:pointer;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .btn:disabled {
+      opacity:.55;
+      cursor:not-allowed;
+    }
+
+    .btn-primary {
+      color:white;
+      background:var(--blue);
+    }
+
+    .btn-secondary {
+      color:#285b8d;
+      background:#edf4fc;
+    }
+
+    .btn-danger {
+      color:#b42318;
+      background:#fff0f0;
+    }
+
+    .grid {
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:13px;
+    }
+
+    .field { min-width:0; }
+    .field.full { grid-column:1/-1; }
+
+    label {
+      display:block;
+      margin-bottom:7px;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    input,textarea {
+      width:100%;
+      padding:11px 12px;
+      border:1px solid var(--border);
+      border-radius:9px;
+      outline:none;
+      color:var(--text);
+      background:white;
+      font-size:13px;
+    }
+
+    input:focus,textarea:focus {
+      border-color:var(--blue);
+      box-shadow:0 0 0 3px rgba(40,120,200,.1);
+    }
+
+    textarea {
+      min-height:75px;
+      resize:vertical;
+    }
+
+    .form-actions {
+      display:flex;
+      justify-content:flex-end;
+      gap:9px;
+      margin-top:16px;
+    }
+
+    .empty,.loading {
+      padding:18px;
+      text-align:center;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .readonly {
+      display:none;
+      margin-bottom:13px;
+      padding:10px 12px;
+      border-radius:8px;
+      background:#f0f6fd;
+      color:#45627f;
+      font-size:12px;
+      line-height:1.6;
+    }
+
+    @media(max-width:760px) {
+      .layout { grid-template-columns:1fr; }
+      .container { margin:20px auto; }
+      .topbar { padding:14px 16px; }
+    }
+
+    @media(max-width:480px) {
+      .grid { grid-template-columns:1fr; }
+      .section { padding:16px; }
+      .heading h1 { font-size:21px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <div class="topbar-title">E-Menu System</div>
+    <button class="back-btn" type="button" onclick="goDashboard()">
+      กลับ Dashboard
+    </button>
+  </header>
+
+  <main class="container">
+
+    <div class="heading">
+      <h1>จัดการสาขา</h1>
+      <p>
+        เพิ่มและแก้ไขข้อมูลสาขาของร้าน
+        รวมถึงลบสาขาที่ไม่มีข้อมูลอื่นเชื่อมโยงอยู่
+      </p>
+    </div>
+
+    <div id="notice" class="notice"></div>
+
+    <div class="layout">
+
+      <section class="section">
+        <h2>สาขาของร้าน</h2>
+        <div id="branchList" class="loading">
+          กำลังโหลดข้อมูลสาขา...
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 id="formTitle">เพิ่มสาขาใหม่</h2>
+
+        <div id="readonlyNote" class="readonly">
+          บัญชีนี้มีสิทธิ์ดูข้อมูลสาขาเท่านั้น
+          ไม่สามารถเพิ่ม แก้ไข หรือลบได้
+        </div>
+
+        <form id="branchForm">
+          <input type="hidden" id="branchId">
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="branchCode">รหัสสาขา *</label>
+              <input id="branchCode" maxlength="30"
+                placeholder="เช่น MAIN, BKK01" required>
+            </div>
+
+            <div class="field">
+              <label for="branchName">ชื่อสาขา *</label>
+              <input id="branchName" maxlength="150"
+                placeholder="ชื่อสาขา" required>
+            </div>
+
+            <div class="field full">
+              <label for="phone">เบอร์โทรศัพท์</label>
+              <input id="phone" maxlength="40"
+                placeholder="เบอร์โทรศัพท์สาขา">
+            </div>
+
+            <div class="field full">
+              <label for="address">ที่อยู่</label>
+              <textarea id="address" maxlength="1000"
+                placeholder="ที่อยู่สาขา"></textarea>
+            </div>
+
+            <div class="field">
+              <label for="timezone">เขตเวลา</label>
+              <input id="timezone" maxlength="80"
+                value="Asia/Bangkok">
+            </div>
+
+            <div class="field">
+              <label for="currency">สกุลเงิน</label>
+              <input id="currency" maxlength="3" value="THB">
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-secondary"
+              type="button" id="resetButton">
+              ล้างฟอร์ม
+            </button>
+
+            <button class="btn btn-primary"
+              type="submit" id="saveButton">
+              บันทึกสาขา
+            </button>
+          </div>
+        </form>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    'use strict';
+
+    const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+    let currentToken = '';
+    let canEdit = false;
+    let branches = [];
+
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('branchForm')
+        .addEventListener('submit', saveBranch);
+
+      document.getElementById('resetButton')
+        .addEventListener('click', resetForm);
+
+      currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+      if (!currentToken) {
+        showNotice(
+          'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่',
+          'error'
+        );
+        return;
+      }
+
+      loadPage();
+    });
+
+    function loadPage() {
+      google.script.run
+        .withSuccessHandler(function(bootstrap) {
+          if (!bootstrap || bootstrap.success !== true) {
+            showNotice(
+              'ไม่สามารถตรวจสอบ Session ได้ กรุณาเข้าสู่ระบบใหม่',
+              'error'
+            );
+            return;
+          }
+
+          const permissions = Array.isArray(bootstrap.permissions)
+            ? bootstrap.permissions
+            : [];
+
+          canEdit =
+            permissions.indexOf('*') >= 0 ||
+            permissions.indexOf('BRANCH_EDIT') >= 0;
+
+          document.getElementById('readonlyNote').style.display =
+            canEdit ? 'none' : 'block';
+
+          setFormEnabled(canEdit);
+          loadBranches();
+        })
+        .withFailureHandler(function(error) {
+          showNotice(
+            error && error.message
+              ? error.message
+              : 'ตรวจสอบ Session ไม่สำเร็จ',
+            'error'
+          );
+        })
+        .getAppBootstrap(currentToken);
+    }
+
+    function loadBranches() {
+      document.getElementById('branchList').textContent =
+        'กำลังโหลดข้อมูลสาขา...';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (
+            !result ||
+            result.success !== true ||
+            !Array.isArray(result.branches)
+          ) {
+            document.getElementById('branchList').textContent =
+              'ไม่สามารถโหลดข้อมูลสาขาได้';
+            return;
+          }
+
+          branches = result.branches;
+          renderBranches();
+        })
+        .withFailureHandler(function(error) {
+          document.getElementById('branchList').textContent =
+            'โหลดข้อมูลไม่สำเร็จ';
+
+          showNotice(
+            error && error.message
+              ? error.message
+              : 'ไม่สามารถโหลดข้อมูลสาขาได้',
+            'error'
+          );
+        })
+        .getBranchManagementData(currentToken);
+    }
+
+    function renderBranches() {
+      const container = document.getElementById('branchList');
+      container.textContent = '';
+
+      if (!branches.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'ยังไม่มีข้อมูลสาขา';
+        container.appendChild(empty);
+        return;
+      }
+
+      branches.forEach(function(branch) {
+        const card = document.createElement('article');
+        card.className = 'branch-card';
+
+        const head = document.createElement('div');
+        head.className = 'branch-head';
+
+        const titleWrap = document.createElement('div');
+
+        const title = document.createElement('h3');
+        title.className = 'branch-name';
+        title.textContent = branch.branchName || '(ไม่มีชื่อสาขา)';
+        titleWrap.appendChild(title);
+
+        const meta = document.createElement('div');
+        meta.className = 'branch-meta';
+
+        meta.textContent =
+          'รหัส: ' + (branch.branchCode || '-') +
+          '\nโทร: ' + (branch.phone || '-') +
+          '\nที่อยู่: ' + (branch.address || '-') +
+          '\nเขตเวลา: ' + (branch.timezone || 'Asia/Bangkok') +
+          ' · สกุลเงิน: ' + (branch.currency || 'THB');
+
+        titleWrap.appendChild(meta);
+
+        const status = document.createElement('span');
+        status.className = 'status';
+        status.textContent =
+          branch.status === 'ACTIVE'
+            ? 'เปิดใช้งาน'
+            : branch.status;
+
+        head.appendChild(titleWrap);
+        head.appendChild(status);
+        card.appendChild(head);
+
+        if (canEdit) {
+          const actions = document.createElement('div');
+          actions.className = 'card-actions';
+
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.className = 'btn btn-secondary';
+          edit.textContent = 'แก้ไข';
+
+          edit.addEventListener('click', function() {
+            editBranch(branch.branchId);
+          });
+
+          actions.appendChild(edit);
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn btn-danger';
+          del.textContent = 'ลบสาขา';
+
+          del.addEventListener('click', function() {
+            deleteBranch(branch);
+          });
+
+          actions.appendChild(del);
+          card.appendChild(actions);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function editBranch(branchId) {
+      const branch = branches.find(function(item) {
+        return item.branchId === branchId;
+      });
+
+      if (!branch) return;
+
+      document.getElementById('formTitle').textContent =
+        'แก้ไขข้อมูลสาขา';
+
+      document.getElementById('branchId').value =
+        branch.branchId || '';
+
+      document.getElementById('branchCode').value =
+        branch.branchCode || '';
+
+      document.getElementById('branchName').value =
+        branch.branchName || '';
+
+      document.getElementById('phone').value =
+        branch.phone || '';
+
+      document.getElementById('address').value =
+        branch.address || '';
+
+      document.getElementById('timezone').value =
+        branch.timezone || 'Asia/Bangkok';
+
+      document.getElementById('currency').value =
+        branch.currency || 'THB';
+
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function resetForm() {
+      document.getElementById('branchForm').reset();
+      document.getElementById('branchId').value = '';
+
+      document.getElementById('timezone').value =
+        'Asia/Bangkok';
+
+      document.getElementById('currency').value = 'THB';
+
+      document.getElementById('formTitle').textContent =
+        'เพิ่มสาขาใหม่';
+
+      clearNotice();
+    }
+
+    function saveBranch(event) {
+      event.preventDefault();
+
+      if (!canEdit) return;
+
+      const button = document.getElementById('saveButton');
+      button.disabled = true;
+      button.textContent = 'กำลังบันทึก...';
+
+      const payload = {
+        branchId: document.getElementById('branchId').value,
+        branchCode: document.getElementById('branchCode').value,
+        branchName: document.getElementById('branchName').value,
+        phone: document.getElementById('phone').value,
+        address: document.getElementById('address').value,
+        timezone: document.getElementById('timezone').value,
+        currency: document.getElementById('currency').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          button.disabled = false;
+          button.textContent = 'บันทึกสาขา';
+
+          showNotice(
+            result && result.message
+              ? result.message
+              : 'บันทึกข้อมูลเรียบร้อยแล้ว',
+            'success'
+          );
+
+          resetForm();
+          loadBranches();
+        })
+        .withFailureHandler(function(error) {
+          button.disabled = false;
+          button.textContent = 'บันทึกสาขา';
+
+          showNotice(
+            error && error.message
+              ? error.message
+              : 'บันทึกข้อมูลไม่สำเร็จ',
+            'error'
+          );
+        })
+        .saveBranchForSession(currentToken, payload);
+    }
+
+    function deleteBranch(branch) {
+      if (!canEdit) return;
+
+      const name =
+        branch.branchName || branch.branchCode || 'สาขานี้';
+
+      const confirmed = window.confirm(
+        'ยืนยันลบ "' + name + '" หรือไม่?\n\n' +
+        'ระบบจะลบได้เฉพาะสาขาที่ไม่มีข้อมูลอื่นอ้างอิง ' +
+        'และไม่สามารถลบสาขาสุดท้ายของร้านได้'
+      );
+
+      if (!confirmed) return;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          showNotice(
+            result && result.message
+              ? result.message
+              : 'ลบสาขาเรียบร้อยแล้ว',
+            'success'
+          );
+
+          resetForm();
+          loadBranches();
+        })
+        .withFailureHandler(function(error) {
+          showNotice(
+            error && error.message
+              ? error.message
+              : 'ไม่สามารถลบสาขาได้',
+            'error'
+          );
+        })
+        .deleteBranchForSession(currentToken, branch.branchId);
+    }
+
+    function setFormEnabled(enabled) {
+      document.querySelectorAll(
+        '#branchForm input, #branchForm textarea, #branchForm button'
+      ).forEach(function(element) {
+        element.disabled = !enabled;
+      });
+    }
+
+    function showNotice(message, type) {
+      const box = document.getElementById('notice');
+      box.textContent = message;
+      box.className = 'notice ' + (type || 'error');
+    }
+
+    function clearNotice() {
+      const box = document.getElementById('notice');
+      box.textContent = '';
+      box.className = 'notice';
+    }
+
+    function goDashboard() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('page');
+      url.hash = '';
+      window.location.href = url.toString();
+    }
+  </script>
+
+</body>
+</html>
