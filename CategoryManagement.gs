@@ -1,3 +1,4 @@
+
 /**
  * E-MENU — CATEGORY MANAGEMENT
  * Stage 3.7.1
@@ -60,7 +61,7 @@ function getCategoryManagementData(token) {
       return categoryRowToObject_(headers, row);
     })
     .filter(function(item) {
-      return String(item.restaurant_id || '') === restaurantId;
+      return String(item.restaurant_id || '').trim() === restaurantId;
     })
     .map(function(item) {
       return {
@@ -70,8 +71,10 @@ function getCategoryManagementData(token) {
         imageUrl: String(item.image_url || ''),
         sortOrder: Number(item.sort_order || 0),
         isActive: categoryIsActive_(item.is_active),
-        createdAt: item.created_at || '',
-        updatedAt: item.updated_at || ''
+
+        // แปลง Date Object เป็นข้อความก่อนส่งกลับหน้าเว็บ
+        createdAt: categoryFormatDate_(item.created_at),
+        updatedAt: categoryFormatDate_(item.updated_at)
       };
     })
     .sort(function(a, b) {
@@ -628,6 +631,35 @@ function categoryCleanText_(value, maxLength) {
       ? ''
       : value
   ).trim().substring(0, maxLength);
+}
+
+
+/**
+ * แปลงวันที่ให้เป็นข้อความธรรมดา
+ * เพื่อให้ google.script.run ส่งข้อมูลกลับหน้าเว็บได้
+ */
+function categoryFormatDate_(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ''
+  ) {
+    return '';
+  }
+
+  if (value instanceof Date) {
+    if (isNaN(value.getTime())) {
+      return '';
+    }
+
+    return Utilities.formatDate(
+      value,
+      'Asia/Bangkok',
+      'yyyy-MM-dd HH:mm:ss'
+    );
+  }
+
+  return String(value);
 }
 
 
