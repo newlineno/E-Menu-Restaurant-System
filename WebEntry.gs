@@ -1,6 +1,6 @@
 /**
  * E-MENU — WEB APP ENTRY
- * Stage 3.5
+ * Stage 3.7.1
  *
  * หน้าเริ่มต้นและหน้าโมดูลของ Web App
  */
@@ -16,13 +16,21 @@ function doGet(e) {
   if (page === 'restaurant') {
     fileName = 'RestaurantProfilePage';
     title = 'E-Menu — ข้อมูลร้านอาหาร';
+
   } else if (page === 'branches') {
     fileName = 'BranchManagementPage';
     title = 'E-Menu — จัดการสาขา';
+
+  } else if (page === 'categories') {
+    fileName = 'CategoryManagementPage';
+    title = 'E-Menu — จัดการหมวดหมู่อาหาร';
   }
 
   return HtmlService
     .createHtmlOutputFromFile(fileName)
     .setTitle(title)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag(
+      'viewport',
+      'width=device-width, initial-scale=1'
+    );
 }
