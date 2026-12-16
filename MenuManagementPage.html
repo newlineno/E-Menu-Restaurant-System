@@ -47,7 +47,6 @@
 
     h1 { margin: 0 0 6px; font-size: 25px; }
     h2 { margin: 0; font-size: 18px; }
-    h3 { margin: 0; }
 
     .subtitle, .muted {
       color: #64748b;
@@ -75,18 +74,25 @@
       margin-bottom: 17px;
     }
 
-    .toolbar-left, .toolbar-right {
+    .toolbar-right {
       display: flex;
       align-items: center;
       gap: 9px;
       flex-wrap: wrap;
     }
 
-    .summary { margin-top: 5px; color: #64748b; font-size: 12px; }
+    .summary {
+      margin-top: 5px;
+      color: #64748b;
+      font-size: 12px;
+    }
 
     .filters {
       display: grid;
-      grid-template-columns: minmax(200px, 1fr) minmax(160px, 220px) minmax(140px, 180px);
+      grid-template-columns:
+        minmax(200px, 1fr)
+        minmax(160px, 220px)
+        minmax(140px, 180px);
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -102,7 +108,10 @@
       min-width: 0;
     }
 
-    .control:focus {
+    .control:focus,
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
       border-color: #2463eb;
       box-shadow: 0 0 0 3px rgba(36,99,235,.1);
     }
@@ -117,8 +126,17 @@
       white-space: pre-wrap;
     }
 
-    .message.error { display: block; color: #991b1b; background: #fee2e2; }
-    .message.success { display: block; color: #166534; background: #dcfce7; }
+    .message.error {
+      display: block;
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .message.success {
+      display: block;
+      color: #166534;
+      background: #dcfce7;
+    }
 
     .loading, .empty {
       padding: 38px 15px;
@@ -213,7 +231,11 @@
       margin-top: 13px;
     }
 
-    .menu-actions button { flex: 1; padding: 8px; font-size: 12px; }
+    .menu-actions button {
+      flex: 1;
+      padding: 8px;
+      font-size: 12px;
+    }
 
     .table-wrap { overflow-x: auto; }
 
@@ -239,6 +261,7 @@
     }
 
     .table-menu-name { font-weight: 700; }
+
     .table-description {
       color: #64748b;
       font-size: 11px;
@@ -306,7 +329,9 @@
       font-weight: 700;
     }
 
-    .field input, .field textarea, .field select {
+    .field input,
+    .field textarea,
+    .field select {
       width: 100%;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
@@ -317,11 +342,6 @@
       background: white;
     }
 
-    .field input:focus, .field textarea:focus, .field select:focus {
-      border-color: #2463eb;
-      box-shadow: 0 0 0 3px rgba(36,99,235,.1);
-    }
-
     .field textarea { min-height: 75px; resize: vertical; }
 
     .field-hint {
@@ -329,6 +349,39 @@
       color: #64748b;
       font-size: 11px;
       line-height: 1.5;
+    }
+
+    .image-upload-box {
+      border: 1px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 15px;
+      background: #f8fafc;
+    }
+
+    .image-preview {
+      display: none;
+      width: 100%;
+      max-width: 320px;
+      height: 190px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      margin-top: 13px;
+      background: #f1f5f9;
+    }
+
+    .image-upload-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .upload-status {
+      margin-top: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #64748b;
     }
 
     .language-block {
@@ -404,52 +457,38 @@
         </div>
 
         <div class="toolbar-right">
-          <button
-            id="cardViewButton"
+          <button id="cardViewButton"
             class="btn-secondary view-button active"
-            type="button"
-            onclick="setView('card')"
-          >การ์ด</button>
+            type="button" onclick="setView('card')">การ์ด</button>
 
-          <button
-            id="tableViewButton"
+          <button id="tableViewButton"
             class="btn-secondary view-button"
-            type="button"
-            onclick="setView('table')"
-          >ตาราง</button>
+            type="button" onclick="setView('table')">ตาราง</button>
 
-          <button
-            id="addButton"
+          <button id="addButton"
             class="btn-primary"
             type="button"
             onclick="openAddModal()"
-            style="display:none"
-          >+ เพิ่มรายการอาหาร</button>
+            style="display:none">+ เพิ่มรายการอาหาร</button>
         </div>
       </div>
 
       <div class="filters">
-        <input
-          id="searchInput"
+        <input id="searchInput"
           class="control"
           type="search"
           placeholder="ค้นหาชื่ออาหารหรือรายละเอียด..."
-          oninput="renderMenus()"
-        >
+          oninput="renderMenus()">
 
-        <select
-          id="categoryFilter"
+        <select id="categoryFilter"
           class="control"
-          onchange="renderMenus()"
-        >
+          onchange="renderMenus()">
           <option value="">ทุกหมวดหมู่</option>
         </select>
 
-        <select
-          id="statusFilter"
+        <select id="statusFilter"
           class="control"
-          onchange="renderMenus()"
-        >
+          onchange="renderMenus()">
           <option value="">ทุกสถานะ</option>
           <option value="active">เปิดใช้งาน</option>
           <option value="inactive">ปิดใช้งาน</option>
@@ -481,22 +520,18 @@
           <div class="form-grid">
             <div class="field full">
               <label for="menuName">ชื่ออาหาร *</label>
-              <input
-                id="menuName"
+              <input id="menuName"
                 type="text"
                 maxlength="150"
                 required
-                placeholder="เช่น ข้าวผัดกุ้ง"
-              >
+                placeholder="เช่น ข้าวผัดกุ้ง">
             </div>
 
             <div class="field full">
               <label for="menuDescription">รายละเอียดอาหาร</label>
-              <textarea
-                id="menuDescription"
+              <textarea id="menuDescription"
                 maxlength="1000"
-                placeholder="รายละเอียดหรือส่วนประกอบของอาหาร"
-              ></textarea>
+                placeholder="รายละเอียดหรือส่วนประกอบของอาหาร"></textarea>
             </div>
 
             <div class="field">
@@ -508,41 +543,68 @@
 
             <div class="field">
               <label for="menuPrice">ราคาพื้นฐาน (บาท) *</label>
-              <input
-                id="menuPrice"
+              <input id="menuPrice"
                 type="text"
                 inputmode="decimal"
                 autocomplete="off"
                 maxlength="12"
                 pattern="[0-9]+([.][0-9]{1,2})?"
                 required
-                placeholder="เช่น 65 หรือ 65.50"
-              >
+                placeholder="เช่น 65 หรือ 65.50">
               <div class="field-hint">
-                พิมพ์ราคาได้โดยตรง รองรับทศนิยม 2 ตำแหน่ง
+                พิมพ์ตัวเลขได้โดยตรง รองรับทศนิยม 2 ตำแหน่ง
               </div>
             </div>
 
             <div class="field full">
-              <label for="menuImageUrl">URL รูปภาพ</label>
-              <input
-                id="menuImageUrl"
-                type="url"
-                maxlength="2000"
-                placeholder="https://example.com/image.jpg"
-              >
+              <label>รูปภาพอาหาร</label>
+
+              <input type="hidden" id="menuImageUrl">
+
+              <div class="image-upload-box">
+                <input id="menuImageFile"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  style="display:none"
+                  onchange="handleMenuImageSelect(event)">
+
+                <button type="button"
+                  class="btn-primary"
+                  onclick="document.getElementById('menuImageFile').click()">
+                  <span id="imageSelectLabel">เลือกรูปภาพจากอุปกรณ์</span>
+                </button>
+
+                <img id="menuImagePreview"
+                  class="image-preview"
+                  alt="ตัวอย่างรูปอาหาร">
+
+                <div class="image-upload-actions">
+                  <button type="button"
+                    class="btn-secondary"
+                    onclick="clearMenuImage()">
+                    ลบรูปภาพ
+                  </button>
+                </div>
+
+                <div class="upload-status" id="imageUploadStatus">
+                  เลือกรูปจากคอมพิวเตอร์หรือโทรศัพท์ได้โดยตรง
+                </div>
+              </div>
+
+              <div class="field-hint">
+                รองรับ JPG, PNG, WEBP และ GIF
+                ระบบจะปรับขนาดรูปก่อนอัปโหลดให้อัตโนมัติ
+              </div>
             </div>
 
             <div class="field">
               <label for="menuSortOrder">ลำดับการแสดงผล</label>
-              <input
-                id="menuSortOrder"
+              <input id="menuSortOrder"
                 type="number"
                 min="0"
                 max="999999"
                 step="1"
-                value="0"
-              >
+                value="0">
             </div>
           </div>
 
@@ -615,6 +677,7 @@
     let canCreate = false;
     let canEdit = false;
     let canDelete = false;
+    let imageUploadInProgress = false;
 
     document.addEventListener('DOMContentLoaded', initializePage);
 
@@ -713,27 +776,18 @@
       categories.forEach(function(category) {
         if (!category.isActive) return;
 
-        addOption(
-          filter,
-          category.categoryId,
-          category.categoryName
-        );
-
-        addOption(
-          select,
-          category.categoryId,
-          category.categoryName
-        );
+        addOption(filter, category.categoryId, category.categoryName);
+        addOption(select, category.categoryId, category.categoryName);
       });
 
       filter.value = currentFilter;
       select.value = currentCategory;
     }
 
-    function addOption(select, value, text) {
+    function addOption(select, value, label) {
       const option = document.createElement('option');
       option.value = value;
-      option.textContent = text;
+      option.textContent = label;
       select.appendChild(option);
     }
 
@@ -808,12 +862,14 @@
           image.src = item.imageUrl;
           image.alt = item.menuName || 'รูปอาหาร';
           image.loading = 'lazy';
+
           image.onerror = function() {
             const placeholder = document.createElement('div');
             placeholder.className = 'image-placeholder';
             placeholder.textContent = 'ไม่สามารถแสดงรูปภาพได้';
             image.replaceWith(placeholder);
           };
+
           card.appendChild(image);
         } else {
           const placeholder = document.createElement('div');
@@ -841,9 +897,7 @@
         price.textContent = formatMoney(item.basePrice);
 
         const status = document.createElement('span');
-        status.className = item.isActive
-          ? 'status active'
-          : 'status inactive';
+        status.className = item.isActive ? 'status active' : 'status inactive';
         status.textContent = item.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
 
         meta.appendChild(price);
@@ -857,17 +911,15 @@
         actions.className = 'menu-actions';
 
         if (canEdit) {
-          const edit = makeButton('แก้ไข', 'btn-secondary', function() {
+          actions.appendChild(makeButton('แก้ไข', 'btn-secondary', function() {
             openEditModal(item.menuId);
-          });
-          actions.appendChild(edit);
+          }));
         }
 
         if (canDelete) {
-          const del = makeButton('ลบ', 'btn-danger', function() {
+          actions.appendChild(makeButton('ลบ', 'btn-danger', function() {
             deleteMenu(item);
-          });
-          actions.appendChild(del);
+          }));
         }
 
         if (canEdit || canDelete) body.appendChild(actions);
@@ -879,7 +931,6 @@
 
     function renderTableView(items) {
       const container = document.getElementById('tableContainer');
-
       const table = document.createElement('table');
       const thead = document.createElement('thead');
       const headerRow = document.createElement('tr');
@@ -918,7 +969,8 @@
         nameCell.appendChild(description);
 
         const categoryCell = document.createElement('td');
-        categoryCell.textContent = item.categoryName || '-';
+        const category = categories.find(c => c.categoryId === item.categoryId);
+        categoryCell.textContent = category ? category.categoryName : '-';
 
         const priceCell = document.createElement('td');
         priceCell.textContent = formatMoney(item.basePrice);
@@ -928,9 +980,7 @@
 
         const statusCell = document.createElement('td');
         const status = document.createElement('span');
-        status.className = item.isActive
-          ? 'status active'
-          : 'status inactive';
+        status.className = item.isActive ? 'status active' : 'status inactive';
         status.textContent = item.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
         statusCell.appendChild(status);
 
@@ -938,19 +988,15 @@
         actionsCell.className = 'table-actions';
 
         if (canEdit) {
-          actionsCell.appendChild(
-            makeButton('แก้ไข', 'btn-secondary', function() {
-              openEditModal(item.menuId);
-            })
-          );
+          actionsCell.appendChild(makeButton('แก้ไข', 'btn-secondary', function() {
+            openEditModal(item.menuId);
+          }));
         }
 
         if (canDelete) {
-          actionsCell.appendChild(
-            makeButton('ลบ', 'btn-danger', function() {
-              deleteMenu(item);
-            })
-          );
+          actionsCell.appendChild(makeButton('ลบ', 'btn-danger', function() {
+            deleteMenu(item);
+          }));
         }
 
         row.appendChild(nameCell);
@@ -988,6 +1034,44 @@
       renderMenus();
     }
 
+    function resetImageFields() {
+      document.getElementById('menuImageUrl').value = '';
+      document.getElementById('menuImageFile').value = '';
+      document.getElementById('menuImagePreview').src = '';
+      document.getElementById('menuImagePreview').style.display = 'none';
+      document.getElementById('imageUploadStatus').textContent =
+        'เลือกรูปจากคอมพิวเตอร์หรือโทรศัพท์ได้โดยตรง';
+      document.getElementById('imageSelectLabel').textContent =
+        'เลือกรูปภาพจากอุปกรณ์';
+      imageUploadInProgress = false;
+    }
+
+    function setImagePreview(url) {
+      const imageUrl = String(url || '').trim();
+
+      document.getElementById('menuImageUrl').value = imageUrl;
+      document.getElementById('menuImageFile').value = '';
+
+      const preview = document.getElementById('menuImagePreview');
+      preview.src = imageUrl;
+      preview.style.display = imageUrl ? 'block' : 'none';
+
+      document.getElementById('imageUploadStatus').textContent =
+        imageUrl ? 'รูปภาพที่บันทึกไว้ในรายการนี้' : 'ยังไม่มีรูปภาพ';
+
+      document.getElementById('imageSelectLabel').textContent =
+        'เปลี่ยนรูปภาพ';
+    }
+
+    function clearMenuImage() {
+      if (imageUploadInProgress) {
+        showMessage('กรุณารอให้อัปโหลดรูปภาพเสร็จก่อน', 'error');
+        return;
+      }
+
+      resetImageFields();
+    }
+
     function openAddModal() {
       if (!canCreate) return;
 
@@ -995,6 +1079,8 @@
       document.getElementById('menuId').value = '';
       document.getElementById('menuSortOrder').value = '0';
       document.getElementById('menuIsActive').checked = true;
+
+      resetImageFields();
 
       document.getElementById('modalTitle').textContent =
         'เพิ่มรายการอาหาร';
@@ -1005,29 +1091,29 @@
     function openEditModal(menuId) {
       if (!canEdit) return;
 
-      const item = menus.find(function(menu) {
-        return menu.menuId === menuId;
-      });
+      const item = menus.find(menu => menu.menuId === menuId);
 
       if (!item) {
         showMessage('ไม่พบรายการอาหารที่ต้องการแก้ไข', 'error');
         return;
       }
 
+      document.getElementById('menuForm').reset();
+
       document.getElementById('menuId').value = item.menuId || '';
       document.getElementById('menuName').value = item.menuName || '';
-      document.getElementById('menuDescription').value =
-        item.description || '';
-      document.getElementById('menuCategory').value =
-        item.categoryId || '';
+      document.getElementById('menuDescription').value = item.description || '';
+      document.getElementById('menuCategory').value = item.categoryId || '';
       document.getElementById('menuPrice').value =
         item.basePrice === undefined ? '' : item.basePrice;
-      document.getElementById('menuImageUrl').value =
-        item.imageUrl || '';
+
       document.getElementById('menuSortOrder').value =
         item.sortOrder === undefined ? 0 : item.sortOrder;
+
       document.getElementById('menuIsActive').checked =
         Boolean(item.isActive);
+
+      setImagePreview(item.imageUrl || '');
 
       const translations = item.translations || {};
 
@@ -1061,15 +1147,185 @@
     }
 
     function closeModal() {
+      if (imageUploadInProgress) {
+        showMessage('กรุณารอให้อัปโหลดรูปภาพเสร็จก่อน', 'error');
+        return;
+      }
+
       document.getElementById('menuModal').style.display = 'none';
+    }
+
+    function handleMenuImageSelect(event) {
+      const file = event.target.files && event.target.files[0];
+
+      if (!file) return;
+
+      const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif'
+      ];
+
+      if (!allowedTypes.includes(file.type)) {
+        showMessage('รองรับเฉพาะ JPG, PNG, WEBP และ GIF', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      if (file.size > 12 * 1024 * 1024) {
+        showMessage('ไฟล์ต้นฉบับต้องมีขนาดไม่เกิน 12 MB', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        const image = new Image();
+
+        image.onload = function() {
+          const maxSide = 1600;
+          const scale = Math.min(
+            1,
+            maxSide / Math.max(image.width, image.height)
+          );
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(image.width * scale));
+          canvas.height = Math.max(1, Math.round(image.height * scale));
+
+          const context = canvas.getContext('2d');
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+          canvas.toBlob(function(blob) {
+            if (!blob) {
+              showMessage('ไม่สามารถเตรียมรูปภาพได้', 'error');
+              return;
+            }
+
+            if (blob.size > 2 * 1024 * 1024) {
+              canvas.toBlob(function(smallerBlob) {
+                if (!smallerBlob || smallerBlob.size > 2 * 1024 * 1024) {
+                  showMessage('รูปภาพมีขนาดใหญ่เกินไป กรุณาเลือกรูปอื่น', 'error');
+                  return;
+                }
+                uploadCompressedImage(smallerBlob, file.name);
+              }, 'image/jpeg', 0.65);
+            } else {
+              uploadCompressedImage(blob, file.name);
+            }
+          }, 'image/jpeg', 0.82);
+        };
+
+        image.onerror = function() {
+          showMessage('ไม่สามารถอ่านรูปภาพนี้ได้', 'error');
+        };
+
+        image.src = e.target.result;
+      };
+
+      reader.onerror = function() {
+        showMessage('ไม่สามารถอ่านไฟล์รูปภาพได้', 'error');
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    function uploadCompressedImage(blob, originalName) {
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        const base64Data = dataUrl.split(',')[1];
+
+        const saveButton = document.getElementById('saveButton');
+        const status = document.getElementById('imageUploadStatus');
+
+        imageUploadInProgress = true;
+        saveButton.disabled = true;
+
+        status.textContent = 'กำลังอัปโหลดรูปภาพไปยัง Google Drive...';
+
+        document.getElementById('menuImagePreview').src = dataUrl;
+        document.getElementById('menuImagePreview').style.display = 'block';
+
+        google.script.run
+          .withSuccessHandler(function(result) {
+            imageUploadInProgress = false;
+            saveButton.disabled = false;
+
+            if (!result || !result.success || !result.imageUrl) {
+              status.textContent = 'อัปโหลดไม่สำเร็จ';
+              showMessage(
+                result && result.message
+                  ? result.message
+                  : 'ไม่สามารถอัปโหลดรูปภาพได้',
+                'error'
+              );
+              return;
+            }
+
+            document.getElementById('menuImageUrl').value = result.imageUrl;
+            document.getElementById('menuImagePreview').src = result.imageUrl;
+            document.getElementById('imageSelectLabel').textContent =
+              'เปลี่ยนรูปภาพ';
+
+            status.textContent = 'อัปโหลดรูปภาพสำเร็จแล้ว';
+            showMessage('อัปโหลดรูปภาพเรียบร้อยแล้ว', 'success');
+          })
+          .withFailureHandler(function(error) {
+            imageUploadInProgress = false;
+            saveButton.disabled = false;
+            status.textContent = 'อัปโหลดไม่สำเร็จ';
+            handleServerError(error);
+          })
+          .uploadMenuImageForSession(
+            currentToken,
+            document.getElementById('menuId').value,
+            base64Data,
+            originalName,
+            'image/jpeg'
+          );
+      };
+
+      reader.onerror = function() {
+        imageUploadInProgress = false;
+        document.getElementById('saveButton').disabled = false;
+        showMessage('ไม่สามารถเตรียมไฟล์รูปภาพสำหรับอัปโหลดได้', 'error');
+      };
+
+      reader.readAsDataURL(blob);
     }
 
     function submitMenu(event) {
       event.preventDefault();
 
+      if (imageUploadInProgress) {
+        showMessage('กรุณารอให้อัปโหลดรูปภาพเสร็จก่อน', 'error');
+        return;
+      }
+
       const menuId = document.getElementById('menuId').value;
+
       if (menuId && !canEdit) return;
       if (!menuId && !canCreate) return;
+
+      const priceText = document.getElementById('menuPrice').value.trim();
+
+      if (!/^[0-9]+(\.[0-9]{1,2})?$/.test(priceText)) {
+        showMessage('กรุณากรอกราคาเป็นตัวเลข เช่น 65 หรือ 65.50', 'error');
+        return;
+      }
+
+      const basePrice = Number(priceText);
+
+      if (!Number.isFinite(basePrice) || basePrice < 0) {
+        showMessage('ราคาต้องเป็นตัวเลขตั้งแต่ 0 บาทขึ้นไป', 'error');
+        return;
+      }
 
       const saveButton = document.getElementById('saveButton');
       saveButton.disabled = true;
@@ -1080,7 +1336,7 @@
         menuName: document.getElementById('menuName').value.trim(),
         description: document.getElementById('menuDescription').value.trim(),
         categoryId: document.getElementById('menuCategory').value,
-        basePrice: document.getElementById('menuPrice').value,
+        basePrice: basePrice,
         imageUrl: document.getElementById('menuImageUrl').value.trim(),
         sortOrder: document.getElementById('menuSortOrder').value,
         isActive: document.getElementById('menuIsActive').checked,
@@ -1106,11 +1362,13 @@
             return;
           }
 
-          closeModal();
+          document.getElementById('menuModal').style.display = 'none';
+
           showMessage(
             result.message || 'บันทึกรายการอาหารเรียบร้อยแล้ว',
             'success'
           );
+
           loadMenus();
         })
         .withFailureHandler(function(error) {
@@ -1147,6 +1405,7 @@
             result.message || 'ลบรายการอาหารเรียบร้อยแล้ว',
             'success'
           );
+
           loadMenus();
         })
         .withFailureHandler(handleServerError)

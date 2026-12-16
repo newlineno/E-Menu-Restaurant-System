@@ -1,20 +1,23 @@
 
 /**
  * E-MENU — MENU IMAGE UPLOAD
- * อัปโหลดรูปอาหารไปเก็บใน Google Drive
+ *
+ * จัดเก็บรูปอาหารใน Google Drive
+ * แยกโฟลเดอร์ตามร้านอาหาร
+ *
+ * ใช้ร่วมกับ MenuManagementPage.html
  */
 
-const MENU_IMAGE_CONFIG = {
+const MENU_IMAGE_UPLOAD_CONFIG = Object.freeze({
   ROOT_FOLDER_NAME: 'E-MENU-MENU-IMAGES',
-  MAX_FILE_SIZE: 4 * 1024 * 1024,
-  ALLOWED_TYPES: [
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/gif'
-  ]
-};
+  MAX_FILE_SIZE: 2 * 1024 * 1024,
+  ALLOWED_TYPES: ['image/jpeg']
+});
 
+
+/**
+ * อัปโหลดรูปภาพอาหาร
+ */
 function uploadMenuImageForSession(
   token,
   menuId,
@@ -31,6 +34,7 @@ function uploadMenuImageForSession(
   requireUserPermission(token, permission);
 
   const session = authFindAndValidateSession_(token);
+
   const restaurantId = String(
     session.user.restaurantId || ''
   ).trim();
@@ -44,11 +48,9 @@ function uploadMenuImageForSession(
   }
 
   if (
-    MENU_IMAGE_CONFIG.ALLOWED_TYPES.indexOf(mimeType) < 0
+    MENU_IMAGE_UPLOAD_CONFIG.ALLOWED_TYPES.indexOf(mimeType) < 0
   ) {
-    throw new Error(
-      'รองรับเฉพาะ JPG, PNG, WEBP และ GIF'
-    );
+    throw new Error('ไฟล์รูปภาพไม่ใช่ชนิดที่รองรับ');
   }
 
   const cleanBase64 = String(base64Data)
@@ -60,26 +62,30 @@ function uploadMenuImageForSession(
     throw new Error('ไม่พบข้อมูลรูปภาพ');
   }
 
-  if (bytes.length > MENU_IMAGE_CONFIG.MAX_FILE_SIZE) {
-    throw new Error('รูปภาพต้องมีขนาดไม่เกิน 4 MB');
+  if (
+    bytes.length > MENU_IMAGE_UPLOAD_CONFIG.MAX_FILE_SIZE
+  ) {
+    throw new Error('รูปภาพต้องมีขนาดไม่เกิน 2 MB หลังปรับขนาด');
   }
 
-  // ตรวจสอบสิทธิ์อีกครั้งก่อนสร้างไฟล์
+  // ตรวจสอบ Session และสิทธิ์ก่อนจัดเก็บไฟล์
   requireUserPermission(token, permission);
 
-  const latestSession =
-    authFindAndValidateSession_(token);
+  const latestSession = authFindAndValidateSession_(token);
 
   if (
     String(latestSession.user.restaurantId || '').trim() !==
     restaurantId
   ) {
-    throw new Error('Session เปลี่ยนแปลง กรุณาเข้าสู่ระบบใหม่');
+    throw new Error(
+      'Session เปลี่ยนแปลง กรุณาเข้าสู่ระบบใหม่'
+    );
   }
 
-  // ถ้าเป็นการแก้ไข ต้องตรวจสอบว่าเมนูเป็นของร้านนี้
+  // ตรวจสอบว่าเมนูที่กำลังแก้ไขเป็นของร้านนี้จริง
   if (menuId) {
     const ss = getCategoryManagementSpreadsheet_();
+
     const sheet = menuManagementGetSheet_(
       ss,
       'Menus',
@@ -102,7 +108,7 @@ function uploadMenuImageForSession(
 
   const rootFolder = menuImageGetOrCreateFolder_(
     DriveApp.getRootFolder(),
-    MENU_IMAGE_CONFIG.ROOT_FOLDER_NAME
+    MENU_IMAGE_UPLOAD_CONFIG.ROOT_FOLDER_NAME
   );
 
   const restaurantFolder = menuImageGetOrCreateFolder_(
@@ -110,40 +116,37 @@ function uploadMenuImageForSession(
     restaurantId
   );
 
-  const extensionMap = {
-    'image/jpeg': '.jpg',
-    'image/png': '.png',
-    'image/webp': '.webp',
-    'image/gif': '.gif'
-  };
-
   const safeName = String(fileName)
     .replace(/[\\/:*?"<>|]/g, '_')
-    .substring(0, 100);
+    .replace(/\.[^.]+$/, '')
+    .substring(0, 80);
 
   const finalName =
-    Date.now() + '_' +
-    Utilities.getUuid().substring(0, 8) +
-    '_' + safeName.replace(/\.[^.]+$/, '') +
-    extensionMap[mimeType];
+    'MENU_' +
+    Utilities.getUuid().replace(/-/g, '') +
+    '_' +
+    safeName +
+    '.jpg';
 
   const blob = Utilities.newBlob(
     bytes,
-    mimeType,
+    'image/jpeg',
     finalName
   );
 
   const file = restaurantFolder.createFile(blob);
 
   try {
+    // รูปเมนูต้องเปิดให้หน้า E-Menu ของลูกค้าแสดงได้
     file.setSharing(
       DriveApp.Access.ANYONE_WITH_LINK,
       DriveApp.Permission.VIEW
     );
   } catch (error) {
     file.setTrashed(true);
+
     throw new Error(
-      'ไม่สามารถเปิดสิทธิ์ให้แสดงรูปภาพได้ กรุณาตรวจสอบนโยบาย Google Drive ของบัญชี'
+      'Google Drive ไม่อนุญาตให้แชร์รูปภาพ กรุณาตรวจสอบนโยบายการแชร์ไฟล์ของบัญชี'
     );
   }
 
@@ -161,12 +164,15 @@ function uploadMenuImageForSession(
 }
 
 
-function menuImageGetOrCreateFolder_(parentFolder, name) {
-  const folders = parentFolder.getFoldersByName(name);
+/**
+ * ค้นหาหรือสร้างโฟลเดอร์
+ */
+function menuImageGetOrCreateFolder_(parentFolder, folderName) {
+  const folders = parentFolder.getFoldersByName(folderName);
 
   if (folders.hasNext()) {
     return folders.next();
   }
 
-  return parentFolder.createFolder(name);
+  return parentFolder.createFolder(folderName);
 }
