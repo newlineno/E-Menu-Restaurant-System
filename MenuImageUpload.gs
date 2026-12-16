@@ -176,3 +176,136 @@ function menuImageGetOrCreateFolder_(parentFolder, folderName) {
 
   return parentFolder.createFolder(folderName);
 }
+
+
+/**
+ * ลบรูปภาพเมนูเมื่อไม่มีรายการอาหารอื่นใช้งาน
+ *
+ * ตรวจสอบ:
+ * - ร้านอาหารเจ้าของรูป
+ * - URL และ Drive File ID
+ * - เมนูอื่นที่ใช้ URL เดียวกัน
+ * - โฟลเดอร์จัดเก็บของร้าน
+ */
+function menuImageDeleteIfUnused_(
+  ss,
+  restaurantId,
+  deletedMenuId,
+  imageUrl
+) {
+  restaurantId = String(restaurantId || '').trim();
+  deletedMenuId = String(deletedMenuId || '').trim();
+  imageUrl = String(imageUrl || '').trim();
+
+  if (!imageUrl) {
+    return {
+      deleted: true,
+      skipped: true,
+      message: 'ไม่มีรูปภาพ'
+    };
+  }
+
+  // ตรวจสอบเมนูอื่นทั้งหมดก่อนลบรูป
+  const menuSheet = menuManagementGetSheet_(
+    ss,
+    'Menus',
+    MENU_MANAGEMENT_CONFIG.MENU_HEADERS
+  );
+
+  const remainingMenus = menuManagementReadObjects_(menuSheet);
+
+  const stillUsed = remainingMenus.some(function(menu) {
+    return (
+      String(menu.restaurant_id || '').trim() === restaurantId &&
+      String(menu.menu_id || '').trim() !== deletedMenuId &&
+      String(menu.image_url || '').trim() === imageUrl
+    );
+  });
+
+  if (stillUsed) {
+    return {
+      deleted: false,
+      skipped: true,
+      message: 'รูปภาพนี้ยังถูกใช้งานโดยเมนูอื่น'
+    };
+  }
+
+  // รองรับ URL รูปแบบ Drive thumbnail และ Drive file
+  let fileId = '';
+
+  const thumbnailMatch = imageUrl.match(/[?&]id=([^&]+)/);
+  const filePathMatch = imageUrl.match(/\/file\/d\/([^/?]+)/);
+
+  if (thumbnailMatch) {
+    fileId = decodeURIComponent(thumbnailMatch[1]);
+  } else if (filePathMatch) {
+    fileId = decodeURIComponent(filePathMatch[1]);
+  }
+
+  if (!fileId) {
+    throw new Error('ไม่สามารถอ่าน Google Drive File ID จาก URL ได้');
+  }
+
+  // เปิดไฟล์รูปภาพ
+  let file;
+
+  try {
+    file = DriveApp.getFileById(fileId);
+  } catch (error) {
+    throw new Error('ไม่พบไฟล์รูปภาพใน Google Drive');
+  }
+
+  if (file.isTrashed()) {
+    return {
+      deleted: true,
+      skipped: false,
+      message: 'ไฟล์ถูกลบไปแล้ว'
+    };
+  }
+
+  // ตรวจสอบว่าไฟล์อยู่ในโฟลเดอร์ของร้านนี้จริง
+  const parents = file.getParents();
+  let belongsToRestaurant = false;
+
+  while (parents.hasNext()) {
+    const parent = parents.next();
+
+    if (parent.getName() === restaurantId) {
+      const rootParents = parent.getParents();
+
+      while (rootParents.hasNext()) {
+        const root = rootParents.next();
+
+        if (
+          root.getName() ===
+          MENU_IMAGE_UPLOAD_CONFIG.ROOT_FOLDER_NAME
+        ) {
+          belongsToRestaurant = true;
+          break;
+        }
+      }
+    }
+
+    if (belongsToRestaurant) break;
+  }
+
+  if (!belongsToRestaurant) {
+    throw new Error(
+      'ไฟล์รูปภาพไม่ได้อยู่ในโฟลเดอร์ของร้านนี้ จึงไม่ลบเพื่อป้องกันข้อมูลผิดพลาด'
+    );
+  }
+
+  // ลบไฟล์ทันทีโดยย้ายลงถังขยะ Google Drive
+  file.setTrashed(true);
+
+  if (!file.isTrashed()) {
+    throw new Error('Google Drive ไม่สามารถลบรูปภาพได้');
+  }
+
+  return {
+    deleted: true,
+    skipped: false,
+    message: 'ลบรูปภาพเรียบร้อยแล้ว'
+  };
+}
+

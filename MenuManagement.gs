@@ -515,13 +515,21 @@ function saveMenuForSession(token, formData) {
  * จะลบได้เฉพาะเมื่อไม่มีชีตอื่นอ้างอิง menu_id
  * ป้องกันการลบข้อมูลที่มีประวัติการใช้งาน
  */
+
+/**
+ * ลบรายการอาหารและรูปภาพจาก Google Drive
+ *
+ * เงื่อนไข:
+ * 1. ตรวจสอบสิทธิ์และเจ้าของร้าน
+ * 2. ตรวจสอบข้อมูลที่อ้างอิง menu_id
+ * 3. ลบข้อมูลเมนูและคำแปล
+ * 4. ตรวจสอบว่ารูปภาพยังถูกใช้โดยเมนูอื่นหรือไม่
+ * 5. ลบรูปจาก Google Drive ทันทีเมื่อไม่มีการใช้งาน
+ */
 function deleteMenuForSession(token, menuId) {
   requireUserPermission(token, 'MENU_DELETE');
 
-  menuId = menuManagementCleanText_(
-    menuId,
-    100
-  );
+  menuId = menuManagementCleanText_(menuId, 100);
 
   if (!menuId) {
     throw new Error('ไม่พบรหัสรายการอาหาร');
@@ -539,8 +547,7 @@ function deleteMenuForSession(token, menuId) {
   try {
     requireUserPermission(token, 'MENU_DELETE');
 
-    const latestSession =
-      authFindAndValidateSession_(token);
+    const latestSession = authFindAndValidateSession_(token);
 
     if (
       String(latestSession.user.restaurantId || '').trim() !==
@@ -559,35 +566,30 @@ function deleteMenuForSession(token, menuId) {
       MENU_MANAGEMENT_CONFIG.MENU_HEADERS
     );
 
-    const rows =
-      menuManagementReadObjectsWithRows_(menuSheet);
+    const rows = menuManagementReadObjectsWithRows_(menuSheet);
 
     const target = rows.find(function(entry) {
       return (
-        String(entry.object.menu_id || '').trim() ===
-          menuId &&
-        String(entry.object.restaurant_id || '').trim() ===
-          restaurantId
+        String(entry.object.menu_id || '').trim() === menuId &&
+        String(entry.object.restaurant_id || '').trim() === restaurantId
       );
     });
 
     if (!target) {
-      throw new Error(
-        'ไม่พบรายการอาหารที่ต้องการลบ'
-      );
+      throw new Error('ไม่พบรายการอาหารที่ต้องการลบ');
     }
 
-    const references =
-      menuManagementFindReferences_(ss, menuId);
+    // เก็บ URL รูปภาพไว้ก่อนลบข้อมูลเมนู
+    const imageUrl = String(
+      target.object.image_url || ''
+    ).trim();
+
+    // ตรวจสอบข้อมูลที่อ้างอิง menu_id
+    const references = menuManagementFindReferences_(ss, menuId);
 
     if (references.length) {
       const detail = references.map(function(item) {
-        return (
-          item.sheetName +
-          ' (' +
-          item.count +
-          ' รายการ)'
-        );
+        return item.sheetName + ' (' + item.count + ' รายการ)';
       }).join(', ');
 
       throw new Error(
@@ -597,8 +599,10 @@ function deleteMenuForSession(token, menuId) {
       );
     }
 
+    // ลบข้อมูลเมนู
     menuSheet.deleteRow(target.rowNumber);
 
+    // ลบคำแปล
     const translationSheet = ss.getSheetByName(
       MENU_MANAGEMENT_CONFIG.TRANSLATION_SHEET
     );
@@ -613,15 +617,55 @@ function deleteMenuForSession(token, menuId) {
 
     SpreadsheetApp.flush();
 
+    // ลบรูปภาพเมื่อไม่มีเมนูอื่นใช้งาน
+    let imageResult = {
+      deleted: true,
+      skipped: true,
+      message: 'รายการนี้ไม่มีรูปภาพ'
+    };
+
+    if (imageUrl) {
+      try {
+        imageResult = menuImageDeleteIfUnused_(
+          ss,
+          restaurantId,
+          menuId,
+          imageUrl
+        );
+      } catch (error) {
+        imageResult = {
+          deleted: false,
+          skipped: false,
+          message: error.message || String(error)
+        };
+      }
+    }
+
+    let message = 'ลบรายการอาหารเรียบร้อยแล้ว';
+
+    if (imageResult.deleted && !imageResult.skipped) {
+      message += ' และลบรูปภาพจาก Google Drive แล้ว';
+    } else if (imageResult.skipped) {
+      message += ' โดยรูปภาพยังคงอยู่เนื่องจากมีเมนูอื่นใช้งานร่วมกัน';
+    } else {
+      message +=
+        ' แต่ไม่สามารถลบรูปภาพจาก Google Drive ได้: ' +
+        imageResult.message;
+    }
+
     return {
       success: true,
-      message: 'ลบรายการอาหารเรียบร้อยแล้ว'
+      menuDeleted: true,
+      imageDeleted: imageResult.deleted,
+      imageSkipped: imageResult.skipped,
+      message: message
     };
 
   } finally {
     lock.releaseLock();
   }
 }
+
 
 
 /**
