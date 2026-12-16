@@ -191,6 +191,25 @@ function getMenuManagementData(token) {
       };
     });
 
+      // จัดกลุ่มคำแปลตาม menuId เพื่อให้หน้าแก้ไขโหลดข้อมูลเดิมได้
+      const translationsByMenu = {};
+
+      translations.forEach(function(item) {
+        if (!translationsByMenu[item.menuId]) {
+          translationsByMenu[item.menuId] = {};
+        }
+
+        translationsByMenu[item.menuId][item.languageCode] = {
+          name: item.name || '',
+          description: item.description || ''
+        };
+      });
+
+      menus.forEach(function(menu) {
+        menu.translations = translationsByMenu[menu.menuId] || {};
+      });
+
+
   const branchMenuSettings =
     menuManagementReadObjects_(branchMenuSheet)
       .filter(function(item) {
@@ -664,30 +683,47 @@ function menuManagementFindReferences_(ss, menuId) {
  * TRANSLATION HELPERS
  * ===================================== */
 
+
 function menuManagementNormalizeTranslations_(input) {
   if (input === undefined || input === null) {
     return [];
   }
 
-  if (!Array.isArray(input)) {
-    throw new Error(
-      'รูปแบบข้อมูลคำแปลไม่ถูกต้อง'
-    );
+  let items = [];
+
+  // รองรับรูปแบบ Object: { en: {}, lo: {}, zh: {} }
+  if (
+    !Array.isArray(input) &&
+    typeof input === 'object'
+  ) {
+    items = Object.keys(input).map(function(languageCode) {
+      const item = input[languageCode] || {};
+
+      return {
+        languageCode: languageCode,
+        name: item.name || '',
+        description: item.description || ''
+      };
+    });
+  } else if (Array.isArray(input)) {
+    // รองรับรูปแบบ Array เดิมด้วย
+    items = input;
+  } else {
+    throw new Error('รูปแบบข้อมูลคำแปลไม่ถูกต้อง');
   }
 
   const result = [];
   const seen = {};
 
-  input.forEach(function(item) {
+  items.forEach(function(item) {
     if (!item || typeof item !== 'object') {
       return;
     }
 
-    const languageCode =
-      menuManagementCleanText_(
-        item.languageCode,
-        5
-      ).toLowerCase();
+    const languageCode = menuManagementCleanText_(
+      item.languageCode,
+      5
+    ).toLowerCase();
 
     if (
       MENU_MANAGEMENT_CONFIG.LANGUAGES.indexOf(
@@ -698,19 +734,14 @@ function menuManagementNormalizeTranslations_(input) {
     }
 
     if (seen[languageCode]) {
-      throw new Error(
-        'พบรหัสภาษาซ้ำ: ' + languageCode
-      );
+      throw new Error('พบรหัสภาษาซ้ำ: ' + languageCode);
     }
 
     seen[languageCode] = true;
 
     result.push({
       languageCode: languageCode,
-      name: menuManagementCleanText_(
-        item.name,
-        200
-      ),
+      name: menuManagementCleanText_(item.name, 200),
       description: menuManagementCleanText_(
         item.description,
         2000
@@ -720,6 +751,7 @@ function menuManagementNormalizeTranslations_(input) {
 
   return result;
 }
+
 
 
 function menuManagementSaveTranslations_(
