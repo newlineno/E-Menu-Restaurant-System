@@ -510,15 +510,16 @@
               <label for="menuPrice">ราคาพื้นฐาน (บาท) *</label>
               <input
                 id="menuPrice"
-                type="number"
-                min="0"
-                max="9999999"
-                step="0.01"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                maxlength="12"
+                pattern="[0-9]+([.][0-9]{1,2})?"
                 required
-                placeholder="0.00"
+                placeholder="เช่น 65 หรือ 65.50"
               >
               <div class="field-hint">
-                ใช้เงินบาท (THB) เป็นสกุลเงินหลัก
+                พิมพ์ราคาได้โดยตรง รองรับทศนิยม 2 ตำแหน่ง
               </div>
             </div>
 
