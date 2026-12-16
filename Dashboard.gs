@@ -1,6 +1,7 @@
+
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 3.5
+ * Stage 3.7.2
  *
  * หน้าที่:
  * - โหลดเมนูหลัง Login
@@ -320,7 +321,8 @@ function getDashboardMenu(token) {
       ) {
         const isReady =
           item.id === 'RESTAURANT_PROFILE' ||
-          item.id === 'BRANCH_MANAGEMENT';
+          item.id === 'BRANCH_MANAGEMENT' ||
+          item.id === 'MENU_ITEMS';
 
         visibleItems.push({
           id: item.id,
