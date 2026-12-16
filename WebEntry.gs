@@ -2,8 +2,6 @@
 /**
  * E-MENU — WEB APP ENTRY
  * Stage 3.7.2
- *
- * หน้าเริ่มต้นและหน้าโมดูลของ Web App
  */
 
 function doGet(e) {
@@ -29,6 +27,10 @@ function doGet(e) {
   } else if (page === 'menus') {
     fileName = 'MenuManagementPage';
     title = 'E-Menu — จัดการรายการอาหาร';
+
+  } else if (page === 'menu-options') {
+    fileName = 'MenuOptionsPage';
+    title = 'E-Menu — ตัวเลือกและการตั้งค่าสาขา';
   }
 
   return HtmlService
