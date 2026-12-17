@@ -1,4 +1,3 @@
-
 /**
  * E-MENU — DASHBOARD MENU SERVICE
  * Stage 3.7.2
@@ -322,7 +321,8 @@ function getDashboardMenu(token) {
         const isReady =
           item.id === 'RESTAURANT_PROFILE' ||
           item.id === 'BRANCH_MANAGEMENT' ||
-          item.id === 'MENU_ITEMS';
+          item.id === 'MENU_ITEMS' ||
+          item.id === 'MODIFIERS';
 
         visibleItems.push({
           id: item.id,
