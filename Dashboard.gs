@@ -1,4 +1,3 @@
-
 /**
  * E-MENU — DASHBOARD MENU SERVICE
  * Stage 3.7.2
@@ -71,7 +70,10 @@ function getDashboardMenuCatalog_() {
           id: 'CATEGORY',
           title: 'หมวดหมู่อาหาร',
           description: 'จัดการหมวดหมู่และการจัดกลุ่มเมนู',
-          requiredPermissions: ['CATEGORY_VIEW', 'CATEGORY_EDIT']
+
+          // การเข้าหน้าหมวดหมู่ใช้ CATEGORY_VIEW
+          // การเพิ่ม แก้ไข และลบ ตรวจ CATEGORY_EDIT แยกต่างหาก
+          requiredPermissions: ['CATEGORY_VIEW']
         },
         {
           id: 'MENU_ITEMS',

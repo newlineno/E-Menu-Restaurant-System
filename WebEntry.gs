@@ -1,4 +1,3 @@
-
 /**
  * E-MENU — WEB APP ENTRY
  * Stage 3.7.2
@@ -33,8 +32,13 @@ function doGet(e) {
     title = 'E-Menu — ตัวเลือกและการตั้งค่าสาขา';
   }
 
-  return HtmlService
-    .createHtmlOutputFromFile(fileName)
+  // ใช้ Template เพื่อส่ง URL ของ Web App จริงให้หน้า HTML
+  const template = HtmlService.createTemplateFromFile(fileName);
+
+  template.APP_URL = ScriptApp.getService().getUrl();
+
+  return template
+    .evaluate()
     .setTitle(title)
     .addMetaTag(
       'viewport',
