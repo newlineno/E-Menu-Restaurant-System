@@ -480,6 +480,9 @@
   <script>
     'use strict';
 
+    // URL จริงของ Web App ที่ส่งมาจาก WebEntry.gs
+    const APP_URL = '<?= APP_URL ?>';
+
     const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
     let currentToken = '';
     let isSubmitting = false;
@@ -671,7 +674,6 @@
         .getDashboardMenu(currentToken);
     }
 
-
     function renderDashboardMenu(groups) {
       const container = document.getElementById('menuGroups');
       container.textContent = '';
@@ -703,12 +705,19 @@
           const isReady = item.status === 'READY';
           const isBranch = item.id === 'BRANCH_MANAGEMENT';
           const isRestaurant = item.id === 'RESTAURANT_PROFILE';
+          const isCategory = item.id === 'CATEGORY';
           const isMenuItems = item.id === 'MENU_ITEMS';
           const isModifiers = item.id === 'MODIFIERS';
 
           if (
             isReady &&
-            (isRestaurant || isBranch || isMenuItems || isModifiers)
+            (
+              isRestaurant ||
+              isBranch ||
+              isCategory ||
+              isMenuItems ||
+              isModifiers
+            )
           ) {
             card.classList.add('clickable');
             card.tabIndex = 0;
@@ -720,9 +729,11 @@
                 ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
                 : isMenuItems
                   ? 'เปิดหน้าจัดการรายการอาหาร'
-                  : isBranch
-                    ? 'เปิดหน้าจัดการสาขา'
-                    : 'เปิดข้อมูลร้านอาหาร'
+                  : isCategory
+                    ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
+                    : isBranch
+                      ? 'เปิดหน้าจัดการสาขา'
+                      : 'เปิดข้อมูลร้านอาหาร'
             );
 
             card.addEventListener('click', function() {
@@ -762,7 +773,6 @@
       });
     }
 
-
     function openDashboardItem(itemId) {
       if (itemId === 'RESTAURANT_PROFILE') {
         openRestaurantProfile();
@@ -773,7 +783,11 @@
         openBranchManagement();
         return;
       }
-      
+
+      if (itemId === 'CATEGORY') {
+        openCategoryManagement();
+        return;
+      }
 
       if (itemId === 'MENU_ITEMS') {
         openMenuManagement();
@@ -785,34 +799,33 @@
       }
     }
 
-
     function openAppPage(page) {
-      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const baseUrl = APP_URL ||
+        window.location.href.split('?')[0].split('#')[0];
 
       window.top.location.href =
         baseUrl + '?page=' + encodeURIComponent(page);
     }
 
-
     function openRestaurantProfile() {
       openAppPage('restaurant');
     }
-
 
     function openBranchManagement() {
       openAppPage('branches');
     }
 
+    function openCategoryManagement() {
+      openAppPage('categories');
+    }
 
     function openMenuManagement() {
       openAppPage('menus');
     }
 
-
     function openMenuOptions() {
       openAppPage('menu-options');
     }
-
 
     function renderPermissions(permissions) {
       const container = document.getElementById('permissionList');
@@ -842,7 +855,6 @@
       });
     }
 
-
     function handleLogout() {
       const token = currentToken ||
         sessionStorage.getItem(SESSION_KEY);
@@ -869,12 +881,10 @@
         .logoutUserSession(token);
     }
 
-
     function clearSession() {
       sessionStorage.removeItem(SESSION_KEY);
       currentToken = '';
     }
-
 
     function showLogin() {
       document.getElementById('dashboardPage').style.display = 'none';
@@ -889,7 +899,6 @@
       document.getElementById('dashboardError').style.display = 'none';
     }
 
-
     function setLoginLoading(loading) {
       const button = document.getElementById('loginButton');
       button.disabled = loading;
@@ -898,20 +907,17 @@
         : 'เข้าสู่ระบบ';
     }
 
-
     function showMessage(message, type) {
       const box = document.getElementById('messageBox');
       box.textContent = message;
       box.className = 'message ' + type;
     }
 
-
     function hideMessage() {
       const box = document.getElementById('messageBox');
       box.textContent = '';
       box.className = 'message';
     }
-
 
     function formatDate(value) {
       if (!value) return '-';
