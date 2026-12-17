@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -171,7 +172,7 @@
           </div>
           <div class="field">
             <label for="minSelect">จำนวนขั้นต่ำ</label>
-            <input id="minSelect" type="number" min="0" max="50" value="0">
+            <input id="minSelect" type="number" min="0" max="50" value="0" onchange="updateRequiredRule()">
           </div>
           <div class="field">
             <label for="maxSelect">จำนวนสูงสุด</label>
@@ -180,7 +181,7 @@
           <div class="field">
             <label>เงื่อนไข</label>
             <label class="checkline">
-              <input id="isRequired" type="checkbox">
+              <input id="isRequired" type="checkbox" onchange="updateRequiredRule()">
               ลูกค้าจำเป็นต้องเลือก
             </label>
             <label class="checkline">
@@ -280,8 +281,9 @@
 
   function initialize() {
     token = sessionStorage.getItem(SESSION_KEY) || '';
+
     if (!token) {
-      showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
+      showError('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่');
       setTimeout(goLogin, 1000);
       return;
     }
@@ -289,7 +291,7 @@
     google.script.run
       .withSuccessHandler(function(bootstrap) {
         if (!bootstrap || !bootstrap.success) {
-          showMessage('ไม่สามารถตรวจสอบ Session ได้', 'error');
+          showError('ไม่สามารถตรวจสอบ Session ได้ กรุณาเข้าสู่ระบบใหม่');
           return;
         }
 
@@ -298,18 +300,20 @@
         const canView = owner || permissions.indexOf('MENU_VIEW') >= 0;
 
         if (!canView) {
-          showMessage('บัญชีนี้ไม่มีสิทธิ์เข้าถึงข้อมูลเมนู', 'error');
+          showError('บัญชีนี้ไม่มีสิทธิ์เข้าถึงข้อมูลเมนู');
           return;
         }
 
         canEditModifiers = owner ||
           permissions.indexOf('MODIFIER_EDIT') >= 0;
+
         canEditMenus = owner ||
           permissions.indexOf('MENU_EDIT') >= 0;
 
         document.getElementById('addModifierButton').classList.toggle(
           'hidden', !canEditModifiers
         );
+
         document.getElementById('branchEditorPanel').classList.toggle(
           'hidden', !canEditMenus
         );
@@ -321,34 +325,42 @@
   }
 
   function loadData() {
-    document.getElementById('loading').classList.remove('hidden');
+    const loading = document.getElementById('loading');
+    loading.classList.remove('hidden');
 
     google.script.run
       .withSuccessHandler(function(result) {
-        document.getElementById('loading').classList.add('hidden');
+        loading.classList.add('hidden');
 
         if (!result || !result.success) {
-          showMessage('โหลดข้อมูลไม่สำเร็จ', 'error');
+          showError('โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่');
           return;
         }
 
         data = result;
+
         document.getElementById('main').classList.remove('hidden');
+
         renderModifierList();
         renderMenuCheckboxes();
         renderBranchSelects();
         renderBranchSettingList();
       })
-      .withFailureHandler(showError)
+      .withFailureHandler(function(error) {
+        loading.classList.add('hidden');
+        showError(error);
+      })
       .getMenuOptionsAndBranchData(token);
   }
 
   function showTab(name) {
     const modifiers = name === 'modifiers';
+
     document.getElementById('modifierSection').classList.toggle('hidden', !modifiers);
     document.getElementById('branchSection').classList.toggle('hidden', modifiers);
     document.getElementById('tabModifiers').classList.toggle('active', modifiers);
     document.getElementById('tabBranches').classList.toggle('active', !modifiers);
+
     clearMessage();
   }
 
@@ -375,8 +387,10 @@
 
       const info = document.createElement('div');
       const title = document.createElement('strong');
+
       title.textContent = modifier.modifierName +
         (modifier.isActive ? '' : ' (ปิดใช้งาน)');
+
       const detail = document.createElement('div');
       detail.className = 'muted';
       detail.textContent =
@@ -384,9 +398,9 @@
         ' · ' + (modifier.isRequired ? 'จำเป็นต้องเลือก' : 'ไม่บังคับ') +
         ' · ' + options.length + ' ตัวเลือก' +
         ' · ใช้กับ ' + linked.length + ' เมนู';
+
       info.appendChild(title);
       info.appendChild(detail);
-
       row.appendChild(info);
 
       if (canEditModifiers) {
@@ -396,12 +410,16 @@
         const edit = document.createElement('button');
         edit.className = 'secondary';
         edit.textContent = 'แก้ไข';
-        edit.onclick = function() { editModifier(modifier.modifierId); };
+        edit.onclick = function() {
+          editModifier(modifier.modifierId);
+        };
 
         const remove = document.createElement('button');
         remove.className = 'danger';
         remove.textContent = 'ลบ';
-        remove.onclick = function() { deleteModifier(modifier.modifierId); };
+        remove.onclick = function() {
+          deleteModifier(modifier.modifierId);
+        };
 
         actions.appendChild(edit);
         actions.appendChild(remove);
@@ -414,6 +432,7 @@
 
   function renderMenuCheckboxes(selectedIds) {
     selectedIds = selectedIds || [];
+
     const container = document.getElementById('menuCheckboxes');
     container.textContent = '';
 
@@ -444,7 +463,9 @@
   function getSelectedMenuIds() {
     return Array.from(
       document.querySelectorAll('.menu-link-checkbox:checked')
-    ).map(function(item) { return item.value; });
+    ).map(function(item) {
+      return item.value;
+    });
   }
 
   function newModifier() {
@@ -454,6 +475,7 @@
     }
 
     editingModifierId = '';
+
     document.getElementById('modifierEditorTitle').textContent = 'เพิ่มกลุ่มตัวเลือก';
     document.getElementById('modifierName').value = '';
     document.getElementById('selectionType').value = 'SINGLE';
@@ -462,9 +484,11 @@
     document.getElementById('isRequired').checked = false;
     document.getElementById('modifierActive').checked = true;
     document.getElementById('optionRows').textContent = '';
+
     addOptionRow();
     renderMenuCheckboxes([]);
     updateSelectionType();
+
     document.getElementById('modifierEditor').classList.remove('hidden');
     document.getElementById('modifierName').focus();
   }
@@ -482,6 +506,7 @@
     if (!modifier) return;
 
     editingModifierId = id;
+
     document.getElementById('modifierEditorTitle').textContent = 'แก้ไขกลุ่มตัวเลือก';
     document.getElementById('modifierName').value = modifier.modifierName;
     document.getElementById('selectionType').value = modifier.selectionType;
@@ -494,7 +519,9 @@
       .filter(function(item) {
         return item.modifierId === id && item.isActive;
       })
-      .map(function(item) { return item.menuId; });
+      .map(function(item) {
+        return item.menuId;
+      });
 
     renderMenuCheckboxes(linkedIds);
 
@@ -509,9 +536,12 @@
       addOptionRow(item);
     });
 
-    if (!container.children.length) addOptionRow();
+    if (!container.children.length) {
+      addOptionRow();
+    }
 
     updateSelectionType();
+
     document.getElementById('modifierEditor').classList.remove('hidden');
     document.getElementById('modifierName').focus();
   }
@@ -521,6 +551,7 @@
 
     const container = document.getElementById('optionRows');
     const row = document.createElement('div');
+
     row.className = 'option-row';
     row.dataset.optionId = item.optionId || '';
 
@@ -576,6 +607,7 @@
     remove.type = 'button';
     remove.textContent = '×';
     remove.title = 'นำตัวเลือกนี้ออก';
+
     remove.onclick = function() {
       row.remove();
     };
@@ -584,6 +616,7 @@
     row.appendChild(priceField);
     row.appendChild(costField);
     row.appendChild(remove);
+
     container.appendChild(row);
   }
 
@@ -592,10 +625,16 @@
       document.getElementById('selectionType').value === 'SINGLE';
 
     const max = document.getElementById('maxSelect');
+    const min = document.getElementById('minSelect');
+    const required = document.getElementById('isRequired');
 
     if (single) {
       max.value = '1';
       max.disabled = true;
+
+      if (Number(min.value) > 1) {
+        min.value = '1';
+      }
     } else {
       max.disabled = false;
 
@@ -603,11 +642,101 @@
         max.value = '1';
       }
     }
+
+    if (required.checked && Number(min.value) < 1) {
+      min.value = '1';
+    }
+
+    updateRequiredRule();
+  }
+
+  function updateRequiredRule() {
+    const required = document.getElementById('isRequired');
+    const min = document.getElementById('minSelect');
+    const max = document.getElementById('maxSelect');
+
+    if (required.checked && Number(min.value) < 1) {
+      min.value = '1';
+    }
+
+    if (!required.checked && Number(min.value) < 0) {
+      min.value = '0';
+    }
+
+    if (
+      document.getElementById('selectionType').value === 'SINGLE' &&
+      Number(min.value) > 1
+    ) {
+      min.value = '1';
+    }
+
+    if (Number(max.value) < Number(min.value)) {
+      max.value = min.value;
+    }
   }
 
   function cancelModifier() {
     document.getElementById('modifierEditor').classList.add('hidden');
     editingModifierId = '';
+  }
+
+  function validateModifierPayload(payload) {
+    const min = Number(payload.minSelect);
+    const max = Number(payload.maxSelect);
+
+    if (!payload.modifierName.trim()) {
+      showMessage('กรุณากรอกชื่อกลุ่มตัวเลือก', 'error');
+      return false;
+    }
+
+    if (!Number.isInteger(min) || !Number.isInteger(max)) {
+      showMessage('จำนวนขั้นต่ำและสูงสุดต้องเป็นจำนวนเต็ม', 'error');
+      return false;
+    }
+
+    if (min < 0 || max < 1 || min > max || max > 50) {
+      showMessage('จำนวนตัวเลือกขั้นต่ำหรือสูงสุดไม่ถูกต้อง', 'error');
+      return false;
+    }
+
+    if (payload.isRequired && min < 1) {
+      showMessage('กลุ่มที่บังคับเลือกต้องมีจำนวนขั้นต่ำอย่างน้อย 1 รายการ', 'error');
+      return false;
+    }
+
+    if (payload.selectionType === 'SINGLE' && max !== 1) {
+      showMessage('กลุ่มแบบเลือกหนึ่งรายการต้องกำหนดจำนวนสูงสุดเป็น 1', 'error');
+      return false;
+    }
+
+    if (!payload.options.length) {
+      showMessage('กรุณาเพิ่มตัวเลือกอย่างน้อย 1 รายการ', 'error');
+      return false;
+    }
+
+    for (let i = 0; i < payload.options.length; i++) {
+      const item = payload.options[i];
+
+      if (!item.optionName.trim()) {
+        showMessage('กรุณากรอกชื่อตัวเลือกในรายการที่ ' + (i + 1), 'error');
+        return false;
+      }
+
+      const price = Number(item.priceDelta);
+      const cost = Number(item.costDelta);
+
+      if (!Number.isFinite(price) || price < 0) {
+        showMessage('ราคาเพิ่มในรายการที่ ' + (i + 1) + ' ไม่ถูกต้อง', 'error');
+        return false;
+      }
+
+      if (!Number.isFinite(cost) || cost < 0) {
+        showMessage('ต้นทุนเพิ่มในรายการที่ ' + (i + 1) + ' ไม่ถูกต้อง', 'error');
+        return false;
+      }
+    }
+
+    return true;
   }
 
   function saveModifier() {
@@ -639,6 +768,10 @@
       menuIds: getSelectedMenuIds(),
       options: options
     };
+
+    if (!validateModifierPayload(payload)) {
+      return;
+    }
 
     const button = document.getElementById('saveModifierButton');
     button.disabled = true;
@@ -751,21 +884,55 @@
       return;
     }
 
+    const branchId = document.getElementById('branchSelect').value;
+    const menuId = document.getElementById('branchMenuSelect').value;
+
+    if (!branchId || !menuId) {
+      showMessage('กรุณาเลือกสาขาและรายการอาหารก่อนบันทึก', 'error');
+      return;
+    }
+
+    const priceInput = document.getElementById('sellingPrice');
+    const sellingPrice = priceInput.value;
+
+    if (
+      sellingPrice !== '' &&
+      (!Number.isFinite(Number(sellingPrice)) || Number(sellingPrice) < 0)
+    ) {
+      showMessage('ราคาขายต้องเป็นตัวเลขตั้งแต่ 0 บาทขึ้นไป', 'error');
+      return;
+    }
+
     const payload = {
-      branchId: document.getElementById('branchSelect').value,
-      menuId: document.getElementById('branchMenuSelect').value,
-      sellingPrice: document.getElementById('sellingPrice').value,
+      branchId: branchId,
+      menuId: menuId,
+      sellingPrice: sellingPrice,
       saleStatus: document.getElementById('saleStatus').value,
       availabilityStatus: document.getElementById('availabilityStatus').value,
       stockTrackingEnabled: document.getElementById('stockTracking').checked
     };
 
+    const button = document.getElementById('saveBranchSettingButton');
+    button.disabled = true;
+    button.textContent = 'กำลังบันทึก...';
+
     google.script.run
       .withSuccessHandler(function(result) {
-        showMessage(result.message || 'บันทึกเรียบร้อยแล้ว', 'success');
+        button.disabled = false;
+        button.textContent = 'บันทึกการตั้งค่าสาขา';
+
+        showMessage(
+          result.message || 'บันทึกเรียบร้อยแล้ว',
+          'success'
+        );
+
         loadData();
       })
-      .withFailureHandler(showError)
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        button.textContent = 'บันทึกการตั้งค่าสาขา';
+        showError(error);
+      })
       .saveBranchMenuSettingForSession(token, payload);
   }
 
@@ -847,6 +1014,8 @@
   }
 
   function showError(error) {
+    document.getElementById('loading').classList.add('hidden');
+
     showMessage(
       error && error.message ? error.message : String(error),
       'error'
