@@ -1,880 +1,538 @@
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
   <title>E-Menu — จัดการหมวดหมู่อาหาร</title>
-
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      padding: 24px;
-      background: #f4f7fb;
-      color: #172b4d;
+      margin: 0; padding: 24px;
+      background: #f4f7fb; color: #172b4d;
       font-family: Arial, Tahoma, sans-serif;
     }
-
-    .page {
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-
+    .page { max-width: 1100px; margin: 0 auto; }
     .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 22px;
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 16px;
+      flex-wrap: wrap; margin-bottom: 22px;
     }
-
-    .heading h1 {
-      margin: 0 0 6px;
-      font-size: 25px;
-    }
-
-    .heading p {
-      margin: 0;
-      color: #64748b;
-      font-size: 14px;
-    }
-
+    .heading h1 { margin: 0 0 6px; font-size: 25px; }
+    .heading p { margin: 0; color: #64748b; font-size: 14px; }
     button {
-      border: 0;
-      border-radius: 9px;
-      padding: 10px 16px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 600;
+      border: 0; border-radius: 9px;
+      padding: 10px 16px; cursor: pointer;
+      font-size: 14px; font-weight: 600;
     }
-
-    button:disabled {
-      opacity: .55;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: #2463eb;
-      color: white;
-    }
-
-    .btn-secondary {
-      background: #e8eef7;
-      color: #23395d;
-    }
-
-    .btn-danger {
-      background: #fee2e2;
-      color: #b91c1c;
-    }
-
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-primary { background: #2463eb; color: white; }
+    .btn-secondary { background: #e8eef7; color: #23395d; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
     .panel {
-      background: white;
-      border: 1px solid #e5eaf2;
-      border-radius: 14px;
-      padding: 20px;
-      box-shadow: 0 4px 14px rgba(20, 43, 74, .04);
+      background: white; border: 1px solid #e5eaf2;
+      border-radius: 14px; padding: 20px;
+      box-shadow: 0 4px 14px rgba(20,43,74,.04);
     }
-
     .toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 12px;
+      flex-wrap: wrap; margin-bottom: 16px;
     }
-
-    .toolbar h2 {
-      margin: 0;
-      font-size: 18px;
-    }
-
-    .summary {
-      color: #64748b;
-      font-size: 13px;
-    }
-
+    .toolbar h2 { margin: 0; font-size: 18px; }
+    .summary { color: #64748b; font-size: 13px; }
     .message {
-      display: none;
-      padding: 12px 14px;
-      border-radius: 9px;
-      margin-bottom: 16px;
-      font-size: 14px;
-      line-height: 1.5;
+      display: none; padding: 12px 14px;
+      border-radius: 9px; margin-bottom: 16px;
+      font-size: 14px; line-height: 1.5;
     }
-
-    .message.error {
-      display: block;
-      color: #991b1b;
-      background: #fee2e2;
+    .message.error { display: block; color: #991b1b; background: #fee2e2; }
+    .message.success { display: block; color: #166534; background: #dcfce7; }
+    .loading, .empty {
+      padding: 35px 15px; text-align: center; color: #64748b;
     }
-
-    .message.success {
-      display: block;
-      color: #166534;
-      background: #dcfce7;
-    }
-
-    .loading,
-    .empty {
-      padding: 35px 15px;
-      text-align: center;
-      color: #64748b;
-    }
-
-    .category-list {
-      display: grid;
-      gap: 12px;
-    }
-
+    .category-list { display: grid; gap: 12px; }
     .category-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 16px;
       border: 1px solid #e5eaf2;
-      border-radius: 11px;
-      padding: 15px;
+      border-radius: 11px; padding: 15px;
     }
-
-    .category-main {
-      min-width: 0;
-      flex: 1;
-    }
-
+    .category-main { min-width: 0; flex: 1; }
     .category-name {
-      margin: 0 0 5px;
-      font-size: 16px;
-      font-weight: 700;
-      overflow-wrap: anywhere;
+      margin: 0 0 5px; font-size: 16px;
+      font-weight: 700; overflow-wrap: anywhere;
     }
-
     .category-description {
-      margin: 0;
-      color: #64748b;
-      font-size: 13px;
-      overflow-wrap: anywhere;
+      margin: 0; color: #64748b;
+      font-size: 13px; overflow-wrap: anywhere;
     }
-
     .category-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 9px;
+      display: flex; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-top: 9px;
     }
-
     .status {
-      display: inline-block;
-      border-radius: 20px;
-      padding: 4px 9px;
-      font-size: 11px;
-      font-weight: 700;
+      display: inline-block; border-radius: 20px;
+      padding: 4px 9px; font-size: 11px; font-weight: 700;
     }
-
-    .status.active {
-      color: #166534;
-      background: #dcfce7;
-    }
-
-    .status.inactive {
-      color: #92400e;
-      background: #fef3c7;
-    }
-
-    .meta-text {
-      color: #64748b;
-      font-size: 12px;
-    }
-
+    .status.active { color: #166534; background: #dcfce7; }
+    .status.inactive { color: #92400e; background: #fef3c7; }
+    .meta-text { color: #64748b; font-size: 12px; }
     .category-actions {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 7px;
-      flex-wrap: wrap;
+      display: flex; align-items: center;
+      justify-content: flex-end; gap: 7px; flex-wrap: wrap;
     }
-
-    .category-actions button {
-      padding: 8px 11px;
-      font-size: 12px;
-    }
-
+    .category-actions button { padding: 8px 11px; font-size: 12px; }
     .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      background: rgba(15, 23, 42, .48);
-      padding: 18px;
-      overflow-y: auto;
+      display: none; position: fixed; inset: 0;
+      z-index: 10; background: rgba(15,23,42,.48);
+      padding: 18px; overflow-y: auto;
     }
-
     .modal {
-      width: 100%;
-      max-width: 520px;
-      margin: 35px auto;
-      background: white;
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 15px 45px rgba(0, 0, 0, .18);
+      width: 100%; max-width: 520px;
+      margin: 35px auto; background: white;
+      border-radius: 14px; padding: 22px;
+      box-shadow: 0 15px 45px rgba(0,0,0,.18);
     }
-
-    .modal h2 {
-      margin: 0 0 18px;
-      font-size: 20px;
-    }
-
-    .field {
-      margin-bottom: 14px;
-    }
-
+    .modal h2 { margin: 0 0 18px; font-size: 20px; }
+    .field { margin-bottom: 14px; }
     .field label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 13px;
-      font-weight: 700;
+      display: block; margin-bottom: 6px;
+      font-size: 13px; font-weight: 700;
     }
-
-    .field input,
-    .field textarea {
-      width: 100%;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 11px;
-      font-size: 14px;
-      font-family: inherit;
-      outline: none;
+    .field input, .field textarea {
+      width: 100%; border: 1px solid #cbd5e1;
+      border-radius: 8px; padding: 11px;
+      font-size: 14px; font-family: inherit; outline: none;
     }
-
-    .field input:focus,
-    .field textarea:focus {
+    .field input:focus, .field textarea:focus {
       border-color: #2463eb;
-      box-shadow: 0 0 0 3px rgba(36, 99, 235, .1);
+      box-shadow: 0 0 0 3px rgba(36,99,235,.1);
     }
-
-    .field textarea {
-      min-height: 85px;
-      resize: vertical;
-    }
-
-    .field-hint {
-      margin-top: 5px;
-      color: #64748b;
-      font-size: 11px;
-    }
-
+    .field textarea { min-height: 85px; resize: vertical; }
+    .field-hint { margin-top: 5px; color: #64748b; font-size: 11px; }
     .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 9px;
-      margin-top: 20px;
+      display: flex; justify-content: flex-end;
+      gap: 9px; margin-top: 20px;
     }
-
-    @media (max-width: 650px) {
-      body {
-        padding: 14px;
-      }
-
-      .heading h1 {
-        font-size: 21px;
-      }
-
-      .panel {
-        padding: 14px;
-      }
-
-      .category-item {
-        align-items: flex-start;
-        flex-direction: column;
-      }
-
-      .category-actions {
-        width: 100%;
-        justify-content: flex-start;
-      }
-
-      .category-actions button {
-        flex: 1;
-      }
+    @media(max-width:650px) {
+      body { padding: 14px; }
+      .heading h1 { font-size: 21px; }
+      .panel { padding: 14px; }
+      .category-item { align-items: flex-start; flex-direction: column; }
+      .category-actions { width: 100%; justify-content: flex-start; }
+      .category-actions button { flex: 1; }
     }
   </style>
 </head>
-
 <body>
-  <main class="page">
-
-    <header class="topbar">
-      <div class="heading">
-        <h1>จัดการหมวดหมู่อาหาร</h1>
-        <p>เพิ่ม แก้ไข และจัดลำดับหมวดหมู่ของร้านอาหาร</p>
-      </div>
-
-      <div>
-        <button
-          class="btn-secondary"
-          type="button"
-          onclick="goBack()"
-        >
-          กลับ Dashboard
-        </button>
-      </div>
-    </header>
-
-    <div id="message" class="message"></div>
-
-    <section class="panel">
-      <div class="toolbar">
-        <div>
-          <h2>หมวดหมู่ทั้งหมด</h2>
-          <div id="categorySummary" class="summary">
-            กำลังโหลดข้อมูล...
-          </div>
-        </div>
-
-        <button
-          id="addButton"
-          class="btn-primary"
-          type="button"
-          onclick="openAddModal()"
-          style="display:none"
-        >
-          + เพิ่มหมวดหมู่
-        </button>
-      </div>
-
-      <div id="loading" class="loading">
-        กำลังโหลดข้อมูลหมวดหมู่...
-      </div>
-
-      <div
-        id="categoryList"
-        class="category-list"
-        style="display:none"
-      ></div>
-
-      <div
-        id="emptyState"
-        class="empty"
-        style="display:none"
-      >
-        ยังไม่มีหมวดหมู่อาหาร เริ่มต้นด้วยการเพิ่มหมวดหมู่แรก
-      </div>
-    </section>
-
-  </main>
-
-
-  <div
-    id="categoryModal"
-    class="modal-backdrop"
-    role="dialog"
-    aria-modal="true"
-  >
-    <div class="modal">
-      <h2 id="modalTitle">เพิ่มหมวดหมู่</h2>
-
-      <form id="categoryForm" onsubmit="submitCategory(event)">
-        <input
-          type="hidden"
-          id="categoryId"
-        >
-
-        <div class="field">
-          <label for="categoryName">ชื่อหมวดหมู่ *</label>
-          <input
-            id="categoryName"
-            type="text"
-            maxlength="150"
-            required
-            placeholder="เช่น อาหารจานเดียว"
-          >
-        </div>
-
-        <div class="field">
-          <label for="categoryDescription">รายละเอียด</label>
-          <textarea
-            id="categoryDescription"
-            maxlength="1000"
-            placeholder="รายละเอียดหมวดหมู่ (ไม่บังคับ)"
-          ></textarea>
-        </div>
-
-        <div class="field">
-          <label for="categoryImageUrl">URL รูปภาพ</label>
-          <input
-            id="categoryImageUrl"
-            type="url"
-            maxlength="2000"
-            placeholder="https://example.com/image.jpg"
-          >
-          <div class="field-hint">
-            เว้นว่างได้ หากยังไม่มีรูปภาพ
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="categorySortOrder">ลำดับการแสดงผล</label>
-          <input
-            id="categorySortOrder"
-            type="number"
-            min="0"
-            max="999999"
-            step="1"
-            value="0"
-          >
-          <div class="field-hint">
-            ตัวเลขน้อยจะแสดงก่อน
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button
-            class="btn-secondary"
-            type="button"
-            onclick="closeModal()"
-          >
-            ยกเลิก
-          </button>
-
-          <button
-            id="saveButton"
-            class="btn-primary"
-            type="submit"
-          >
-            บันทึก
-          </button>
-        </div>
-      </form>
+<main class="page">
+  <header class="topbar">
+    <div class="heading">
+      <h1>จัดการหมวดหมู่อาหาร</h1>
+      <p>เพิ่ม แก้ไข และจัดลำดับหมวดหมู่ของร้านอาหาร</p>
     </div>
+    <button class="btn-secondary" type="button" onclick="goBack()">
+      กลับ Dashboard
+    </button>
+  </header>
+
+  <div id="message" class="message"></div>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div>
+        <h2>หมวดหมู่ทั้งหมด</h2>
+        <div id="categorySummary" class="summary">กำลังโหลดข้อมูล...</div>
+      </div>
+      <button id="addButton" class="btn-primary" type="button"
+        onclick="openAddModal()" style="display:none">
+        + เพิ่มหมวดหมู่
+      </button>
+    </div>
+
+    <div id="loading" class="loading">กำลังโหลดข้อมูลหมวดหมู่...</div>
+    <div id="categoryList" class="category-list" style="display:none"></div>
+    <div id="emptyState" class="empty" style="display:none">
+      ยังไม่มีหมวดหมู่อาหาร เริ่มต้นด้วยการเพิ่มหมวดหมู่แรก
+    </div>
+  </section>
+</main>
+
+<div id="categoryModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h2 id="modalTitle">เพิ่มหมวดหมู่</h2>
+    <form id="categoryForm" onsubmit="submitCategory(event)">
+      <input type="hidden" id="categoryId">
+
+      <div class="field">
+        <label for="categoryName">ชื่อหมวดหมู่ *</label>
+        <input id="categoryName" type="text" maxlength="150"
+          required placeholder="เช่น อาหารจานเดียว">
+      </div>
+
+      <div class="field">
+        <label for="categoryDescription">รายละเอียด</label>
+        <textarea id="categoryDescription" maxlength="1000"
+          placeholder="รายละเอียดหมวดหมู่ (ไม่บังคับ)"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="categoryImageUrl">URL รูปภาพ</label>
+        <input id="categoryImageUrl" type="url" maxlength="2000"
+          placeholder="https://example.com/image.jpg">
+        <div class="field-hint">เว้นว่างได้ หากยังไม่มีรูปภาพ</div>
+      </div>
+
+      <div class="field">
+        <label for="categorySortOrder">ลำดับการแสดงผล</label>
+        <input id="categorySortOrder" type="number" min="0"
+          max="999999" step="1" value="0">
+        <div class="field-hint">ตัวเลขน้อยจะแสดงก่อน</div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" type="button" onclick="closeModal()">ยกเลิก</button>
+        <button id="saveButton" class="btn-primary" type="submit">บันทึก</button>
+      </div>
+    </form>
   </div>
+</div>
 
+<script>
+  const APP_URL = '<?= APP_URL ?>';
+  const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
 
-  <script>
-    const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+  let currentToken = '';
+  let currentPermissions = [];
+  let categories = [];
+  let canEdit = false;
 
-    let currentToken = '';
-    let currentPermissions = [];
-    let categories = [];
-    let canEdit = false;
+  document.addEventListener('DOMContentLoaded', function() {
+    initializePage();
+  });
 
+  function initializePage() {
+    currentToken = sessionStorage.getItem(SESSION_KEY) || '';
 
-    document.addEventListener('DOMContentLoaded', function() {
-      initializePage();
-    });
-
-
-    function initializePage() {
-      currentToken = sessionStorage.getItem(SESSION_KEY) || '';
-
-      if (!currentToken) {
-        showMessage(
-          'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่',
-          'error'
-        );
-        setTimeout(goToLogin, 1200);
-        return;
-      }
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          if (!result || !result.success) {
-            showMessage(
-              'ไม่สามารถตรวจสอบสิทธิ์ได้',
-              'error'
-            );
-            return;
-          }
-
-          currentPermissions = Array.isArray(result.permissions)
-            ? result.permissions
-            : [];
-
-          const isOwner = currentPermissions.indexOf('*') >= 0;
-          const canView = isOwner ||
-            currentPermissions.indexOf('CATEGORY_VIEW') >= 0;
-          canEdit = isOwner ||
-            currentPermissions.indexOf('CATEGORY_EDIT') >= 0;
-
-          if (!canView) {
-            showMessage(
-              'บัญชีนี้ไม่มีสิทธิ์ดูหมวดหมู่อาหาร',
-              'error'
-            );
-            return;
-          }
-
-          document.getElementById('addButton').style.display =
-            canEdit ? 'inline-block' : 'none';
-
-          loadCategories();
-        })
-        .withFailureHandler(handleServerError)
-        .getAppBootstrap(currentToken);
+    if (!currentToken) {
+      showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
+      setTimeout(goToLogin, 1200);
+      return;
     }
 
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (!result || !result.success) {
+          showMessage('ไม่สามารถตรวจสอบสิทธิ์ได้', 'error');
+          return;
+        }
 
-    function loadCategories() {
-      setLoading(true);
+        currentPermissions = Array.isArray(result.permissions)
+          ? result.permissions : [];
 
-      google.script.run
-        .withSuccessHandler(function(result) {
-          setLoading(false);
+        const isOwner = currentPermissions.indexOf('*') >= 0;
+        const canView = isOwner ||
+          currentPermissions.indexOf('CATEGORY_VIEW') >= 0;
 
-          if (!result || !result.success) {
-            showMessage(
-              'ไม่สามารถโหลดหมวดหมู่ได้',
-              'error'
-            );
-            return;
-          }
+        canEdit = isOwner ||
+          currentPermissions.indexOf('CATEGORY_EDIT') >= 0;
 
-          categories = Array.isArray(result.categories)
-            ? result.categories
-            : [];
+        if (!canView) {
+          showMessage('บัญชีนี้ไม่มีสิทธิ์ดูหมวดหมู่อาหาร', 'error');
+          return;
+        }
 
-          renderCategories();
-        })
-        .withFailureHandler(function(error) {
-          setLoading(false);
-          handleServerError(error);
-        })
-        .getCategoryManagementData(currentToken);
+        document.getElementById('addButton').style.display =
+          canEdit ? 'inline-block' : 'none';
+
+        loadCategories();
+      })
+      .withFailureHandler(handleServerError)
+      .getAppBootstrap(currentToken);
+  }
+
+  function loadCategories() {
+    setLoading(true);
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        setLoading(false);
+
+        if (!result || !result.success) {
+          showMessage('ไม่สามารถโหลดหมวดหมู่ได้', 'error');
+          return;
+        }
+
+        categories = Array.isArray(result.categories)
+          ? result.categories : [];
+
+        renderCategories();
+      })
+      .withFailureHandler(function(error) {
+        setLoading(false);
+        handleServerError(error);
+      })
+      .getCategoryManagementData(currentToken);
+  }
+
+  function renderCategories() {
+    const list = document.getElementById('categoryList');
+    const empty = document.getElementById('emptyState');
+    const summary = document.getElementById('categorySummary');
+
+    list.textContent = '';
+
+    const activeCount = categories.filter(function(item) {
+      return item.isActive;
+    }).length;
+
+    summary.textContent =
+      'ทั้งหมด ' + categories.length +
+      ' หมวดหมู่ · เปิดใช้งาน ' + activeCount + ' หมวดหมู่';
+
+    if (!categories.length) {
+      list.style.display = 'none';
+      empty.style.display = 'block';
+      return;
     }
 
+    empty.style.display = 'none';
+    list.style.display = 'grid';
 
-    function renderCategories() {
-      const list = document.getElementById('categoryList');
-      const empty = document.getElementById('emptyState');
-      const summary = document.getElementById('categorySummary');
+    categories.forEach(function(item) {
+      const card = document.createElement('article');
+      card.className = 'category-item';
 
-      list.textContent = '';
+      const main = document.createElement('div');
+      main.className = 'category-main';
 
-      const activeCount = categories.filter(function(item) {
-        return item.isActive;
-      }).length;
+      const name = document.createElement('h3');
+      name.className = 'category-name';
+      name.textContent = item.categoryName;
 
-      summary.textContent =
-        'ทั้งหมด ' + categories.length +
-        ' หมวดหมู่ · เปิดใช้งาน ' + activeCount +
-        ' หมวดหมู่';
+      const description = document.createElement('p');
+      description.className = 'category-description';
+      description.textContent = item.description || 'ไม่มีรายละเอียด';
 
-      if (!categories.length) {
-        list.style.display = 'none';
-        empty.style.display = 'block';
-        return;
-      }
+      const meta = document.createElement('div');
+      meta.className = 'category-meta';
 
-      empty.style.display = 'none';
-      list.style.display = 'grid';
+      const status = document.createElement('span');
+      status.className = item.isActive ? 'status active' : 'status inactive';
+      status.textContent = item.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
 
-      categories.forEach(function(item) {
-        const card = document.createElement('article');
-        card.className = 'category-item';
+      const order = document.createElement('span');
+      order.className = 'meta-text';
+      order.textContent = 'ลำดับ ' + item.sortOrder;
 
-        const main = document.createElement('div');
-        main.className = 'category-main';
+      meta.appendChild(status);
+      meta.appendChild(order);
+      main.appendChild(name);
+      main.appendChild(description);
+      main.appendChild(meta);
+      card.appendChild(main);
 
-        const name = document.createElement('h3');
-        name.className = 'category-name';
-        name.textContent = item.categoryName;
-
-        const description = document.createElement('p');
-        description.className = 'category-description';
-        description.textContent =
-          item.description || 'ไม่มีรายละเอียด';
-
-        const meta = document.createElement('div');
-        meta.className = 'category-meta';
-
-        const status = document.createElement('span');
-        status.className = item.isActive
-          ? 'status active'
-          : 'status inactive';
-
-        status.textContent = item.isActive
-          ? 'เปิดใช้งาน'
-          : 'ปิดใช้งาน';
-
-        const order = document.createElement('span');
-        order.className = 'meta-text';
-        order.textContent = 'ลำดับ ' + item.sortOrder;
-
-        meta.appendChild(status);
-        meta.appendChild(order);
-
-        main.appendChild(name);
-        main.appendChild(description);
-        main.appendChild(meta);
-
+      if (canEdit) {
         const actions = document.createElement('div');
         actions.className = 'category-actions';
 
-        if (canEdit) {
-          const editButton = document.createElement('button');
-          editButton.type = 'button';
-          editButton.className = 'btn-secondary';
-          editButton.textContent = 'แก้ไข';
-          editButton.addEventListener('click', function() {
-            openEditModal(item.categoryId);
-          });
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'btn-secondary';
+        editButton.textContent = 'แก้ไข';
+        editButton.addEventListener('click', function() {
+          openEditModal(item.categoryId);
+        });
 
-          const toggleButton = document.createElement('button');
-          toggleButton.type = 'button';
-          toggleButton.className = 'btn-secondary';
-          toggleButton.textContent = item.isActive
-            ? 'ปิดใช้งาน'
-            : 'เปิดใช้งาน';
+        const toggleButton = document.createElement('button');
+        toggleButton.type = 'button';
+        toggleButton.className = 'btn-secondary';
+        toggleButton.textContent = item.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน';
+        toggleButton.addEventListener('click', function() {
+          toggleCategory(item);
+        });
 
-          toggleButton.addEventListener('click', function() {
-            toggleCategory(item);
-          });
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'btn-danger';
+        deleteButton.textContent = 'ลบ';
+        deleteButton.addEventListener('click', function() {
+          deleteCategory(item);
+        });
 
-          const deleteButton = document.createElement('button');
-          deleteButton.type = 'button';
-          deleteButton.className = 'btn-danger';
-          deleteButton.textContent = 'ลบ';
-
-          deleteButton.addEventListener('click', function() {
-            deleteCategory(item);
-          });
-
-          actions.appendChild(editButton);
-          actions.appendChild(toggleButton);
-          actions.appendChild(deleteButton);
-        }
-
-        card.appendChild(main);
-
-        if (canEdit) {
-          card.appendChild(actions);
-        }
-
-        list.appendChild(card);
-      });
-    }
-
-
-    function openAddModal() {
-      if (!canEdit) return;
-
-      document.getElementById('modalTitle').textContent =
-        'เพิ่มหมวดหมู่';
-
-      document.getElementById('categoryForm').reset();
-      document.getElementById('categoryId').value = '';
-      document.getElementById('categorySortOrder').value = '0';
-
-      document.getElementById('categoryModal').style.display =
-        'block';
-    }
-
-
-    function openEditModal(categoryId) {
-      if (!canEdit) return;
-
-      const item = categories.find(function(category) {
-        return category.categoryId === categoryId;
-      });
-
-      if (!item) {
-        showMessage('ไม่พบหมวดหมู่ที่ต้องการแก้ไข', 'error');
-        return;
+        actions.appendChild(editButton);
+        actions.appendChild(toggleButton);
+        actions.appendChild(deleteButton);
+        card.appendChild(actions);
       }
 
-      document.getElementById('modalTitle').textContent =
-        'แก้ไขหมวดหมู่';
+      list.appendChild(card);
+    });
+  }
 
-      document.getElementById('categoryId').value =
-        item.categoryId;
+  function openAddModal() {
+    if (!canEdit) return;
 
-      document.getElementById('categoryName').value =
-        item.categoryName;
+    document.getElementById('modalTitle').textContent = 'เพิ่มหมวดหมู่';
+    document.getElementById('categoryForm').reset();
+    document.getElementById('categoryId').value = '';
+    document.getElementById('categorySortOrder').value = '0';
+    document.getElementById('categoryModal').style.display = 'block';
+  }
 
-      document.getElementById('categoryDescription').value =
-        item.description || '';
+  function openEditModal(categoryId) {
+    if (!canEdit) return;
 
-      document.getElementById('categoryImageUrl').value =
-        item.imageUrl || '';
+    const item = categories.find(function(category) {
+      return category.categoryId === categoryId;
+    });
 
-      document.getElementById('categorySortOrder').value =
-        item.sortOrder;
-
-      document.getElementById('categoryModal').style.display =
-        'block';
+    if (!item) {
+      showMessage('ไม่พบหมวดหมู่ที่ต้องการแก้ไข', 'error');
+      return;
     }
 
+    document.getElementById('modalTitle').textContent = 'แก้ไขหมวดหมู่';
+    document.getElementById('categoryId').value = item.categoryId;
+    document.getElementById('categoryName').value = item.categoryName;
+    document.getElementById('categoryDescription').value = item.description || '';
+    document.getElementById('categoryImageUrl').value = item.imageUrl || '';
+    document.getElementById('categorySortOrder').value = item.sortOrder;
+    document.getElementById('categoryModal').style.display = 'block';
+  }
 
-    function closeModal() {
-      document.getElementById('categoryModal').style.display =
-        'none';
-    }
+  function closeModal() {
+    document.getElementById('categoryModal').style.display = 'none';
+  }
 
+  function submitCategory(event) {
+    event.preventDefault();
+    if (!canEdit) return;
 
-    function submitCategory(event) {
-      event.preventDefault();
+    const saveButton = document.getElementById('saveButton');
+    saveButton.disabled = true;
+    saveButton.textContent = 'กำลังบันทึก...';
 
-      if (!canEdit) return;
+    const formData = {
+      categoryId: document.getElementById('categoryId').value,
+      categoryName: document.getElementById('categoryName').value,
+      description: document.getElementById('categoryDescription').value,
+      imageUrl: document.getElementById('categoryImageUrl').value,
+      sortOrder: document.getElementById('categorySortOrder').value
+    };
 
-      const saveButton = document.getElementById('saveButton');
-      saveButton.disabled = true;
-      saveButton.textContent = 'กำลังบันทึก...';
+    google.script.run
+      .withSuccessHandler(function(result) {
+        saveButton.disabled = false;
+        saveButton.textContent = 'บันทึก';
+        closeModal();
 
-      const formData = {
-        categoryId: document.getElementById('categoryId').value,
-        categoryName: document.getElementById('categoryName').value,
-        description: document.getElementById('categoryDescription').value,
-        imageUrl: document.getElementById('categoryImageUrl').value,
-        sortOrder: document.getElementById('categorySortOrder').value
-      };
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          saveButton.disabled = false;
-          saveButton.textContent = 'บันทึก';
-
-          closeModal();
-
-          showMessage(
-            result && result.message
-              ? result.message
-              : 'บันทึกข้อมูลเรียบร้อยแล้ว',
-            'success'
-          );
-
-          loadCategories();
-        })
-        .withFailureHandler(function(error) {
-          saveButton.disabled = false;
-          saveButton.textContent = 'บันทึก';
-          handleServerError(error);
-        })
-        .saveCategoryForSession(currentToken, formData);
-    }
-
-
-    function toggleCategory(item) {
-      if (!canEdit) return;
-
-      const nextStatus = !item.isActive;
-
-      const question = nextStatus
-        ? 'ยืนยันเปิดใช้งานหมวดหมู่ "' + item.categoryName + '" หรือไม่?'
-        : 'ยืนยันปิดใช้งานหมวดหมู่ "' + item.categoryName + '" หรือไม่?';
-
-      if (!confirm(question)) return;
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          showMessage(
-            result && result.message
-              ? result.message
-              : 'เปลี่ยนสถานะเรียบร้อยแล้ว',
-            'success'
-          );
-
-          loadCategories();
-        })
-        .withFailureHandler(handleServerError)
-        .setCategoryActiveForSession(
-          currentToken,
-          item.categoryId,
-          nextStatus
+        showMessage(
+          result && result.message
+            ? result.message : 'บันทึกข้อมูลเรียบร้อยแล้ว',
+          'success'
         );
-    }
 
+        loadCategories();
+      })
+      .withFailureHandler(function(error) {
+        saveButton.disabled = false;
+        saveButton.textContent = 'บันทึก';
+        handleServerError(error);
+      })
+      .saveCategoryForSession(currentToken, formData);
+  }
 
-    function deleteCategory(item) {
-      if (!canEdit) return;
+  function toggleCategory(item) {
+    if (!canEdit) return;
 
-      const confirmed = confirm(
-        'ยืนยันลบหมวดหมู่ "' +
-        item.categoryName +
-        '" หรือไม่?\n\nหากมีเมนูหรือข้อมูลอื่นอ้างอิงอยู่ ระบบจะไม่อนุญาตให้ลบ'
-      );
+    const nextStatus = !item.isActive;
+    const question = nextStatus
+      ? 'ยืนยันเปิดใช้งานหมวดหมู่ "' + item.categoryName + '" หรือไม่?'
+      : 'ยืนยันปิดใช้งานหมวดหมู่ "' + item.categoryName + '" หรือไม่?';
 
-      if (!confirmed) return;
+    if (!confirm(question)) return;
 
-      google.script.run
-        .withSuccessHandler(function(result) {
-          showMessage(
-            result && result.message
-              ? result.message
-              : 'ลบหมวดหมู่เรียบร้อยแล้ว',
-            'success'
-          );
-
-          loadCategories();
-        })
-        .withFailureHandler(handleServerError)
-        .deleteCategoryForSession(
-          currentToken,
-          item.categoryId
+    google.script.run
+      .withSuccessHandler(function(result) {
+        showMessage(
+          result && result.message
+            ? result.message : 'เปลี่ยนสถานะเรียบร้อยแล้ว',
+          'success'
         );
+        loadCategories();
+      })
+      .withFailureHandler(handleServerError)
+      .setCategoryActiveForSession(currentToken, item.categoryId, nextStatus);
+  }
+
+  function deleteCategory(item) {
+    if (!canEdit) return;
+
+    const confirmed = confirm(
+      'ยืนยันลบหมวดหมู่ "' + item.categoryName +
+      '" หรือไม่?\n\nหากมีเมนูหรือข้อมูลอื่นอ้างอิงอยู่ ระบบจะไม่อนุญาตให้ลบ'
+    );
+
+    if (!confirmed) return;
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        showMessage(
+          result && result.message
+            ? result.message : 'ลบหมวดหมู่เรียบร้อยแล้ว',
+          'success'
+        );
+        loadCategories();
+      })
+      .withFailureHandler(handleServerError)
+      .deleteCategoryForSession(currentToken, item.categoryId);
+  }
+
+  function setLoading(isLoading) {
+    document.getElementById('loading').style.display =
+      isLoading ? 'block' : 'none';
+
+    if (isLoading) {
+      document.getElementById('categoryList').style.display = 'none';
+      document.getElementById('emptyState').style.display = 'none';
     }
+  }
 
+  function showMessage(message, type) {
+    const box = document.getElementById('message');
+    box.textContent = message;
+    box.className = 'message ' + type;
 
-    function setLoading(isLoading) {
-      document.getElementById('loading').style.display =
-        isLoading ? 'block' : 'none';
-
-      if (isLoading) {
-        document.getElementById('categoryList').style.display =
-          'none';
-
-        document.getElementById('emptyState').style.display =
-          'none';
-      }
+    if (type === 'success') {
+      setTimeout(function() {
+        box.className = 'message';
+        box.textContent = '';
+      }, 4500);
     }
+  }
 
+  function handleServerError(error) {
+    const message = error && error.message
+      ? error.message
+      : 'เกิดข้อผิดพลาดในการติดต่อ Server';
 
-    function showMessage(message, type) {
-      const box = document.getElementById('message');
+    showMessage(message, 'error');
 
-      box.textContent = message;
-      box.className = 'message ' + type;
-
-      if (type === 'success') {
-        setTimeout(function() {
-          box.className = 'message';
-          box.textContent = '';
-        }, 4500);
-      }
+    if (/Session|เข้าสู่ระบบใหม่|หมดอายุ|ถูกยกเลิก/i.test(message)) {
+      setTimeout(goToLogin, 1500);
     }
+  }
 
+  function goBack() {
+    window.top.location.href = APP_URL;
+  }
 
-    function handleServerError(error) {
-      const message = error && error.message
-        ? error.message
-        : 'เกิดข้อผิดพลาดในการติดต่อ Server';
-
-      showMessage(message, 'error');
-
-      if (
-        /Session|เข้าสู่ระบบใหม่|หมดอายุ|ถูกยกเลิก/i.test(message)
-      ) {
-        setTimeout(goToLogin, 1500);
-      }
-    }
-
-
-    function goBack() {
-      const baseUrl = window.location.href.split('?')[0];
-      window.top.location.href = baseUrl;
-    }
-
-
-    function goToLogin() {
-      const baseUrl = window.location.href.split('?')[0];
-      window.top.location.href = baseUrl;
-    }
-  </script>
+  function goToLogin() {
+    window.top.location.href = APP_URL;
+  }
+</script>
 </body>
 </html>
