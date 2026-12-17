@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -148,7 +147,7 @@
       <div class="panel">
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
           <h2>กลุ่มตัวเลือกอาหาร</h2>
-          <button class="primary" onclick="newModifier()">+ เพิ่มกลุ่มตัวเลือก</button>
+          <button id="addModifierButton" class="primary" onclick="newModifier()">+ เพิ่มกลุ่มตัวเลือก</button>
         </div>
         <div class="muted">
           ตัวอย่างเช่น ขนาดอาหาร ระดับความเผ็ด เนื้อสัตว์เพิ่มเติม และท็อปปิง
@@ -212,7 +211,7 @@
     </section>
 
     <section id="branchSection" class="hidden">
-      <div class="panel">
+      <div id="branchEditorPanel" class="panel">
         <h2>ตั้งค่าเมนูประจำสาขา</h2>
         <div class="fields">
           <div class="field">
@@ -250,7 +249,7 @@
           </div>
         </div>
         <div class="actions">
-          <button class="primary" onclick="saveBranchSetting()">บันทึกการตั้งค่าสาขา</button>
+          <button id="saveBranchSettingButton" class="primary" onclick="saveBranchSetting()">บันทึกการตั้งค่าสาขา</button>
         </div>
       </div>
 
@@ -274,6 +273,8 @@
     branchMenuSettings: []
   };
   let editingModifierId = '';
+  let canEditModifiers = false;
+  let canEditMenus = false;
 
   document.addEventListener('DOMContentLoaded', initialize);
 
@@ -300,6 +301,18 @@
           showMessage('บัญชีนี้ไม่มีสิทธิ์เข้าถึงข้อมูลเมนู', 'error');
           return;
         }
+
+        canEditModifiers = owner ||
+          permissions.indexOf('MODIFIER_EDIT') >= 0;
+        canEditMenus = owner ||
+          permissions.indexOf('MENU_EDIT') >= 0;
+
+        document.getElementById('addModifierButton').classList.toggle(
+          'hidden', !canEditModifiers
+        );
+        document.getElementById('branchEditorPanel').classList.toggle(
+          'hidden', !canEditMenus
+        );
 
         loadData();
       })
@@ -350,7 +363,7 @@
 
     data.modifiers.forEach(function(modifier) {
       const options = data.options.filter(function(item) {
-        return item.modifierId === modifier.modifierId;
+        return item.modifierId === modifier.modifierId && item.isActive;
       });
 
       const linked = data.menuModifiers.filter(function(item) {
@@ -374,23 +387,27 @@
       info.appendChild(title);
       info.appendChild(detail);
 
-      const actions = document.createElement('div');
-      actions.className = 'list-actions';
-
-      const edit = document.createElement('button');
-      edit.className = 'secondary';
-      edit.textContent = 'แก้ไข';
-      edit.onclick = function() { editModifier(modifier.modifierId); };
-
-      const remove = document.createElement('button');
-      remove.className = 'danger';
-      remove.textContent = 'ลบ';
-      remove.onclick = function() { deleteModifier(modifier.modifierId); };
-
-      actions.appendChild(edit);
-      actions.appendChild(remove);
       row.appendChild(info);
-      row.appendChild(actions);
+
+      if (canEditModifiers) {
+        const actions = document.createElement('div');
+        actions.className = 'list-actions';
+
+        const edit = document.createElement('button');
+        edit.className = 'secondary';
+        edit.textContent = 'แก้ไข';
+        edit.onclick = function() { editModifier(modifier.modifierId); };
+
+        const remove = document.createElement('button');
+        remove.className = 'danger';
+        remove.textContent = 'ลบ';
+        remove.onclick = function() { deleteModifier(modifier.modifierId); };
+
+        actions.appendChild(edit);
+        actions.appendChild(remove);
+        row.appendChild(actions);
+      }
+
       container.appendChild(row);
     });
   }
@@ -431,6 +448,11 @@
   }
 
   function newModifier() {
+    if (!canEditModifiers) {
+      showMessage('บัญชีนี้ไม่มีสิทธิ์จัดการตัวเลือกเพิ่มเติม', 'error');
+      return;
+    }
+
     editingModifierId = '';
     document.getElementById('modifierEditorTitle').textContent = 'เพิ่มกลุ่มตัวเลือก';
     document.getElementById('modifierName').value = '';
@@ -448,9 +470,15 @@
   }
 
   function editModifier(id) {
+    if (!canEditModifiers) {
+      showMessage('บัญชีนี้ไม่มีสิทธิ์แก้ไขตัวเลือกเพิ่มเติม', 'error');
+      return;
+    }
+
     const modifier = data.modifiers.find(function(item) {
       return item.modifierId === id;
     });
+
     if (!modifier) return;
 
     editingModifierId = id;
@@ -474,7 +502,7 @@
     container.textContent = '';
 
     data.options.filter(function(item) {
-      return item.modifierId === id;
+      return item.modifierId === id && item.isActive;
     }).sort(function(a, b) {
       return a.sortOrder - b.sortOrder;
     }).forEach(function(item) {
@@ -482,6 +510,7 @@
     });
 
     if (!container.children.length) addOptionRow();
+
     updateSelectionType();
     document.getElementById('modifierEditor').classList.remove('hidden');
     document.getElementById('modifierName').focus();
@@ -489,45 +518,56 @@
 
   function addOptionRow(item) {
     item = item || {};
+
     const container = document.getElementById('optionRows');
     const row = document.createElement('div');
     row.className = 'option-row';
+    row.dataset.optionId = item.optionId || '';
 
     const nameField = document.createElement('div');
     nameField.className = 'field option-name';
+
     const nameLabel = document.createElement('label');
     nameLabel.textContent = 'ชื่อตัวเลือก';
+
     const name = document.createElement('input');
     name.className = 'option-name-input';
     name.maxLength = 150;
     name.placeholder = 'เช่น เพิ่มไข่ดาว';
     name.value = item.optionName || '';
+
     nameField.appendChild(nameLabel);
     nameField.appendChild(name);
 
     const priceField = document.createElement('div');
     priceField.className = 'field';
+
     const priceLabel = document.createElement('label');
     priceLabel.textContent = 'ราคาเพิ่ม (บาท)';
+
     const price = document.createElement('input');
     price.type = 'number';
     price.min = '0';
     price.step = '0.01';
     price.className = 'option-price-input';
     price.value = item.priceDelta === undefined ? '0' : item.priceDelta;
+
     priceField.appendChild(priceLabel);
     priceField.appendChild(price);
 
     const costField = document.createElement('div');
     costField.className = 'field';
+
     const costLabel = document.createElement('label');
     costLabel.textContent = 'ต้นทุนเพิ่ม';
+
     const cost = document.createElement('input');
     cost.type = 'number';
     cost.min = '0';
     cost.step = '0.01';
     cost.className = 'option-cost-input';
     cost.value = item.costDelta === undefined ? '0' : item.costDelta;
+
     costField.appendChild(costLabel);
     costField.appendChild(cost);
 
@@ -536,7 +576,9 @@
     remove.type = 'button';
     remove.textContent = '×';
     remove.title = 'นำตัวเลือกนี้ออก';
-    remove.onclick = function() { row.remove(); };
+    remove.onclick = function() {
+      row.remove();
+    };
 
     row.appendChild(nameField);
     row.appendChild(priceField);
@@ -546,14 +588,20 @@
   }
 
   function updateSelectionType() {
-    const single = document.getElementById('selectionType').value === 'SINGLE';
+    const single =
+      document.getElementById('selectionType').value === 'SINGLE';
+
     const max = document.getElementById('maxSelect');
+
     if (single) {
       max.value = '1';
       max.disabled = true;
     } else {
       max.disabled = false;
-      if (Number(max.value) < 1) max.value = '1';
+
+      if (Number(max.value) < 1) {
+        max.value = '1';
+      }
     }
   }
 
@@ -563,10 +611,16 @@
   }
 
   function saveModifier() {
+    if (!canEditModifiers) {
+      showMessage('บัญชีนี้ไม่มีสิทธิ์บันทึกตัวเลือกเพิ่มเติม', 'error');
+      return;
+    }
+
     const options = Array.from(
       document.querySelectorAll('#optionRows .option-row')
     ).map(function(row) {
       return {
+        optionId: row.dataset.optionId || '',
         optionName: row.querySelector('.option-name-input').value,
         priceDelta: row.querySelector('.option-price-input').value,
         costDelta: row.querySelector('.option-cost-input').value,
@@ -613,7 +667,18 @@
   }
 
   function deleteModifier(id) {
-    if (!confirm('ยืนยันลบกลุ่มตัวเลือกนี้หรือไม่?\nรายการตัวเลือกภายในกลุ่มจะถูกลบด้วย')) return;
+    if (!canEditModifiers) {
+      showMessage('บัญชีนี้ไม่มีสิทธิ์ลบกลุ่มตัวเลือก', 'error');
+      return;
+    }
+
+    if (!confirm(
+      'ยืนยันลบกลุ่มตัวเลือกนี้หรือไม่?\n' +
+      'หากมีประวัติการสั่งซื้อหรือการตั้งค่าสาขา ' +
+      'ระบบจะป้องกันการลบข้อมูลที่ถูกอ้างอิง'
+    )) {
+      return;
+    }
 
     google.script.run
       .withSuccessHandler(function(result) {
@@ -627,6 +692,7 @@
   function renderBranchSelects() {
     const branch = document.getElementById('branchSelect');
     const menu = document.getElementById('branchMenuSelect');
+
     branch.textContent = '';
     menu.textContent = '';
 
@@ -674,10 +740,17 @@
       setting ? setting.stockTrackingEnabled : false;
 
     document.getElementById('sellingPrice').placeholder =
-      menu ? 'ราคาพื้นฐาน ' + menu.basePrice + ' บาท (เว้นว่างเพื่อใช้ราคานี้)' : '';
+      menu
+        ? 'ราคาพื้นฐาน ' + menu.basePrice + ' บาท (เว้นว่างเพื่อใช้ราคานี้)'
+        : '';
   }
 
   function saveBranchSetting() {
+    if (!canEditMenus) {
+      showMessage('บัญชีนี้ไม่มีสิทธิ์แก้ไขการตั้งค่าเมนูรายสาขา', 'error');
+      return;
+    }
+
     const payload = {
       branchId: document.getElementById('branchSelect').value,
       menuId: document.getElementById('branchMenuSelect').value,
@@ -701,7 +774,8 @@
     container.textContent = '';
 
     if (!data.branchMenuSettings.length) {
-      container.innerHTML = '<div class="empty">ยังไม่มีการตั้งค่าแยกสาขา</div>';
+      container.innerHTML =
+        '<div class="empty">ยังไม่มีการตั้งค่าแยกสาขา</div>';
       return;
     }
 
@@ -709,6 +783,7 @@
       const branch = data.branches.find(function(item) {
         return item.branchId === setting.branchId;
       });
+
       const menu = data.menus.find(function(item) {
         return item.menuId === setting.menuId;
       });
@@ -719,8 +794,10 @@
       row.className = 'list-item';
 
       const info = document.createElement('div');
+
       const title = document.createElement('strong');
       title.textContent = branch.branchName + ' — ' + menu.menuName;
+
       const detail = document.createElement('div');
       detail.className = 'muted';
 
@@ -730,23 +807,29 @@
 
       detail.textContent = priceText +
         ' · ' + (setting.saleStatus === 'ENABLED' ? 'เปิดขาย' : 'ปิดขาย') +
-        ' · ' + (setting.availabilityStatus === 'AVAILABLE' ? 'พร้อมขาย' : 'สินค้าหมด');
+        ' · ' + (setting.availabilityStatus === 'AVAILABLE'
+          ? 'พร้อมขาย'
+          : 'สินค้าหมด');
 
       info.appendChild(title);
       info.appendChild(detail);
-
-      const edit = document.createElement('button');
-      edit.className = 'secondary';
-      edit.textContent = 'แก้ไข';
-      edit.onclick = function() {
-        document.getElementById('branchSelect').value = setting.branchId;
-        document.getElementById('branchMenuSelect').value = setting.menuId;
-        renderBranchSetting();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      };
-
       row.appendChild(info);
-      row.appendChild(edit);
+
+      if (canEditMenus) {
+        const edit = document.createElement('button');
+        edit.className = 'secondary';
+        edit.textContent = 'แก้ไข';
+
+        edit.onclick = function() {
+          document.getElementById('branchSelect').value = setting.branchId;
+          document.getElementById('branchMenuSelect').value = setting.menuId;
+          renderBranchSetting();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        row.appendChild(edit);
+      }
+
       container.appendChild(row);
     });
   }
@@ -775,7 +858,8 @@
   }
 
   function goBack() {
-    window.top.location.href = window.location.href.split('?')[0] + '?page=menus';
+    window.top.location.href =
+      window.location.href.split('?')[0] + '?page=menus';
   }
 </script>
 </body>

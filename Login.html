@@ -514,6 +514,7 @@
             showLogin();
             return;
           }
+
           showDashboard(result);
         })
         .withFailureHandler(function() {
@@ -784,35 +785,31 @@
     }
 
 
-    function openRestaurantProfile() {
-      const baseUrl =
-        'https://script.google.com/macros/s/AKfycbydN-KT59UCbOiLuRButW_jKST63UlhX6emW-74OPs/dev';
+    function openAppPage(page) {
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
 
-      window.top.location.href = baseUrl + '?page=restaurant';
+      window.top.location.href =
+        baseUrl + '?page=' + encodeURIComponent(page);
+    }
+
+
+    function openRestaurantProfile() {
+      openAppPage('restaurant');
     }
 
 
     function openBranchManagement() {
-      const baseUrl =
-        'https://script.google.com/macros/s/AKfycbydN-KT59UCbOiLuRButW_jKST63UlhX6emW-74OPs/dev';
-
-      window.top.location.href = baseUrl + '?page=branches';
+      openAppPage('branches');
     }
 
 
     function openMenuManagement() {
-      const baseUrl =
-        'https://script.google.com/macros/s/AKfycbydN-KT59UCbOiLuRButW_jKST63UlhX6emW-74OPs/dev';
-
-      window.top.location.href = baseUrl + '?page=menus';
+      openAppPage('menus');
     }
 
 
     function openMenuOptions() {
-      const baseUrl =
-        'https://script.google.com/macros/s/AKfycbydN-KT59UCbOiLuRButW_jKST63UlhX6emW-74OPs/dev';
-
-      window.top.location.href = baseUrl + '?page=menu-options';
+      openAppPage('menu-options');
     }
 
 

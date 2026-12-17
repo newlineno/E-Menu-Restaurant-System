@@ -1,4 +1,3 @@
-
 /**
  * E-MENU — MENU OPTIONS & BRANCH MENU SETTINGS
  * Stage 3.7.2
@@ -124,10 +123,17 @@ function menuOptionsRead_(sheet, headers) {
 
 
 function menuOptionsWrite_(sheet, headers, rowNumber, record) {
-  const output = headers.map(function(header) {
-    return Object.prototype.hasOwnProperty.call(record, header)
-      ? record[header]
-      : '';
+  const existing = rowNumber
+    ? sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0]
+    : [];
+
+  const output = headers.map(function(header, index) {
+    if (Object.prototype.hasOwnProperty.call(record, header)) {
+      return record[header];
+    }
+
+    // คงค่าคอลัมน์เพิ่มเติมที่ไม่ได้อยู่ใน record เดิมไว้
+    return rowNumber ? existing[index] : '';
   });
 
   if (rowNumber) {
@@ -404,6 +410,11 @@ function saveModifierGroupForSession(token, formData) {
   }
 
   const options = formData.options.map(function(item, index) {
+    if (!item || typeof item !== 'object') {
+      throw new Error('ข้อมูลตัวเลือกในรายการที่ ' + (index + 1) + ' ไม่ถูกต้อง');
+    }
+
+    const optionId = menuOptionsText_(item.optionId, 100);
     const name = menuOptionsText_(item.optionName, 150);
     const price = Number(item.priceDelta || 0);
     const cost = Number(item.costDelta || 0);
@@ -421,6 +432,7 @@ function saveModifierGroupForSession(token, formData) {
     }
 
     return {
+      optionId: optionId,
       optionName: name,
       priceDelta: price,
       costDelta: cost,
@@ -494,6 +506,34 @@ function saveModifierGroupForSession(token, formData) {
     const now = new Date();
     const savedId = modifierId || menuOptionsId_('MOD');
 
+    // ตรวจสอบ option_id ทั้งหมดก่อนเริ่มเขียนข้อมูล
+    const existingOptionsBeforeSave = menuOptionsRead_(
+      optionData.sheet,
+      optionData.headers
+    ).filter(function(row) {
+      return String(row.modifier_id) === savedId;
+    });
+
+    const allowedOptionIds = new Set(existingOptionsBeforeSave.map(function(row) {
+      return String(row.option_id);
+    }));
+
+    const seenOptionIds = new Set();
+
+    options.forEach(function(item) {
+      if (!item.optionId) return;
+
+      if (seenOptionIds.has(item.optionId)) {
+        throw new Error('พบรหัสตัวเลือกซ้ำกันในแบบฟอร์ม');
+      }
+
+      if (!allowedOptionIds.has(item.optionId)) {
+        throw new Error('พบตัวเลือกที่ไม่ได้อยู่ในกลุ่มนี้ กรุณาโหลดหน้าใหม่');
+      }
+
+      seenOptionIds.add(item.optionId);
+    });
+
     const modifierRecord = {
       modifier_id: savedId,
       restaurant_id: auth.restaurantId,
@@ -514,35 +554,69 @@ function saveModifierGroupForSession(token, formData) {
       modifierRecord
     );
 
-    // แทนที่รายการ Option เดิมของกลุ่มนี้
-    const oldOptions = menuOptionsRead_(
-      optionData.sheet,
-      optionData.headers
-    ).filter(function(row) {
-      return String(row.modifier_id) === savedId;
+    // ปรับปรุง Option โดยคง option_id เดิมไว้เสมอ
+    // เพื่อไม่ให้ BranchModifierSettings และ OrderItemModifiers
+    // สูญเสียความสัมพันธ์กับข้อมูลเดิม
+    const oldOptions = existingOptionsBeforeSave;
+
+    const oldOptionsById = {};
+    oldOptions.forEach(function(row) {
+      oldOptionsById[String(row.option_id)] = row;
     });
 
-    oldOptions.reverse().forEach(function(row) {
-      optionData.sheet.deleteRow(row._row);
-    });
+    const submittedOptionIds = new Set();
 
     options.forEach(function(item) {
+      const oldOption = item.optionId
+        ? oldOptionsById[item.optionId]
+        : null;
+
+      if (item.optionId) {
+        submittedOptionIds.add(item.optionId);
+      }
+
+      const optionRecord = {
+        option_id: oldOption
+          ? oldOption.option_id
+          : menuOptionsId_('OPT'),
+        modifier_id: savedId,
+        option_name: item.optionName,
+        price_delta: item.priceDelta,
+        cost_delta: item.costDelta,
+        is_active: item.isActive,
+        sort_order: item.sortOrder,
+        created_at: oldOption ? oldOption.created_at : now,
+        updated_at: now
+      };
+
       menuOptionsWrite_(
         optionData.sheet,
         optionData.headers,
-        0,
-        {
-          option_id: menuOptionsId_('OPT'),
-          modifier_id: savedId,
-          option_name: item.optionName,
-          price_delta: item.priceDelta,
-          cost_delta: item.costDelta,
-          is_active: item.isActive,
-          sort_order: item.sortOrder,
-          created_at: now,
-          updated_at: now
-        }
+        oldOption ? oldOption._row : 0,
+        optionRecord
       );
+    });
+
+    // ตัวเลือกที่ผู้ใช้เอาออกจากแบบฟอร์มจะถูกปิดใช้งาน
+    // ไม่ลบแถวจริง เพื่อรักษาประวัติคำสั่งซื้อและการตั้งค่ารายสาขา
+    oldOptions.forEach(function(row) {
+      if (!submittedOptionIds.has(String(row.option_id))) {
+        const inactiveRecord = {};
+
+        optionData.headers.forEach(function(header) {
+          inactiveRecord[header] = row[header];
+        });
+
+        inactiveRecord.is_active = false;
+        inactiveRecord.updated_at = now;
+
+        menuOptionsWrite_(
+          optionData.sheet,
+          optionData.headers,
+          row._row,
+          inactiveRecord
+        );
+      }
     });
 
     // แทนที่การผูกกลุ่มตัวเลือกกับเมนู
@@ -647,7 +721,45 @@ function deleteModifierGroupForSession(token, modifierId) {
       return String(row.option_id);
     }));
 
-    // ป้องกันลบตัวเลือกที่ถูกใช้ในสาขา
+    // ป้องกันการลบตัวเลือกที่ถูกใช้ในประวัติคำสั่งซื้อ
+    const orderModifierSheet = ss.getSheetByName('OrderItemModifiers');
+
+    if (orderModifierSheet && orderModifierSheet.getLastRow() > 1) {
+      const orderHeaders = orderModifierSheet.getRange(
+        1, 1, 1, orderModifierSheet.getLastColumn()
+      ).getDisplayValues()[0];
+
+      const orderOptionCol = orderHeaders.indexOf('option_id');
+      const orderModifierCol = orderHeaders.indexOf('modifier_id');
+
+      if (orderOptionCol >= 0 || orderModifierCol >= 0) {
+        const orderValues = orderModifierSheet.getRange(
+          2, 1,
+          orderModifierSheet.getLastRow() - 1,
+          orderModifierSheet.getLastColumn()
+        ).getDisplayValues();
+
+        const isReferenced = orderValues.some(function(row) {
+          const optionId = orderOptionCol >= 0
+            ? String(row[orderOptionCol] || '')
+            : '';
+          const linkedModifierId = orderModifierCol >= 0
+            ? String(row[orderModifierCol] || '')
+            : '';
+
+          return optionIds.has(optionId) ||
+            linkedModifierId === modifierId;
+        });
+
+        if (isReferenced) {
+          throw new Error(
+            'กลุ่มตัวเลือกนี้ถูกใช้ในประวัติคำสั่งซื้อแล้ว จึงไม่สามารถลบถาวรได้ กรุณาแก้ไขกลุ่มและปิดใช้งานแทน'
+          );
+        }
+      }
+    }
+
+    // ป้องกันลบตัวเลือกที่ถูกใช้ในการตั้งค่ารายสาขา
     const branchModifierSheet = ss.getSheetByName('BranchModifierSettings');
 
     if (branchModifierSheet && branchModifierSheet.getLastRow() > 1) {
