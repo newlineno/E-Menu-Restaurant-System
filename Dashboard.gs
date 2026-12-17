@@ -1,3 +1,4 @@
+
 /**
  * E-MENU — DASHBOARD MENU SERVICE
  * Stage 3.7.2
@@ -87,7 +88,10 @@ function getDashboardMenuCatalog_() {
           id: 'MODIFIERS',
           title: 'ตัวเลือกเพิ่มเติม',
           description: 'จัดการตัวเลือก เช่น ขนาด ระดับความหวาน และท็อปปิง',
-          requiredPermissions: ['MODIFIER_EDIT']
+
+          // การเปิดหน้าและโหลดข้อมูลต้องมี MENU_VIEW
+          // การเพิ่ม แก้ไข และลบ ตรวจ MODIFIER_EDIT แยกต่างหาก
+          requiredPermissions: ['MENU_VIEW']
         }
       ]
     },
@@ -289,6 +293,22 @@ function dashboardHasAnyPermission_(userPermissions, requiredPermissions) {
 
 
 /**
+ * ตรวจสถานะว่าหน้าพร้อมใช้งานแล้วหรือยัง
+ */
+function dashboardIsReady_(itemId) {
+  const readyItems = [
+    'RESTAURANT_PROFILE',
+    'BRANCH_MANAGEMENT',
+    'CATEGORY',
+    'MENU_ITEMS',
+    'MODIFIERS'
+  ];
+
+  return readyItems.indexOf(itemId) >= 0;
+}
+
+
+/**
  * API สำหรับโหลดเมนู Dashboard
  */
 function getDashboardMenu(token) {
@@ -318,11 +338,7 @@ function getDashboardMenu(token) {
           item.requiredPermissions
         )
       ) {
-        const isReady =
-          item.id === 'RESTAURANT_PROFILE' ||
-          item.id === 'BRANCH_MANAGEMENT' ||
-          item.id === 'MENU_ITEMS' ||
-          item.id === 'MODIFIERS';
+        const isReady = dashboardIsReady_(item.id);
 
         visibleItems.push({
           id: item.id,
