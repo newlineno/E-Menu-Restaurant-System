@@ -709,6 +709,7 @@
           const isMenuItems = item.id === 'MENU_ITEMS';
           const isModifiers = item.id === 'MODIFIERS';
           const isIngredient = item.id === 'INGREDIENT';
+          const isStock = item.id === 'STOCK';
 
           if (
             isReady &&
@@ -718,7 +719,8 @@
               isCategory ||
               isMenuItems ||
               isModifiers ||
-              isIngredient
+              isIngredient ||
+              isStock
             )
           ) {
             card.classList.add('clickable');
@@ -727,17 +729,19 @@
 
             card.setAttribute(
               'aria-label',
-              isIngredient
-                ? 'เปิดหน้าจัดการวัตถุดิบ'
-                : isModifiers
-                  ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
-                  : isMenuItems
-                    ? 'เปิดหน้าจัดการรายการอาหาร'
-                    : isCategory
-                      ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
-                      : isBranch
-                        ? 'เปิดหน้าจัดการสาขา'
-                        : 'เปิดข้อมูลร้านอาหาร'
+              isStock
+                ? 'เปิดหน้าจัดการสต็อก'
+                : isIngredient
+                  ? 'เปิดหน้าจัดการวัตถุดิบ'
+                  : isModifiers
+                    ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
+                    : isMenuItems
+                      ? 'เปิดหน้าจัดการรายการอาหาร'
+                      : isCategory
+                        ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
+                        : isBranch
+                          ? 'เปิดหน้าจัดการสาขา'
+                          : 'เปิดข้อมูลร้านอาหาร'
             );
 
             card.addEventListener('click', function() {
@@ -807,6 +811,11 @@
         openIngredientManagement();
         return;
       }
+
+      if (itemId === 'STOCK') {
+        openStockManagement();
+        return;
+      }
     }
 
     function openAppPage(page) {
@@ -839,6 +848,10 @@
 
     function openIngredientManagement() {
       openAppPage('ingredients');
+    }
+
+    function openStockManagement() {
+      openAppPage('stock');
     }
 
     function renderPermissions(permissions) {
