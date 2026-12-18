@@ -26,7 +26,7 @@ function getIngredientManagementData(token) {
   const ss = getRestaurantSetupSpreadsheet_();
   ingredientValidateSheets_(ss);
 
-  const restaurantId = session.user.restaurantId;
+  const restaurantId = String(session.user.restaurantId);
 
   const ingredientSheet = ss.getSheetByName('Ingredients');
   const unitSheet = ss.getSheetByName('Units');
@@ -34,27 +34,30 @@ function getIngredientManagementData(token) {
   const ingredients = ingredientReadRows_(ingredientSheet)
     .filter(row => String(row.restaurant_id) === restaurantId)
     .map(row => ({
-      ingredientId: String(row.ingredient_id),
-      ingredientName: String(row.ingredient_name),
-      baseUnitId: String(row.base_unit_id),
+      ingredientId: String(row.ingredient_id || ''),
+      ingredientName: String(row.ingredient_name || ''),
+      baseUnitId: String(row.base_unit_id || ''),
       baseUnitName: '',
       minimumQuantity: Number(row.minimum_quantity || 0),
       isActive: ingredientToBoolean_(row.is_active),
-      createdAt: row.created_at || '',
-      updatedAt: row.updated_at || ''
+
+      // แปลง Date เป็น String ก่อนส่งกลับหน้าเว็บ
+      createdAt: ingredientToClientDate_(row.created_at),
+      updatedAt: ingredientToClientDate_(row.updated_at)
     }));
 
   const units = ingredientReadRows_(unitSheet)
     .filter(row => ingredientToBoolean_(row.is_active))
     .map(row => ({
-      unitId: String(row.unit_id),
-      unitName: String(row.unit_name),
-      unitGroup: String(row.unit_group),
-      baseUnitId: String(row.base_unit_id),
+      unitId: String(row.unit_id || ''),
+      unitName: String(row.unit_name || ''),
+      unitGroup: String(row.unit_group || ''),
+      baseUnitId: String(row.base_unit_id || ''),
       conversionFactor: Number(row.conversion_factor || 1)
     }));
 
   const unitMap = {};
+
   units.forEach(unit => {
     unitMap[unit.unitId] = unit.unitName;
   });
@@ -99,9 +102,17 @@ function saveIngredientForSession(token, data) {
   const minimum = Number(data.minimumQuantity || 0);
   const ingredientId = String(data.ingredientId || '').trim();
 
-  if (!name) throw new Error('กรุณากรอกชื่อวัตถุดิบ');
-  if (name.length > 150) throw new Error('ชื่อวัตถุดิบยาวเกินไป');
-  if (!unitId) throw new Error('กรุณาเลือกหน่วยหลัก');
+  if (!name) {
+    throw new Error('กรุณากรอกชื่อวัตถุดิบ');
+  }
+
+  if (name.length > 150) {
+    throw new Error('ชื่อวัตถุดิบยาวเกินไป');
+  }
+
+  if (!unitId) {
+    throw new Error('กรุณาเลือกหน่วยหลัก');
+  }
 
   if (!Number.isFinite(minimum) || minimum < 0) {
     throw new Error('ปริมาณขั้นต่ำต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
@@ -114,6 +125,7 @@ function saveIngredientForSession(token, data) {
   const unitSheet = ss.getSheetByName('Units');
 
   const units = ingredientReadRows_(unitSheet);
+
   const selectedUnit = units.find(row =>
     String(row.unit_id) === unitId &&
     ingredientToBoolean_(row.is_active)
@@ -123,7 +135,7 @@ function saveIngredientForSession(token, data) {
     throw new Error('หน่วยที่เลือกไม่มีอยู่หรือถูกปิดใช้งาน');
   }
 
-  const restaurantId = session.user.restaurantId;
+  const restaurantId = String(session.user.restaurantId);
   const rows = ingredientReadRows_(sheet);
 
   const duplicate = rows.find(row =>
@@ -159,7 +171,9 @@ function saveIngredientForSession(token, data) {
         }
       }
 
-      if (!oldRow) throw new Error('ไม่พบวัตถุดิบที่ต้องการแก้ไข');
+      if (!oldRow) {
+        throw new Error('ไม่พบวัตถุดิบที่ต้องการแก้ไข');
+      }
     }
 
     const id = ingredientId || (
@@ -213,21 +227,27 @@ function setIngredientActiveForSession(token, ingredientId, active) {
 
   const id = String(ingredientId || '').trim();
 
-  if (!id) throw new Error('ไม่พบรหัสวัตถุดิบ');
+  if (!id) {
+    throw new Error('ไม่พบรหัสวัตถุดิบ');
+  }
 
   const ss = getRestaurantSetupSpreadsheet_();
   const sheet = ss.getSheetByName('Ingredients');
 
-  if (!sheet) throw new Error('ไม่พบชีต Ingredients');
+  if (!sheet) {
+    throw new Error('ไม่พบชีต Ingredients');
+  }
 
   const rows = ingredientReadRows_(sheet);
-  const restaurantId = session.user.restaurantId;
+  const restaurantId = String(session.user.restaurantId);
   const headers = ingredientHeaders_(sheet);
 
-  const idCol = headers.indexOf('ingredient_id') + 1;
-  const restaurantCol = headers.indexOf('restaurant_id') + 1;
   const activeCol = headers.indexOf('is_active') + 1;
   const updatedCol = headers.indexOf('updated_at') + 1;
+
+  if (activeCol === 0 || updatedCol === 0) {
+    throw new Error('ไม่พบคอลัมน์สถานะหรือวันที่แก้ไขใน Ingredients');
+  }
 
   for (let i = 0; i < rows.length; i++) {
     if (
@@ -254,10 +274,11 @@ function setIngredientActiveForSession(token, ingredientId, active) {
 }
 
 /**
- * ตรวจสอบ Permission
+ * ตรวจสิทธิ์
  */
 function ingredientHasPermission_(session, permission) {
   const permissions = session.permissions || [];
+
   return permissions.indexOf('*') >= 0 ||
     permissions.indexOf(permission) >= 0;
 }
@@ -296,7 +317,13 @@ function ingredientValidateSheets_(ss) {
   Object.keys(expected).forEach(name => {
     const sheet = ss.getSheetByName(name);
 
-    if (!sheet) throw new Error('ไม่พบชีต ' + name);
+    if (!sheet) {
+      throw new Error('ไม่พบชีต ' + name);
+    }
+
+    if (sheet.getLastColumn() < expected[name].length) {
+      throw new Error('จำนวนคอลัมน์ชีต ' + name + ' ไม่ครบ');
+    }
 
     const actual = sheet.getRange(
       1, 1, 1, expected[name].length
@@ -308,28 +335,61 @@ function ingredientValidateSheets_(ss) {
   });
 }
 
+/**
+ * อ่านหัวตาราง
+ */
 function ingredientHeaders_(sheet) {
   return sheet.getRange(
     1, 1, 1, sheet.getLastColumn()
   ).getDisplayValues()[0].map(String);
 }
 
+/**
+ * อ่านข้อมูลเป็น Object ตามชื่อหัวตาราง
+ */
 function ingredientReadRows_(sheet) {
   const values = sheet.getDataRange().getValues();
 
-  if (values.length < 2) return [];
+  if (values.length < 2) {
+    return [];
+  }
 
   const headers = values[0].map(String);
 
   return values.slice(1).map(row => {
     const obj = {};
+
     headers.forEach((header, i) => {
       obj[header] = row[i];
     });
+
     return obj;
   });
 }
 
+/**
+ * แปลงวันที่ให้เป็น String ก่อนส่งให้หน้าเว็บ
+ * ป้องกัน google.script.run ส่ง Date object ไม่ได้
+ */
+function ingredientToClientDate_(value) {
+  if (!value) {
+    return '';
+  }
+
+  if (value instanceof Date) {
+    return Utilities.formatDate(
+      value,
+      Session.getScriptTimeZone() || 'Asia/Bangkok',
+      'yyyy-MM-dd HH:mm:ss'
+    );
+  }
+
+  return String(value);
+}
+
+/**
+ * แปลงค่าเป็น Boolean
+ */
 function ingredientToBoolean_(value) {
   return value === true ||
     String(value).toUpperCase() === 'TRUE' ||
