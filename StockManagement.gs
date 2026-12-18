@@ -3,12 +3,12 @@
  * E-MENU — STOCK MANAGEMENT
  * Stage 4.2
  *
- * ขอบเขต:
- * 1. ภาพรวมสต็อกแยกตามสาขา
- * 2. รับวัตถุดิบเข้าสต็อกและสร้าง Lot
- * 3. บันทึกประวัติ StockMovements
- * 4. แจ้งเตือนสต็อกต่ำและใกล้หมดอายุ
+ * - ภาพรวมสต็อกแยกตามสาขา
+ * - รับวัตถุดิบเข้าสต็อกและสร้าง Lot
+ * - บันทึกประวัติ StockMovements
+ * - แจ้งเตือนสต็อกต่ำและใกล้หมดอายุ
  *
+ * รองรับการแปลงหน่วย เช่น กรัม <-> กิโลกรัม
  * ใช้ชีตเดิม ไม่สร้างชีตใหม่
  */
 
@@ -29,22 +29,14 @@ function getStockManagementData(token) {
     STOCK_CONFIG.VIEW_PERMISSION
   );
 
-  const restaurantId = String(
-    session.user.restaurantId || ''
-  );
-
-  const branchId = String(
-    session.user.branchId || ''
-  );
+  const restaurantId = String(session.user.restaurantId || '');
+  const branchId = String(session.user.branchId || '');
 
   if (!restaurantId || !branchId) {
-    throw new Error(
-      'บัญชีนี้ยังไม่ได้กำหนดร้านอาหารหรือสาขา'
-    );
+    throw new Error('บัญชีนี้ยังไม่ได้กำหนดร้านอาหารหรือสาขา');
   }
 
   const ss = getRestaurantSetupSpreadsheet_();
-
   stockValidateSheets_(ss);
 
   const branch = stockReadRows_(
@@ -56,9 +48,7 @@ function getStockManagementData(token) {
   );
 
   if (!branch) {
-    throw new Error(
-      'ไม่พบสาขาที่เปิดใช้งานสำหรับบัญชีนี้'
-    );
+    throw new Error('ไม่พบสาขาที่เปิดใช้งานสำหรับบัญชีนี้');
   }
 
   // วัตถุดิบของร้าน
@@ -127,16 +117,13 @@ function getStockManagementData(token) {
   ingredients
     .filter(item => item.isActive)
     .forEach(item => {
-      const id = item.ingredientId;
       const unit = unitMap[item.baseUnitId];
 
-      balances[id] = {
-        ingredientId: id,
+      balances[item.ingredientId] = {
+        ingredientId: item.ingredientId,
         ingredientName: item.ingredientName,
         baseUnitId: item.baseUnitId,
-        baseUnitName: unit
-          ? unit.unitName
-          : 'ไม่พบหน่วย',
+        baseUnitName: unit ? unit.unitName : 'ไม่พบหน่วย',
 
         quantity: 0,
         stockValue: 0,
@@ -145,9 +132,9 @@ function getStockManagementData(token) {
         minimumQuantity:
           Object.prototype.hasOwnProperty.call(
             minimumMap,
-            id
+            item.ingredientId
           )
-            ? minimumMap[id]
+            ? minimumMap[item.ingredientId]
             : item.minimumQuantity
       };
     });
@@ -158,18 +145,11 @@ function getStockManagementData(token) {
 
     if (!balances[id]) return;
 
-    const remaining = Number(
-      lot.quantity_remaining || 0
-    );
-
-    const unitCost = Number(
-      lot.unit_cost || 0
-    );
+    const remaining = Number(lot.quantity_remaining || 0);
+    const unitCost = Number(lot.unit_cost || 0);
 
     balances[id].quantity += remaining;
-
-    balances[id].stockValue +=
-      remaining * unitCost;
+    balances[id].stockValue += remaining * unitCost;
 
     if (remaining > 0) {
       balances[id].lotCount++;
@@ -187,10 +167,7 @@ function getStockManagementData(token) {
       return item;
     })
     .sort((a, b) =>
-      a.ingredientName.localeCompare(
-        b.ingredientName,
-        'th'
-      )
+      a.ingredientName.localeCompare(b.ingredientName, 'th')
     );
 
   // Lot ใกล้หมดอายุภายใน 7 วัน
@@ -203,17 +180,11 @@ function getStockManagementData(token) {
   const expirySoon = [];
 
   lots.forEach(lot => {
-    const remaining = Number(
-      lot.quantity_remaining || 0
-    );
+    const remaining = Number(lot.quantity_remaining || 0);
 
-    if (remaining <= 0 || !lot.expiry_date) {
-      return;
-    }
+    if (remaining <= 0 || !lot.expiry_date) return;
 
-    const expiry = stockDateKey_(
-      lot.expiry_date
-    );
+    const expiry = stockDateKey_(lot.expiry_date);
 
     if (!expiry) return;
 
@@ -239,20 +210,14 @@ function getStockManagementData(token) {
         : 'ไม่พบวัตถุดิบ',
 
       quantity: remaining,
-
-      unitName: unit
-        ? unit.unitName
-        : '',
-
+      unitName: unit ? unit.unitName : '',
       expiryDate: expiry,
       daysLeft: days,
       lotId: String(lot.lot_id || '')
     });
   });
 
-  expirySoon.sort((a, b) =>
-    a.daysLeft - b.daysLeft
-  );
+  expirySoon.sort((a, b) => a.daysLeft - b.daysLeft);
 
   // ประวัติการเคลื่อนไหว 100 รายการล่าสุด
   const movementRows = stockReadRows_(
@@ -277,31 +242,17 @@ function getStockManagementData(token) {
 
     return {
       movementId: String(r.movement_id || ''),
-
       ingredientName: ingredient
         ? ingredient.ingredientName
         : 'ไม่พบวัตถุดิบ',
-
       movementType: String(r.movement_type || ''),
-
       quantityIn: Number(r.quantity_in || 0),
-
       quantityOut: Number(r.quantity_out || 0),
-
-      unitName: unit
-        ? unit.unitName
-        : '',
-
+      unitName: unit ? unit.unitName : '',
       unitCost: Number(r.unit_cost || 0),
-
       reason: String(r.reason || ''),
-
-      createdAt: stockToClientDate_(
-        r.created_at
-      ),
-
+      createdAt: stockToClientDate_(r.created_at),
       createdBy: String(r.created_by || ''),
-
       lotId: String(r.lot_id || '')
     };
   });
@@ -310,23 +261,47 @@ function getStockManagementData(token) {
   const activeIngredients = ingredients
     .filter(item => item.isActive)
     .map(item => {
-      const unit = unitMap[item.baseUnitId];
+      const baseUnit = unitMap[item.baseUnitId];
+
+      let purchaseUnits = [];
+
+      if (
+        baseUnit &&
+        baseUnit.conversionFactor > 0
+      ) {
+        purchaseUnits = units
+          .filter(unit => {
+            if (unit.conversionFactor <= 0) return false;
+
+            // หน่วยที่มีหน่วยฐานเดียวกันสามารถแปลงหากันได้
+            if (baseUnit.baseUnitId) {
+              return unit.baseUnitId === baseUnit.baseUnitId;
+            }
+
+            // หน่วยที่ไม่มีหน่วยฐานกลาง อนุญาตเฉพาะหน่วยเดียวกัน
+            return unit.unitId === baseUnit.unitId;
+          })
+          .map(unit => ({
+            unitId: unit.unitId,
+            unitName: unit.unitName,
+
+            // ตัวคูณแปลงจากหน่วยรับเข้า
+            // ไปเป็นหน่วยหลักของวัตถุดิบ
+            conversionFactor:
+              unit.conversionFactor /
+              baseUnit.conversionFactor
+          }));
+      }
 
       return {
         ingredientId: item.ingredientId,
         ingredientName: item.ingredientName,
         baseUnitId: item.baseUnitId,
-
-        baseUnitName: unit
-          ? unit.unitName
+        baseUnitName: baseUnit
+          ? baseUnit.unitName
           : 'ไม่พบหน่วย',
-
         minimumQuantity: item.minimumQuantity,
-
-        purchaseUnits: units.filter(u =>
-          u.baseUnitId === item.baseUnitId &&
-          u.conversionFactor > 0
-        )
+        purchaseUnits: purchaseUnits
       };
     });
 
@@ -345,11 +320,8 @@ function getStockManagementData(token) {
     ),
 
     ingredients: activeIngredients,
-
     stockItems: stockItems,
-
     expirySoon: expirySoon,
-
     movementHistory: movementHistory,
 
     summary: {
@@ -386,27 +358,13 @@ function receiveStockForSession(token, data) {
     throw new Error('ไม่พบข้อมูลรับเข้าสต็อก');
   }
 
-  const ingredientId = String(
-    data.ingredientId || ''
-  ).trim();
-
-  const unitId = String(
-    data.unitId || ''
-  ).trim();
-
+  const ingredientId = String(data.ingredientId || '').trim();
+  const unitId = String(data.unitId || '').trim();
   const quantity = Number(data.quantity);
-
   const unitCostInput = Number(data.unitCost);
 
-  const supplierName = stockCleanText_(
-    data.supplierName,
-    150
-  );
-
-  const note = stockCleanText_(
-    data.note,
-    500
-  );
+  const supplierName = stockCleanText_(data.supplierName, 150);
+  const note = stockCleanText_(data.note, 500);
 
   const receivedDate = stockParseDate_(
     data.receivedDate,
@@ -414,10 +372,7 @@ function receiveStockForSession(token, data) {
   );
 
   const expiryDate = data.expiryDate
-    ? stockParseDate_(
-        data.expiryDate,
-        'วันหมดอายุ'
-      )
+    ? stockParseDate_(data.expiryDate, 'วันหมดอายุ')
     : '';
 
   if (!ingredientId) {
@@ -436,27 +391,15 @@ function receiveStockForSession(token, data) {
     !Number.isFinite(unitCostInput) ||
     unitCostInput < 0
   ) {
-    throw new Error(
-      'ต้นทุนต่อหน่วยต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'
-    );
+    throw new Error('ต้นทุนต่อหน่วยต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
   }
 
-  if (
-    expiryDate &&
-    expiryDate < receivedDate
-  ) {
-    throw new Error(
-      'วันหมดอายุต้องไม่ก่อนวันที่รับเข้า'
-    );
+  if (expiryDate && expiryDate < receivedDate) {
+    throw new Error('วันหมดอายุต้องไม่ก่อนวันที่รับเข้า');
   }
 
-  const restaurantId = String(
-    session.user.restaurantId || ''
-  );
-
-  const branchId = String(
-    session.user.branchId || ''
-  );
+  const restaurantId = String(session.user.restaurantId || '');
+  const branchId = String(session.user.branchId || '');
 
   const userId = String(
     session.user.userId ||
@@ -465,13 +408,10 @@ function receiveStockForSession(token, data) {
   );
 
   if (!restaurantId || !branchId) {
-    throw new Error(
-      'บัญชีนี้ยังไม่ได้กำหนดร้านอาหารหรือสาขา'
-    );
+    throw new Error('บัญชีนี้ยังไม่ได้กำหนดร้านอาหารหรือสาขา');
   }
 
   const ss = getRestaurantSetupSpreadsheet_();
-
   stockValidateSheets_(ss);
 
   // ตรวจวัตถุดิบและร้าน
@@ -484,61 +424,79 @@ function receiveStockForSession(token, data) {
   );
 
   if (!ingredient) {
-    throw new Error(
-      'ไม่พบวัตถุดิบที่เปิดใช้งานในร้านนี้'
-    );
+    throw new Error('ไม่พบวัตถุดิบที่เปิดใช้งานในร้านนี้');
+  }
+
+  // ตรวจหน่วยหลักของวัตถุดิบ
+  const allUnits = stockReadRows_(
+    ss.getSheetByName('Units')
+  );
+
+  const baseUnit = allUnits.find(r =>
+    String(r.unit_id) === String(ingredient.base_unit_id) &&
+    stockIsActive_(r.is_active)
+  );
+
+  if (!baseUnit) {
+    throw new Error('ไม่พบหน่วยหลักของวัตถุดิบ หรือหน่วยหลักถูกปิดใช้งาน');
+  }
+
+  const baseConversionFactor = Number(
+    baseUnit.conversion_factor
+  );
+
+  if (
+    !Number.isFinite(baseConversionFactor) ||
+    baseConversionFactor <= 0
+  ) {
+    throw new Error('อัตราแปลงของหน่วยหลักไม่ถูกต้อง');
   }
 
   // ตรวจหน่วยรับเข้า
-  const unit = stockReadRows_(
-    ss.getSheetByName('Units')
-  ).find(r =>
+  const unit = allUnits.find(r =>
     String(r.unit_id) === unitId &&
     stockIsActive_(r.is_active)
   );
 
   if (!unit) {
+    throw new Error('หน่วยรับเข้านี้ไม่มีอยู่หรือถูกปิดใช้งาน');
+  }
+
+  // ตรวจว่าอยู่ในกลุ่มหน่วยฐานเดียวกัน
+  const sameUnitFamily = baseUnit.base_unit_id
+    ? String(unit.base_unit_id || '') ===
+      String(baseUnit.base_unit_id || '')
+    : String(unit.unit_id) === String(baseUnit.unit_id);
+
+  if (!sameUnitFamily) {
     throw new Error(
-      'หน่วยรับเข้านี้ไม่มีอยู่หรือถูกปิดใช้งาน'
+      'หน่วยรับเข้าไม่สามารถแปลงเป็นหน่วยหลักของวัตถุดิบได้'
     );
   }
 
-  if (
-    String(unit.base_unit_id || '') !==
-    String(ingredient.base_unit_id || '')
-  ) {
-    throw new Error(
-      'หน่วยรับเข้าต้องแปลงเป็นหน่วยหลักเดียวกับวัตถุดิบ'
-    );
-  }
-
-  const conversionFactor = Number(
+  const purchaseConversionFactor = Number(
     unit.conversion_factor
   );
 
   if (
-    !Number.isFinite(conversionFactor) ||
-    conversionFactor <= 0
+    !Number.isFinite(purchaseConversionFactor) ||
+    purchaseConversionFactor <= 0
   ) {
-    throw new Error(
-      'อัตราแปลงหน่วยไม่ถูกต้อง'
-    );
+    throw new Error('อัตราแปลงหน่วยรับเข้าไม่ถูกต้อง');
   }
 
-  // แปลงเป็นหน่วยหลัก
-  const quantityBase =
-    quantity * conversionFactor;
+  // แปลงหน่วยรับเข้าให้เป็นหน่วยหลักของวัตถุดิบ
+  const conversionFactor =
+    purchaseConversionFactor / baseConversionFactor;
 
-  const unitCostBase =
-    unitCostInput / conversionFactor;
+  const quantityBase = quantity * conversionFactor;
+  const unitCostBase = unitCostInput / conversionFactor;
 
   if (
     !Number.isFinite(quantityBase) ||
     !Number.isFinite(unitCostBase)
   ) {
-    throw new Error(
-      'ไม่สามารถแปลงจำนวนหรือต้นทุนได้'
-    );
+    throw new Error('ไม่สามารถแปลงจำนวนหรือต้นทุนได้');
   }
 
   // ตรวจสาขา
@@ -551,30 +509,20 @@ function receiveStockForSession(token, data) {
   );
 
   if (!branch) {
-    throw new Error(
-      'ไม่พบสาขาที่เปิดใช้งานสำหรับบัญชีนี้'
-    );
+    throw new Error('ไม่พบสาขาที่เปิดใช้งานสำหรับบัญชีนี้');
   }
 
-  const lotSheet = ss.getSheetByName(
-    'IngredientLots'
-  );
-
-  const movementSheet = ss.getSheetByName(
-    'StockMovements'
-  );
+  const lotSheet = ss.getSheetByName('IngredientLots');
+  const movementSheet = ss.getSheetByName('StockMovements');
 
   const lock = LockService.getScriptLock();
-
   lock.waitLock(30000);
 
   let appendedLotRow = 0;
 
   try {
     const now = new Date();
-
     const lotId = stockCreateId_('LOT');
-
     const movementId = stockCreateId_('MOV');
 
     // เพิ่ม Lot
@@ -629,8 +577,7 @@ function receiveStockForSession(token, data) {
     };
 
   } catch (error) {
-    // หากบันทึก Movement ไม่สำเร็จ
-    // ย้อน Lot ที่เพิ่งเพิ่ม เพื่อป้องกันยอดคงเหลือผิด
+    // หากบันทึก Movement ไม่สำเร็จ ให้ย้อน Lot ที่เพิ่งเพิ่ม
     if (
       appendedLotRow > 0 &&
       lotSheet.getLastRow() === appendedLotRow
@@ -737,9 +684,7 @@ function stockValidateSheets_(ss) {
     const headers = expected[name];
 
     if (sheet.getLastColumn() < headers.length) {
-      throw new Error(
-        'จำนวนคอลัมน์ชีต ' + name + ' ไม่ครบ'
-      );
+      throw new Error('จำนวนคอลัมน์ชีต ' + name + ' ไม่ครบ');
     }
 
     const actual = sheet.getRange(
@@ -794,10 +739,7 @@ function stockAppendObject_(sheet, data) {
 
   sheet.appendRow(
     headers.map(header =>
-      Object.prototype.hasOwnProperty.call(
-        data,
-        header
-      )
+      Object.prototype.hasOwnProperty.call(data, header)
         ? data[header]
         : ''
     )
@@ -820,9 +762,7 @@ function stockHasPermission_(session, permission) {
 
 function stockRequirePermission_(session, permission) {
   if (!stockHasPermission_(session, permission)) {
-    throw new Error(
-      'บัญชีนี้ไม่มีสิทธิ์ดำเนินการ'
-    );
+    throw new Error('บัญชีนี้ไม่มีสิทธิ์ดำเนินการ');
   }
 }
 
@@ -854,9 +794,7 @@ function stockCleanText_(value, maxLength) {
   ).trim();
 
   if (text.length > maxLength) {
-    throw new Error(
-      'ข้อความยาวเกิน ' + maxLength + ' ตัวอักษร'
-    );
+    throw new Error('ข้อความยาวเกิน ' + maxLength + ' ตัวอักษร');
   }
 
   return text;
