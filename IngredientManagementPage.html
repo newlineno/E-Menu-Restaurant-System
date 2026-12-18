@@ -5,194 +5,470 @@
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
   <title>E-Menu — จัดการวัตถุดิบ</title>
+
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      margin: 0; padding: 22px;
+      margin: 0;
+      padding: 22px;
       font-family: Arial, Tahoma, sans-serif;
-      background: #f4f7fb; color: #172b4d;
+      background: #f4f7fb;
+      color: #172b4d;
     }
-    .page { max-width: 1100px; margin: auto; }
-    .topbar, .toolbar {
-      display: flex; align-items: center;
+
+    .page {
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    .topbar,
+    .toolbar {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      gap: 12px; flex-wrap: wrap;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .topbar { margin-bottom: 20px; }
-    h1 { margin: 0 0 6px; font-size: 25px; }
-    h2 { font-size: 18px; margin: 0; }
-    .sub { color: #64748b; font-size: 13px; }
+
+    .topbar {
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    .sub {
+      color: #64748b;
+      font-size: 13px;
+    }
+
     button {
-      border: 0; border-radius: 9px;
-      padding: 10px 15px; cursor: pointer;
-      font-weight: 600; font-size: 13px;
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 15px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
     }
-    button:disabled { opacity: .5; cursor: wait; }
-    .primary { background: #2463eb; color: white; }
-    .secondary { background: #e8eef7; color: #23395d; }
-    .danger { background: #fee2e2; color: #b91c1c; }
+
+    button:disabled {
+      opacity: .5;
+      cursor: wait;
+    }
+
+    .primary {
+      background: #2463eb;
+      color: white;
+    }
+
+    .secondary {
+      background: #e8eef7;
+      color: #23395d;
+    }
+
+    .danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
     .panel {
-      background: white; border: 1px solid #e5eaf2;
-      border-radius: 14px; padding: 20px;
+      background: white;
+      border: 1px solid #e5eaf2;
+      border-radius: 14px;
+      padding: 20px;
       margin-bottom: 16px;
     }
+
     .stats {
-      display: grid; grid-template-columns: repeat(3,1fr);
-      gap: 12px; margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
     }
+
     .stat {
-      background: white; border: 1px solid #e5eaf2;
-      border-radius: 12px; padding: 16px;
+      background: white;
+      border: 1px solid #e5eaf2;
+      border-radius: 12px;
+      padding: 16px;
     }
-    .stat strong { display: block; font-size: 24px; margin-top: 5px; }
+
+    .stat strong {
+      display: block;
+      font-size: 24px;
+      margin-top: 5px;
+    }
+
     .search {
-      width: 100%; max-width: 320px;
-      border: 1px solid #cbd5e1; border-radius: 9px;
-      padding: 10px; font-size: 14px;
-    }
-    .message {
-      display: none; padding: 12px;
-      border-radius: 9px; margin-bottom: 15px;
+      width: 100%;
+      max-width: 320px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 10px;
       font-size: 14px;
     }
-    .message.error { display: block; background: #fee2e2; color: #991b1b; }
-    .message.success { display: block; background: #dcfce7; color: #166534; }
-    .loading, .empty { padding: 35px; text-align: center; color: #64748b; }
-    .list { display: grid; gap: 10px; margin-top: 16px; }
+
+    .message {
+      display: none;
+      padding: 12px;
+      border-radius: 9px;
+      margin-bottom: 15px;
+      font-size: 14px;
+      white-space: pre-line;
+    }
+
+    .message.error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .message.success {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .loading,
+    .empty {
+      padding: 35px;
+      text-align: center;
+      color: #64748b;
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
     .item {
-      display: flex; align-items: center;
-      justify-content: space-between; gap: 14px;
-      padding: 15px; border: 1px solid #e5eaf2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 15px;
+      border: 1px solid #e5eaf2;
       border-radius: 10px;
     }
-    .item h3 { margin: 0 0 6px; font-size: 15px; }
-    .item p { margin: 0; font-size: 12px; color: #64748b; }
-    .actions { display: flex; gap: 7px; flex-wrap: wrap; }
-    .actions button { padding: 8px 11px; font-size: 12px; }
+
+    .item h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .item p {
+      margin: 0;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .actions button {
+      padding: 8px 11px;
+      font-size: 12px;
+    }
+
     .status {
-      display: inline-block; border-radius: 20px;
-      padding: 4px 9px; font-size: 11px; margin-top: 8px;
+      display: inline-block;
+      border-radius: 20px;
+      padding: 4px 9px;
+      font-size: 11px;
+      margin-top: 8px;
     }
-    .active { background: #dcfce7; color: #166534; }
-    .inactive { background: #fef3c7; color: #92400e; }
+
+    .active {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .inactive {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
     .backdrop {
-      display: none; position: fixed; inset: 0;
-      z-index: 10; overflow-y: auto;
-      padding: 18px; background: #0007;
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow-y: auto;
+      padding: 18px;
+      background: #0007;
     }
+
     .modal {
-      background: white; border-radius: 14px;
-      max-width: 500px; margin: 35px auto;
+      background: white;
+      border-radius: 14px;
+      max-width: 500px;
+      margin: 35px auto;
       padding: 22px;
     }
-    .modal h2 { margin-bottom: 18px; }
-    .field { margin-bottom: 14px; }
-    label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; }
-    input, select {
-      width: 100%; padding: 11px;
+
+    .modal h2 {
+      margin-bottom: 18px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 11px;
       border: 1px solid #cbd5e1;
-      border-radius: 8px; font-size: 14px;
+      border-radius: 8px;
+      font-size: 14px;
       background: white;
     }
-    .hint { color: #64748b; font-size: 11px; margin-top: 5px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-    @media(max-width:600px) {
-      body { padding: 13px; }
-      .stats { gap: 7px; }
-      .stat { padding: 11px; }
-      .stat strong { font-size: 20px; }
-      .item { align-items: flex-start; flex-direction: column; }
-      .actions { width: 100%; }
-      .actions button { flex: 1; }
-      .search { max-width: none; }
+
+    .hint {
+      color: #64748b;
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    @media(max-width: 600px) {
+      body {
+        padding: 13px;
+      }
+
+      .stats {
+        gap: 7px;
+      }
+
+      .stat {
+        padding: 11px;
+      }
+
+      .stat strong {
+        font-size: 20px;
+      }
+
+      .item {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .actions {
+        width: 100%;
+      }
+
+      .actions button {
+        flex: 1;
+      }
+
+      .search {
+        max-width: none;
+      }
     }
   </style>
 </head>
+
 <body>
+
 <main class="page">
+
   <header class="topbar">
     <div>
       <h1>จัดการวัตถุดิบ</h1>
-      <div class="sub">ทะเบียนวัตถุดิบพื้นฐานของร้านอาหาร</div>
+      <div class="sub">
+        ทะเบียนวัตถุดิบพื้นฐานของร้านอาหาร
+      </div>
     </div>
-    <button class="secondary" onclick="goBack()">กลับ Dashboard</button>
+
+    <button class="secondary" onclick="goBack()">
+      กลับ Dashboard
+    </button>
   </header>
 
   <div id="message" class="message"></div>
 
   <section class="stats">
+
     <div class="stat">
       <div class="sub">วัตถุดิบทั้งหมด</div>
       <strong id="total">0</strong>
     </div>
+
     <div class="stat">
       <div class="sub">เปิดใช้งาน</div>
       <strong id="active">0</strong>
     </div>
+
     <div class="stat">
       <div class="sub">ปิดใช้งาน</div>
       <strong id="inactive">0</strong>
     </div>
+
   </section>
 
   <section class="panel">
+
     <div class="toolbar">
       <div>
         <h2>รายการวัตถุดิบ</h2>
-        <div class="sub">จัดการชื่อ หน่วยหลัก และปริมาณขั้นต่ำ</div>
+        <div class="sub">
+          จัดการชื่อ หน่วยหลัก และปริมาณขั้นต่ำ
+        </div>
       </div>
-      <button id="addButton" class="primary" onclick="openAdd()"
-        style="display:none">+ เพิ่มวัตถุดิบ</button>
+
+      <button
+        id="addButton"
+        class="primary"
+        onclick="openAdd()"
+        style="display:none">
+        + เพิ่มวัตถุดิบ
+      </button>
     </div>
 
     <div style="margin-top:16px">
-      <input id="search" class="search" placeholder="ค้นหาชื่อวัตถุดิบ..."
+      <input
+        id="search"
+        class="search"
+        placeholder="ค้นหาชื่อวัตถุดิบ..."
         oninput="renderList()">
     </div>
 
-    <div id="loading" class="loading">กำลังโหลดข้อมูล...</div>
-    <div id="list" class="list" style="display:none"></div>
-    <div id="empty" class="empty" style="display:none">
+    <div id="loading" class="loading">
+      กำลังโหลดข้อมูล...
+    </div>
+
+    <div
+      id="list"
+      class="list"
+      style="display:none">
+    </div>
+
+    <div
+      id="empty"
+      class="empty"
+      style="display:none">
       ยังไม่มีวัตถุดิบ เริ่มต้นเพิ่มวัตถุดิบของร้านได้เลย
     </div>
+
   </section>
+
 </main>
 
+
+<!-- Modal เพิ่ม / แก้ไข -->
 <div id="modalBackdrop" class="backdrop">
+
   <div class="modal">
+
     <h2 id="modalTitle">เพิ่มวัตถุดิบ</h2>
-    <form id="ingredientForm" onsubmit="saveIngredient(event)">
-      <input type="hidden" id="ingredientId">
+
+    <form
+      id="ingredientForm"
+      onsubmit="saveIngredient(event)">
+
+      <input
+        type="hidden"
+        id="ingredientId">
 
       <div class="field">
-        <label for="ingredientName">ชื่อวัตถุดิบ *</label>
-        <input id="ingredientName" maxlength="150" required
+        <label for="ingredientName">
+          ชื่อวัตถุดิบ *
+        </label>
+
+        <input
+          id="ingredientName"
+          maxlength="150"
+          required
           placeholder="เช่น เนื้อหมู">
       </div>
 
       <div class="field">
-        <label for="baseUnit">หน่วยหลัก *</label>
-        <select id="baseUnit" required></select>
-        <div class="hint">เลือกหน่วยที่ใช้บันทึกสูตรและคำนวณต้นทุน</div>
+        <label for="baseUnit">
+          หน่วยหลัก *
+        </label>
+
+        <select
+          id="baseUnit"
+          required>
+        </select>
+
+        <div class="hint">
+          เลือกหน่วยที่ใช้บันทึกสูตรและคำนวณต้นทุน
+        </div>
       </div>
 
       <div class="field">
-        <label for="minimumQuantity">ปริมาณขั้นต่ำสำหรับแจ้งเตือน</label>
-        <input id="minimumQuantity" type="number" min="0"
-          step="any" value="0">
-        <div class="hint">กำหนดเป็นหน่วยหลักของวัตถุดิบ</div>
+        <label for="minimumQuantity">
+          ปริมาณขั้นต่ำสำหรับแจ้งเตือน
+        </label>
+
+        <input
+          id="minimumQuantity"
+          type="number"
+          min="0"
+          step="any"
+          value="0">
+
+        <div class="hint">
+          กำหนดเป็นหน่วยหลักของวัตถุดิบ
+        </div>
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="secondary" onclick="closeModal()">ยกเลิก</button>
-        <button id="saveButton" type="submit" class="primary">บันทึก</button>
+
+        <button
+          type="button"
+          class="secondary"
+          onclick="closeModal()">
+          ยกเลิก
+        </button>
+
+        <button
+          id="saveButton"
+          type="submit"
+          class="primary">
+          บันทึก
+        </button>
+
       </div>
+
     </form>
+
   </div>
 </div>
 
+
 <script>
+
   const APP_URL = '<?= APP_URL ?>';
   const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
 
@@ -201,13 +477,25 @@
   let units = [];
   let canEdit = false;
 
-  document.addEventListener('DOMContentLoaded', initialize);
 
+  document.addEventListener(
+    'DOMContentLoaded',
+    initialize
+  );
+
+
+  /**
+   * เริ่มต้นหน้า
+   */
   function initialize() {
     token = sessionStorage.getItem(SESSION_KEY) || '';
 
     if (!token) {
-      showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
+      showMessage(
+        'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่',
+        'error'
+      );
+
       setTimeout(goToLogin, 1000);
       return;
     }
@@ -215,15 +503,23 @@
     loadData();
   }
 
+
+  /**
+   * โหลดข้อมูลจาก Server
+   */
   function loadData() {
     setLoading(true);
 
     google.script.run
       .withSuccessHandler(function(result) {
+
         setLoading(false);
 
         if (!result || !result.success) {
-          showMessage('ไม่สามารถโหลดข้อมูลวัตถุดิบได้', 'error');
+          showMessage(
+            'ไม่สามารถโหลดข้อมูลวัตถุดิบได้',
+            'error'
+          );
           return;
         }
 
@@ -236,50 +532,73 @@
 
         document.getElementById('total').textContent =
           result.summary.total;
+
         document.getElementById('active').textContent =
           result.summary.active;
+
         document.getElementById('inactive').textContent =
           result.summary.inactive;
 
         renderUnitOptions();
         renderList();
+
       })
       .withFailureHandler(handleError)
       .getIngredientManagementData(token);
   }
 
+
+  /**
+   * สร้างตัวเลือกหน่วย
+   */
   function renderUnitOptions(selected) {
     const select = document.getElementById('baseUnit');
+
     select.textContent = '';
 
     units.forEach(function(unit) {
       const option = document.createElement('option');
+
       option.value = unit.unitId;
       option.textContent = unit.unitName;
+
       select.appendChild(option);
     });
 
-    if (selected) select.value = selected;
+    if (selected) {
+      select.value = selected;
+    }
   }
 
+
+  /**
+   * แสดงรายการวัตถุดิบ
+   */
   function renderList() {
     const list = document.getElementById('list');
     const empty = document.getElementById('empty');
-    const keyword = document.getElementById('search').value
-      .trim().toLowerCase();
+
+    const keyword = document.getElementById('search')
+      .value
+      .trim()
+      .toLowerCase();
 
     list.textContent = '';
 
     const filtered = ingredients.filter(function(item) {
-      return item.ingredientName.toLowerCase().includes(keyword);
+      return item.ingredientName
+        .toLowerCase()
+        .includes(keyword);
     });
 
     if (!filtered.length) {
       list.style.display = 'none';
       empty.style.display = 'block';
+
       empty.textContent = keyword
         ? 'ไม่พบวัตถุดิบที่ค้นหา'
         : 'ยังไม่มีวัตถุดิบ เริ่มต้นเพิ่มวัตถุดิบของร้านได้เลย';
+
       return;
     }
 
@@ -287,44 +606,81 @@
     list.style.display = 'grid';
 
     filtered.forEach(function(item) {
+
       const card = document.createElement('div');
       card.className = 'item';
 
       const info = document.createElement('div');
+
       const name = document.createElement('h3');
       name.textContent = item.ingredientName;
 
       const detail = document.createElement('p');
+
       detail.textContent =
         'หน่วยหลัก: ' + item.baseUnitName +
         ' · ปริมาณขั้นต่ำ: ' + item.minimumQuantity;
 
       const status = document.createElement('span');
-      status.className = 'status ' +
-        (item.isActive ? 'active' : 'inactive');
-      status.textContent = item.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+
+      status.className =
+        'status ' + (item.isActive ? 'active' : 'inactive');
+
+      status.textContent =
+        item.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
 
       info.appendChild(name);
       info.appendChild(detail);
       info.appendChild(status);
+
       card.appendChild(info);
 
+
       if (canEdit) {
+
         const actions = document.createElement('div');
         actions.className = 'actions';
 
+
+        // ปุ่มแก้ไข
         const edit = document.createElement('button');
+
         edit.className = 'secondary';
         edit.textContent = 'แก้ไข';
-        edit.onclick = function() { openEdit(item.ingredientId); };
 
+        edit.onclick = function() {
+          openEdit(item.ingredientId);
+        };
+
+
+        // ปุ่มเปิด / ปิดใช้งาน
         const toggle = document.createElement('button');
+
         toggle.className = 'secondary';
-        toggle.textContent = item.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน';
-        toggle.onclick = function() { toggleActive(item); };
+
+        toggle.textContent =
+          item.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน';
+
+        toggle.onclick = function() {
+          toggleActive(item);
+        };
+
+
+        // ปุ่มลบถาวร
+        const del = document.createElement('button');
+
+        del.className = 'danger';
+        del.textContent = 'ลบ';
+
+        del.onclick = function() {
+          deleteIngredient(item);
+        };
+
 
         actions.appendChild(edit);
         actions.appendChild(toggle);
+        actions.appendChild(del);
+
         card.appendChild(actions);
       }
 
@@ -332,97 +688,212 @@
     });
   }
 
+
+  /**
+   * เปิดหน้าต่างเพิ่มวัตถุดิบ
+   */
   function openAdd() {
     if (!canEdit) return;
 
     document.getElementById('ingredientForm').reset();
+
     document.getElementById('ingredientId').value = '';
-    document.getElementById('modalTitle').textContent = 'เพิ่มวัตถุดิบ';
+
+    document.getElementById('modalTitle').textContent =
+      'เพิ่มวัตถุดิบ';
+
     document.getElementById('minimumQuantity').value = '0';
+
     renderUnitOptions();
-    document.getElementById('modalBackdrop').style.display = 'block';
+
+    document.getElementById('modalBackdrop').style.display =
+      'block';
   }
 
+
+  /**
+   * เปิดหน้าต่างแก้ไขวัตถุดิบ
+   */
   function openEdit(id) {
-    const item = ingredients.find(x => x.ingredientId === id);
+    const item = ingredients.find(
+      x => x.ingredientId === id
+    );
+
     if (!item || !canEdit) return;
 
-    document.getElementById('ingredientId').value = item.ingredientId;
-    document.getElementById('ingredientName').value = item.ingredientName;
-    document.getElementById('minimumQuantity').value = item.minimumQuantity;
-    document.getElementById('modalTitle').textContent = 'แก้ไขวัตถุดิบ';
+    document.getElementById('ingredientId').value =
+      item.ingredientId;
+
+    document.getElementById('ingredientName').value =
+      item.ingredientName;
+
+    document.getElementById('minimumQuantity').value =
+      item.minimumQuantity;
+
+    document.getElementById('modalTitle').textContent =
+      'แก้ไขวัตถุดิบ';
+
     renderUnitOptions(item.baseUnitId);
-    document.getElementById('modalBackdrop').style.display = 'block';
+
+    document.getElementById('modalBackdrop').style.display =
+      'block';
   }
 
+
+  /**
+   * ปิดหน้าต่าง
+   */
   function closeModal() {
-    document.getElementById('modalBackdrop').style.display = 'none';
+    document.getElementById('modalBackdrop').style.display =
+      'none';
   }
 
+
+  /**
+   * บันทึกวัตถุดิบ
+   */
   function saveIngredient(event) {
     event.preventDefault();
+
     if (!canEdit) return;
 
     const button = document.getElementById('saveButton');
+
     button.disabled = true;
     button.textContent = 'กำลังบันทึก...';
 
     const data = {
-      ingredientId: document.getElementById('ingredientId').value,
-      ingredientName: document.getElementById('ingredientName').value,
-      baseUnitId: document.getElementById('baseUnit').value,
-      minimumQuantity: document.getElementById('minimumQuantity').value
+      ingredientId:
+        document.getElementById('ingredientId').value,
+
+      ingredientName:
+        document.getElementById('ingredientName').value,
+
+      baseUnitId:
+        document.getElementById('baseUnit').value,
+
+      minimumQuantity:
+        document.getElementById('minimumQuantity').value
     };
 
     google.script.run
       .withSuccessHandler(function(result) {
+
         button.disabled = false;
         button.textContent = 'บันทึก';
+
         closeModal();
 
         showMessage(
           result.message || 'บันทึกเรียบร้อยแล้ว',
           'success'
         );
+
         loadData();
+
       })
       .withFailureHandler(function(error) {
+
         button.disabled = false;
         button.textContent = 'บันทึก';
+
         handleError(error);
+
       })
       .saveIngredientForSession(token, data);
   }
 
+
+  /**
+   * เปิด / ปิดใช้งานวัตถุดิบ
+   */
   function toggleActive(item) {
     if (!canEdit) return;
 
     const next = !item.isActive;
+
     if (!confirm(
       (next ? 'เปิดใช้งาน' : 'ปิดใช้งาน') +
       'วัตถุดิบ "' + item.ingredientName + '" หรือไม่?'
-    )) return;
+    )) {
+      return;
+    }
 
     google.script.run
       .withSuccessHandler(function(result) {
-        showMessage(result.message || 'เปลี่ยนสถานะแล้ว', 'success');
+
+        showMessage(
+          result.message || 'เปลี่ยนสถานะแล้ว',
+          'success'
+        );
+
         loadData();
+
       })
       .withFailureHandler(handleError)
-      .setIngredientActiveForSession(token, item.ingredientId, next);
+      .setIngredientActiveForSession(
+        token,
+        item.ingredientId,
+        next
+      );
   }
 
+
+  /**
+   * ลบวัตถุดิบถาวร
+   */
+  function deleteIngredient(item) {
+    if (!canEdit || !item) return;
+
+    const confirmed = confirm(
+      'ยืนยันลบวัตถุดิบ "' +
+      item.ingredientName +
+      '" ถาวรหรือไม่?\n\n' +
+      'การลบนี้ไม่สามารถย้อนกลับได้\n' +
+      'ระบบจะตรวจสอบข้อมูลที่อ้างอิงก่อนลบ'
+    );
+
+    if (!confirmed) return;
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+
+        showMessage(
+          result.message || 'ลบวัตถุดิบเรียบร้อยแล้ว',
+          'success'
+        );
+
+        loadData();
+
+      })
+      .withFailureHandler(handleError)
+      .deleteIngredientForSession(
+        token,
+        item.ingredientId
+      );
+  }
+
+
+  /**
+   * แสดงสถานะกำลังโหลด
+   */
   function setLoading(value) {
     document.getElementById('loading').style.display =
       value ? 'block' : 'none';
+
     if (value) {
       document.getElementById('list').style.display = 'none';
       document.getElementById('empty').style.display = 'none';
     }
   }
 
+
+  /**
+   * แสดงข้อความแจ้งเตือน
+   */
   function showMessage(message, type) {
     const box = document.getElementById('message');
+
     box.textContent = message;
     box.className = 'message ' + type;
 
@@ -434,6 +905,10 @@
     }
   }
 
+
+  /**
+   * จัดการข้อผิดพลาด
+   */
   function handleError(error) {
     const message = error && error.message
       ? error.message
@@ -446,13 +921,23 @@
     }
   }
 
+
+  /**
+   * กลับ Dashboard
+   */
   function goBack() {
     window.top.location.href = APP_URL;
   }
 
+
+  /**
+   * กลับหน้า Login
+   */
   function goToLogin() {
     window.top.location.href = APP_URL;
   }
+
 </script>
+
 </body>
 </html>
