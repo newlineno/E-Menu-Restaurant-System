@@ -1,12 +1,13 @@
 
 /**
  * E-MENU — STOCK MANAGEMENT
- * Stage 4.2
+ * Stage 4.2 + Stock Adjustment
  *
  * - ภาพรวมสต็อกแยกตามสาขา
  * - รับวัตถุดิบเข้าสต็อกและสร้าง Lot
  * - บันทึกประวัติ StockMovements
  * - แจ้งเตือนสต็อกต่ำและใกล้หมดอายุ
+ * - ปรับเพิ่ม / ปรับลดสต็อก
  *
  * รองรับการแปลงหน่วย เช่น กรัม <-> กิโลกรัม
  * ใช้ชีตเดิม ไม่สร้างชีตใหม่
@@ -1245,4 +1246,3 @@ function adjustStockForSession(token, data) {
     lock.releaseLock();
   }
 }
-

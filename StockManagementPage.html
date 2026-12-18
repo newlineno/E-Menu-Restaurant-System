@@ -8,9 +8,7 @@
   <title>E-Menu — จัดการสต็อก</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -20,13 +18,9 @@
       color: #172b4d;
     }
 
-    .page {
-      max-width: 1180px;
-      margin: auto;
-    }
+    .page { max-width: 1180px; margin: auto; }
 
-    .topbar,
-    .toolbar {
+    .topbar, .toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -34,22 +28,12 @@
       flex-wrap: wrap;
     }
 
-    .topbar {
-      margin-bottom: 18px;
-    }
+    .topbar { margin-bottom: 18px; }
 
-    h1 {
-      font-size: 25px;
-      margin: 0 0 5px;
-    }
+    h1 { font-size: 25px; margin: 0 0 5px; }
+    h2 { font-size: 18px; margin: 0; }
 
-    h2 {
-      font-size: 18px;
-      margin: 0;
-    }
-
-    .sub,
-    .muted {
+    .sub, .muted {
       color: #64748b;
       font-size: 13px;
     }
@@ -63,23 +47,13 @@
       font-size: 13px;
     }
 
-    button:disabled {
-      opacity: .5;
-      cursor: wait;
-    }
+    button:disabled { opacity: .5; cursor: wait; }
 
-    .primary {
-      background: #2463eb;
-      color: #fff;
-    }
+    .primary { background: #2463eb; color: #fff; }
+    .secondary { background: #e8eef7; color: #23395d; }
+    .warning { background: #fff1d6; color: #92400e; }
 
-    .secondary {
-      background: #e8eef7;
-      color: #23395d;
-    }
-
-    .panel,
-    .stat {
+    .panel, .stat {
       background: #fff;
       border: 1px solid #e5eaf2;
       border-radius: 13px;
@@ -94,25 +68,10 @@
       margin-bottom: 15px;
     }
 
-    .stat span {
-      font-size: 12px;
-      color: #64748b;
-    }
+    .stat span { font-size: 12px; color: #64748b; }
+    .stat strong { display: block; font-size: 23px; margin-top: 6px; }
 
-    .stat strong {
-      display: block;
-      font-size: 23px;
-      margin-top: 6px;
-    }
-
-    .search {
-      width: 100%;
-      max-width: 310px;
-    }
-
-    input,
-    select,
-    textarea {
+    input, select, textarea {
       width: 100%;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
@@ -129,9 +88,7 @@
       margin-bottom: 6px;
     }
 
-    .field {
-      margin-bottom: 13px;
-    }
+    .field { margin-bottom: 13px; }
 
     .form-grid {
       display: grid;
@@ -139,9 +96,9 @@
       gap: 0 13px;
     }
 
-    .table-wrap {
-      overflow: auto;
-    }
+    .search { width: 100%; max-width: 310px; }
+
+    .table-wrap { overflow: auto; }
 
     table {
       border-collapse: collapse;
@@ -150,8 +107,7 @@
       font-size: 13px;
     }
 
-    th,
-    td {
+    th, td {
       text-align: left;
       padding: 11px 10px;
       border-bottom: 1px solid #edf0f5;
@@ -173,20 +129,9 @@
       color: #334155;
     }
 
-    .pill.low {
-      background: #fee2e2;
-      color: #991b1b;
-    }
-
-    .pill.ok {
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .pill.warn {
-      background: #fef3c7;
-      color: #92400e;
-    }
+    .pill.low { background: #fee2e2; color: #991b1b; }
+    .pill.ok { background: #dcfce7; color: #166534; }
+    .pill.warn { background: #fef3c7; color: #92400e; }
 
     .message {
       display: none;
@@ -209,8 +154,7 @@
       color: #166534;
     }
 
-    .loading,
-    .empty {
+    .loading, .empty {
       text-align: center;
       padding: 28px;
       color: #64748b;
@@ -223,23 +167,11 @@
       margin-bottom: 14px;
     }
 
-    .tab {
-      background: #e8eef7;
-      color: #334155;
-    }
+    .tab { background: #e8eef7; color: #334155; }
+    .tab.active { background: #183153; color: #fff; }
 
-    .tab.active {
-      background: #183153;
-      color: #fff;
-    }
-
-    .section {
-      display: none;
-    }
-
-    .section.active {
-      display: block;
-    }
+    .section { display: none; }
+    .section.active { display: block; }
 
     .backdrop {
       display: none;
@@ -280,46 +212,39 @@
       line-height: 1.5;
     }
 
+    .notice {
+      padding: 11px 13px;
+      border-radius: 9px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 12px;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    .notice.warning-notice {
+      background: #fff7ed;
+      color: #9a3412;
+    }
+
     @media(max-width: 760px) {
-      body {
-        padding: 13px;
-      }
-
-      .stats {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .stat {
-        padding: 13px;
-      }
-
-      .stat strong {
-        font-size: 20px;
-      }
-
-      h1 {
-        font-size: 22px;
-      }
-
-      .search {
-        max-width: none;
-      }
+      body { padding: 13px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .stat { padding: 13px; }
+      .stat strong { font-size: 20px; }
+      h1 { font-size: 22px; }
+      .search { max-width: none; }
     }
   </style>
 </head>
 
 <body>
-
 <div class="page">
 
   <div class="topbar">
     <div>
       <h1>จัดการสต็อกวัตถุดิบ</h1>
-
       <div class="sub">
         สาขา:
         <span id="branchName">กำลังโหลด...</span>
@@ -328,10 +253,16 @@
     </div>
 
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button
-        class="secondary"
-        onclick="loadData()">
+      <button class="secondary" onclick="loadData()">
         รีเฟรชข้อมูล
+      </button>
+
+      <button
+        class="warning"
+        id="adjustButton"
+        style="display:none"
+        onclick="openAdjust()">
+        ± ปรับยอดสต็อก
       </button>
 
       <button
@@ -344,13 +275,9 @@
     </div>
   </div>
 
-
   <div id="message" class="message"></div>
 
-
-  <!-- Summary -->
   <div class="stats">
-
     <div class="stat">
       <span>รายการวัตถุดิบ</span>
       <strong id="statIngredients">—</strong>
@@ -370,47 +297,29 @@
       <span>มูลค่าสต็อกโดยประมาณ</span>
       <strong id="statValue">—</strong>
     </div>
-
   </div>
 
-
-  <!-- Tabs -->
   <div class="tabs">
-
-    <button
-      class="tab active"
-      data-tab="overview"
+    <button class="tab active" data-tab="overview"
       onclick="switchTab('overview')">
       ภาพรวมสต็อก
     </button>
 
-    <button
-      class="tab"
-      data-tab="expiry"
+    <button class="tab" data-tab="expiry"
       onclick="switchTab('expiry')">
       ใกล้หมดอายุ
     </button>
 
-    <button
-      class="tab"
-      data-tab="history"
+    <button class="tab" data-tab="history"
       onclick="switchTab('history')">
       ประวัติการเคลื่อนไหว
     </button>
-
   </div>
 
-
-  <!-- Overview -->
-  <section
-    class="section active"
-    id="section-overview">
-
+  <section class="section active" id="section-overview">
     <div class="panel">
-
       <div class="toolbar">
         <h2>ยอดคงเหลือรายวัตถุดิบ</h2>
-
         <input
           class="search"
           id="stockSearch"
@@ -418,287 +327,217 @@
           oninput="renderStock()">
       </div>
 
-      <div
-        id="stockTable"
-        class="loading">
+      <div id="stockTable" class="loading">
         กำลังโหลดข้อมูลสต็อก...
       </div>
-
     </div>
-
   </section>
 
-
-  <!-- Expiry -->
-  <section
-    class="section"
-    id="section-expiry">
-
+  <section class="section" id="section-expiry">
     <div class="panel">
-
       <div class="toolbar">
         <h2>รายการใกล้หมดอายุ</h2>
-
-        <span class="muted">
-          ภายใน 7 วัน
-        </span>
+        <span class="muted">ภายใน 7 วัน</span>
       </div>
 
-      <div
-        id="expiryTable"
-        class="loading">
-        กำลังโหลด...
-      </div>
-
+      <div id="expiryTable" class="loading">กำลังโหลด...</div>
     </div>
-
   </section>
 
-
-  <!-- History -->
-  <section
-    class="section"
-    id="section-history">
-
+  <section class="section" id="section-history">
     <div class="panel">
-
       <div class="toolbar">
         <h2>ประวัติการเคลื่อนไหวล่าสุด</h2>
-
-        <span class="muted">
-          สูงสุด 100 รายการล่าสุดของสาขานี้
-        </span>
+        <span class="muted">สูงสุด 100 รายการล่าสุดของสาขานี้</span>
       </div>
 
-      <div
-        id="historyTable"
-        class="loading">
-        กำลังโหลด...
-      </div>
-
+      <div id="historyTable" class="loading">กำลังโหลด...</div>
     </div>
-
   </section>
-
 </div>
 
-
 <!-- Receive Modal -->
-<div
-  class="backdrop"
-  id="receiveBackdrop">
-
+<div class="backdrop" id="receiveBackdrop">
   <div class="modal">
-
     <div class="modal-head">
       <h2>รับวัตถุดิบเข้าสต็อก</h2>
-
-      <button
-        class="secondary"
-        onclick="closeReceive()">
-        ปิด
-      </button>
+      <button class="secondary" onclick="closeReceive()">ปิด</button>
     </div>
 
-    <div
-      class="hint"
-      style="margin-bottom:14px">
+    <div class="hint" style="margin-bottom:14px">
       ทุกครั้งที่รับเข้า ระบบจะสร้าง Lot ใหม่
       เพื่อเก็บต้นทุนและวันหมดอายุแยกกัน
     </div>
 
-
     <div class="field">
-      <label for="ingredientId">
-        วัตถุดิบ *
-      </label>
-
-      <select
-        id="ingredientId"
-        onchange="updateUnitOptions()">
+      <label for="ingredientId">วัตถุดิบ *</label>
+      <select id="ingredientId" onchange="updateUnitOptions()">
         <option value="">เลือกวัตถุดิบ</option>
       </select>
     </div>
 
-
     <div class="form-grid">
-
       <div class="field">
-        <label for="quantity">
-          จำนวนที่รับเข้า *
-        </label>
-
-        <input
-          id="quantity"
-          type="number"
-          min="0.000001"
-          step="any"
-          placeholder="เช่น 2">
+        <label for="quantity">จำนวนที่รับเข้า *</label>
+        <input id="quantity" type="number" min="0.000001"
+          step="any" placeholder="เช่น 2">
       </div>
 
-
       <div class="field">
-        <label for="unitId">
-          หน่วยรับเข้า *
-        </label>
-
+        <label for="unitId">หน่วยรับเข้า *</label>
         <select id="unitId">
           <option value="">เลือกหน่วย</option>
         </select>
-
-        <div
-          class="hint"
-          id="unitHint">
-        </div>
+        <div class="hint" id="unitHint"></div>
       </div>
 
-
       <div class="field">
-        <label for="unitCost">
-          ราคารวมที่จ่ายสำหรับ Lot นี้ (บาท) *
-        </label>
-
-        <input
-          id="unitCost"
-          type="number"
-          min="0"
-          step="any"
-          placeholder="เช่น 100">
+        <label for="unitCost">ราคารวมที่จ่ายสำหรับ Lot นี้ (บาท) *</label>
+        <input id="unitCost" type="number" min="0"
+          step="any" placeholder="เช่น 100">
         <div class="hint">
           กรอกราคารวมที่จ่ายจริงสำหรับจำนวนที่รับเข้าครั้งนี้
         </div>
       </div>
 
-
       <div class="field">
-        <label for="supplierName">
-          ผู้จำหน่าย
-        </label>
-
-        <input
-          id="supplierName"
-          maxlength="150"
+        <label for="supplierName">ผู้จำหน่าย</label>
+        <input id="supplierName" maxlength="150"
           placeholder="ชื่อร้าน / ผู้จำหน่าย">
       </div>
 
-
       <div class="field">
-        <label for="receivedDate">
-          วันที่รับเข้า *
-        </label>
-
-        <input
-          id="receivedDate"
-          type="date">
+        <label for="receivedDate">วันที่รับเข้า *</label>
+        <input id="receivedDate" type="date">
       </div>
 
-
       <div class="field">
-        <label for="expiryDate">
-          วันหมดอายุ (ถ้ามี)
-        </label>
-
-        <input
-          id="expiryDate"
-          type="date">
+        <label for="expiryDate">วันหมดอายุ (ถ้ามี)</label>
+        <input id="expiryDate" type="date">
       </div>
-
     </div>
-
 
     <div class="field">
-      <label for="note">
-        หมายเหตุ
-      </label>
-
-      <textarea
-        id="note"
-        rows="2"
-        maxlength="500"
-        placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)">
-      </textarea>
+      <label for="note">หมายเหตุ</label>
+      <textarea id="note" rows="2" maxlength="500"
+        placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
     </div>
-
 
     <div class="modal-actions">
-
-      <button
-        class="secondary"
-        onclick="closeReceive()">
-        ยกเลิก
-      </button>
-
-      <button
-        class="primary"
-        id="saveReceiveButton"
-        onclick="saveReceive()">
-        บันทึกรับเข้า
-      </button>
-
+      <button class="secondary" onclick="closeReceive()">ยกเลิก</button>
+      <button class="primary" id="saveReceiveButton"
+        onclick="saveReceive()">บันทึกรับเข้า</button>
     </div>
-
   </div>
 </div>
 
+<!-- Stock Adjustment Modal -->
+<div class="backdrop" id="adjustBackdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>ปรับยอดสต็อก</h2>
+      <button class="secondary" onclick="closeAdjust()">ปิด</button>
+    </div>
+
+    <div class="notice">
+      ใช้เมื่อตรวจนับสต็อกจริงแล้วพบว่ายอดไม่ตรงกับระบบ
+      หรือมีวัตถุดิบเสียหาย สูญหาย หรือหมดอายุ
+      ระบบจะบันทึกประวัติการปรับยอดทุกครั้ง
+    </div>
+
+    <div class="field">
+      <label for="adjustIngredientId">วัตถุดิบ *</label>
+      <select id="adjustIngredientId" onchange="updateAdjustUnit()">
+        <option value="">เลือกวัตถุดิบ</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="adjustmentType">ประเภทการปรับยอด *</label>
+      <select id="adjustmentType" onchange="updateAdjustType()">
+        <option value="DECREASE">ปรับลด — ของเสีย / หมดอายุ / สูญหาย</option>
+        <option value="INCREASE">ปรับเพิ่ม — ยอดจริงมากกว่าระบบ</option>
+      </select>
+    </div>
+
+    <div class="notice warning-notice" id="adjustTypeHint">
+      ระบบจะตัดยอดจาก Lot ที่รับเข้าก่อน (FIFO)
+      และไม่อนุญาตให้ปรับจนติดลบ
+    </div>
+
+    <div class="field">
+      <label for="adjustQuantity">
+        จำนวนที่ต้องการปรับ *
+        (<span id="adjustUnitName">หน่วยหลัก</span>)
+      </label>
+      <input id="adjustQuantity" type="number"
+        min="0.000001" step="any" placeholder="ระบุจำนวน">
+      <div class="hint" id="adjustCurrentStock">
+        ยอดคงเหลือปัจจุบัน: -
+      </div>
+    </div>
+
+    <div class="field" id="adjustCostField" style="display:none">
+      <label for="adjustTotalCost">ต้นทุนรวมของจำนวนที่ปรับเพิ่ม (บาท)</label>
+      <input id="adjustTotalCost" type="number"
+        min="0" step="any" placeholder="ระบุราคารวม (ถ้าต้องการ)">
+      <div class="hint">
+        หากเว้นว่าง ระบบจะใช้ต้นทุนเฉลี่ยของสต็อกเดิม
+        หากไม่มีสต็อกเดิม ระบบจะบังคับให้ระบุต้นทุน
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="adjustReason">เหตุผลในการปรับยอด *</label>
+      <textarea id="adjustReason" rows="3" maxlength="500"
+        placeholder="เช่น วัตถุดิบเสียหาย 0.5 กก. / ตรวจนับพบยอดเกิน"></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeAdjust()">ยกเลิก</button>
+      <button class="primary" id="saveAdjustButton"
+        onclick="saveAdjustment()">บันทึกการปรับยอด</button>
+    </div>
+  </div>
+</div>
 
 <script>
-
   const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
-
   let stockData = null;
-
 
   function token() {
     return sessionStorage.getItem(SESSION_KEY) || '';
   }
 
-
   function showMessage(text, type) {
     const el = document.getElementById('message');
-
     el.className = 'message ' + type;
     el.textContent = text;
 
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-
 
   function clearMessage() {
     const el = document.getElementById('message');
-
     el.className = 'message';
     el.textContent = '';
   }
 
-
   function money(value) {
-    return Number(value || 0).toLocaleString(
-      'th-TH',
-      {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      }
-    ) + ' บาท';
+    return Number(value || 0).toLocaleString('th-TH', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + ' บาท';
   }
-
 
   function number(value) {
-    return Number(value || 0).toLocaleString(
-      'th-TH',
-      {
-        maximumFractionDigits: 3
-      }
-    );
+    return Number(value || 0).toLocaleString('th-TH', {
+      maximumFractionDigits: 3
+    });
   }
 
-
   function escapeHtml(value) {
-    return String(
-      value == null ? '' : value
-    ).replace(/[&<>"']/g, c => ({
+    return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
       '&': '&amp;',
       '<': '&lt;',
       '>': '&gt;',
@@ -707,121 +546,83 @@
     }[c]));
   }
 
+  function localDateString() {
+    const d = new Date();
+    return new Date(
+      d.getTime() - d.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+  }
 
-  /**
-   * โหลดข้อมูลจาก Server
-   */
   function loadData() {
     clearMessage();
 
-    document.getElementById(
-      'stockTable'
-    ).textContent = 'กำลังโหลดข้อมูลสต็อก...';
+    document.getElementById('stockTable').textContent =
+      'กำลังโหลดข้อมูลสต็อก...';
 
     google.script.run
-
       .withSuccessHandler(function(result) {
-
         if (!result || result.success !== true) {
-          showMessage(
-            'ไม่สามารถโหลดข้อมูลสต็อกได้',
-            'error'
-          );
+          showMessage('ไม่สามารถโหลดข้อมูลสต็อกได้', 'error');
           return;
         }
 
         stockData = result;
-
         renderAll();
-
       })
-
       .withFailureHandler(function(err) {
-
         showMessage(
-          err && err.message
-            ? err.message
-            : 'โหลดข้อมูลไม่สำเร็จ',
+          err && err.message ? err.message : 'โหลดข้อมูลไม่สำเร็จ',
           'error'
         );
 
-        document.getElementById(
-          'stockTable'
-        ).textContent = 'ไม่สามารถโหลดข้อมูลได้';
-
+        document.getElementById('stockTable').textContent =
+          'ไม่สามารถโหลดข้อมูลได้';
       })
-
       .getStockManagementData(token());
   }
 
-
-  /**
-   * แสดงข้อมูลทั้งหมด
-   */
   function renderAll() {
-    document.getElementById(
-      'branchName'
-    ).textContent = stockData.branchName || '-';
+    document.getElementById('branchName').textContent =
+      stockData.branchName || '-';
 
-    document.getElementById(
-      'receiveButton'
-    ).style.display = stockData.canReceive
-      ? 'inline-block'
-      : 'none';
+    document.getElementById('receiveButton').style.display =
+      stockData.canReceive ? 'inline-block' : 'none';
 
-    document.getElementById(
-      'statIngredients'
-    ).textContent = number(
-      stockData.summary.ingredientCount
-    );
+    document.getElementById('adjustButton').style.display =
+      stockData.canReceive ? 'inline-block' : 'none';
 
-    document.getElementById(
-      'statLow'
-    ).textContent = number(
-      stockData.summary.lowStockCount
-    );
+    document.getElementById('statIngredients').textContent =
+      number(stockData.summary.ingredientCount);
 
-    document.getElementById(
-      'statExpiry'
-    ).textContent = number(
-      stockData.summary.expirySoonCount
-    );
+    document.getElementById('statLow').textContent =
+      number(stockData.summary.lowStockCount);
 
-    document.getElementById(
-      'statValue'
-    ).textContent = money(
-      stockData.summary.totalStockValue
-    );
+    document.getElementById('statExpiry').textContent =
+      number(stockData.summary.expirySoonCount);
+
+    document.getElementById('statValue').textContent =
+      money(stockData.summary.totalStockValue);
 
     renderStock();
     renderExpiry();
     renderHistory();
     populateIngredients();
+    populateAdjustIngredients();
   }
 
-
-  /**
-   * แสดงยอดคงเหลือ
-   */
   function renderStock() {
     if (!stockData) return;
 
-    const keyword = document.getElementById(
-      'stockSearch'
-    ).value.trim().toLowerCase();
+    const keyword = document.getElementById('stockSearch')
+      .value.trim().toLowerCase();
 
     const rows = stockData.stockItems.filter(item =>
-      item.ingredientName
-        .toLowerCase()
-        .includes(keyword)
+      item.ingredientName.toLowerCase().includes(keyword)
     );
 
     if (!rows.length) {
-      document.getElementById(
-        'stockTable'
-      ).innerHTML =
+      document.getElementById('stockTable').innerHTML =
         '<div class="empty">ไม่พบรายการวัตถุดิบ</div>';
-
       return;
     }
 
@@ -844,28 +645,11 @@
     rows.forEach(item => {
       html += `
         <tr>
-          <td>
-            <b>${escapeHtml(item.ingredientName)}</b>
-          </td>
-
-          <td>
-            ${number(item.quantity)}
-            ${escapeHtml(item.baseUnitName)}
-          </td>
-
-          <td>
-            ${number(item.minimumQuantity)}
-            ${escapeHtml(item.baseUnitName)}
-          </td>
-
-          <td>
-            ${money(item.stockValue)}
-          </td>
-
-          <td>
-            ${number(item.lotCount)}
-          </td>
-
+          <td><b>${escapeHtml(item.ingredientName)}</b></td>
+          <td>${number(item.quantity)} ${escapeHtml(item.baseUnitName)}</td>
+          <td>${number(item.minimumQuantity)} ${escapeHtml(item.baseUnitName)}</td>
+          <td>${money(item.stockValue)}</td>
+          <td>${number(item.lotCount)}</td>
           <td>
             ${
               item.isLow
@@ -877,30 +661,16 @@
       `;
     });
 
-    html += `
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    document.getElementById(
-      'stockTable'
-    ).innerHTML = html;
+    html += '</tbody></table></div>';
+    document.getElementById('stockTable').innerHTML = html;
   }
 
-
-  /**
-   * แสดง Lot ใกล้หมดอายุ
-   */
   function renderExpiry() {
     const rows = stockData.expirySoon || [];
 
     if (!rows.length) {
-      document.getElementById(
-        'expiryTable'
-      ).innerHTML =
+      document.getElementById('expiryTable').innerHTML =
         '<div class="empty">ไม่มี Lot ที่ใกล้หมดอายุภายใน 7 วัน</div>';
-
       return;
     }
 
@@ -923,14 +693,8 @@
       html += `
         <tr>
           <td>${escapeHtml(item.ingredientName)}</td>
-
-          <td>
-            ${number(item.quantity)}
-            ${escapeHtml(item.unitName)}
-          </td>
-
+          <td>${number(item.quantity)} ${escapeHtml(item.unitName)}</td>
           <td>${escapeHtml(item.expiryDate)}</td>
-
           <td>
             <span class="pill warn">
               ${
@@ -940,36 +704,21 @@
               }
             </span>
           </td>
-
           <td>${escapeHtml(item.lotId)}</td>
         </tr>
       `;
     });
 
-    html += `
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    document.getElementById(
-      'expiryTable'
-    ).innerHTML = html;
+    html += '</tbody></table></div>';
+    document.getElementById('expiryTable').innerHTML = html;
   }
 
-
-  /**
-   * แสดงประวัติ
-   */
   function renderHistory() {
     const rows = stockData.movementHistory || [];
 
     if (!rows.length) {
-      document.getElementById(
-        'historyTable'
-      ).innerHTML =
+      document.getElementById('historyTable').innerHTML =
         '<div class="empty">ยังไม่มีประวัติการเคลื่อนไหว</div>';
-
       return;
     }
 
@@ -995,142 +744,140 @@
       html += `
         <tr>
           <td>${escapeHtml(item.createdAt)}</td>
-
           <td>${escapeHtml(item.ingredientName)}</td>
-
-          <td>
-            <span class="pill">
-              ${escapeHtml(item.movementType)}
-            </span>
-          </td>
-
+          <td><span class="pill">${escapeHtml(item.movementType)}</span></td>
           <td>
             ${
               item.quantityIn
-                ? number(item.quantityIn) + ' ' +
-                  escapeHtml(item.unitName)
+                ? number(item.quantityIn) + ' ' + escapeHtml(item.unitName)
                 : '-'
             }
           </td>
-
           <td>
             ${
               item.quantityOut
-                ? number(item.quantityOut) + ' ' +
-                  escapeHtml(item.unitName)
+                ? number(item.quantityOut) + ' ' + escapeHtml(item.unitName)
                 : '-'
             }
           </td>
-
           <td>${money(item.unitCost)}</td>
-
           <td>${escapeHtml(item.reason)}</td>
-
           <td>${escapeHtml(item.lotId)}</td>
         </tr>
       `;
     });
 
-    html += `
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    document.getElementById(
-      'historyTable'
-    ).innerHTML = html;
+    html += '</tbody></table></div>';
+    document.getElementById('historyTable').innerHTML = html;
   }
 
-
-  /**
-   * โหลดตัวเลือกวัตถุดิบ
-   */
   function populateIngredients() {
-    const select = document.getElementById(
-      'ingredientId'
-    );
-
-    select.innerHTML =
-      '<option value="">เลือกวัตถุดิบ</option>';
+    const select = document.getElementById('ingredientId');
+    select.innerHTML = '<option value="">เลือกวัตถุดิบ</option>';
 
     stockData.ingredients.forEach(item => {
       const option = document.createElement('option');
-
       option.value = item.ingredientId;
-
       option.textContent =
-        item.ingredientName +
-        ' (' + item.baseUnitName + ')';
-
+        item.ingredientName + ' (' + item.baseUnitName + ')';
       select.appendChild(option);
     });
 
     updateUnitOptions();
   }
 
-
-  /**
-   * เปลี่ยนหน่วยตามวัตถุดิบ
-   */
   function updateUnitOptions() {
-    const id = document.getElementById(
-      'ingredientId'
-    ).value;
-
+    const id = document.getElementById('ingredientId').value;
     const ingredient = stockData.ingredients.find(
       item => item.ingredientId === id
     );
 
     const select = document.getElementById('unitId');
-
-    select.innerHTML =
-      '<option value="">เลือกหน่วย</option>';
+    select.innerHTML = '<option value="">เลือกหน่วย</option>';
 
     if (!ingredient) {
-      document.getElementById(
-        'unitHint'
-      ).textContent = '';
-
+      document.getElementById('unitHint').textContent = '';
       return;
     }
 
     ingredient.purchaseUnits.forEach(unit => {
       const option = document.createElement('option');
-
       option.value = unit.unitId;
-
       option.textContent =
         unit.unitName +
         (
           unit.conversionFactor === 1
             ? ''
-            : ' (×' +
-              number(unit.conversionFactor) +
+            : ' (×' + number(unit.conversionFactor) +
               ' ' + ingredient.baseUnitName + ')'
         );
-
       select.appendChild(option);
     });
 
-    document.getElementById(
-      'unitHint'
-    ).textContent =
+    document.getElementById('unitHint').textContent =
       'ระบบจะจัดเก็บจำนวนเป็น ' +
       ingredient.baseUnitName +
       ' โดยอัตโนมัติ';
   }
 
+  function populateAdjustIngredients() {
+    const select = document.getElementById('adjustIngredientId');
+    select.innerHTML = '<option value="">เลือกวัตถุดิบ</option>';
 
-  /**
-   * เปลี่ยน Tab
-   */
+    stockData.ingredients.forEach(item => {
+      const option = document.createElement('option');
+      option.value = item.ingredientId;
+      option.textContent =
+        item.ingredientName + ' (' + item.baseUnitName + ')';
+      select.appendChild(option);
+    });
+
+    updateAdjustUnit();
+  }
+
+  function updateAdjustUnit() {
+    const id = document.getElementById('adjustIngredientId').value;
+    const ingredient = stockData.ingredients.find(
+      item => item.ingredientId === id
+    );
+
+    const unitName = ingredient ? ingredient.baseUnitName : 'หน่วยหลัก';
+    document.getElementById('adjustUnitName').textContent = unitName;
+
+    const item = stockData.stockItems.find(
+      x => x.ingredientId === id
+    );
+
+    document.getElementById('adjustCurrentStock').textContent =
+      'ยอดคงเหลือปัจจุบัน: ' +
+      (
+        item
+          ? number(item.quantity) + ' ' + unitName
+          : '0 ' + unitName
+      );
+  }
+
+  function updateAdjustType() {
+    const type = document.getElementById('adjustmentType').value;
+    const costField = document.getElementById('adjustCostField');
+    const hint = document.getElementById('adjustTypeHint');
+
+    if (type === 'INCREASE') {
+      costField.style.display = 'block';
+      hint.textContent =
+        'ระบบจะสร้าง Lot ใหม่ โดยใช้ต้นทุนเฉลี่ยของสต็อกเดิม ' +
+        'หรือใช้ต้นทุนรวมที่ระบุ หากยังไม่มีสต็อกเดิมต้องระบุต้นทุนรวม';
+    } else {
+      costField.style.display = 'none';
+      hint.textContent =
+        'ระบบจะตัดยอดจาก Lot ที่รับเข้าก่อน (FIFO) ' +
+        'และไม่อนุญาตให้ปรับจนติดลบ';
+    }
+  }
+
   function switchTab(tab) {
     document.querySelectorAll('.tab').forEach(item => {
-      item.classList.toggle(
-        'active',
-        item.dataset.tab === tab
-      );
+      item.classList.toggle('active', item.dataset.tab === tab);
     });
 
     document.querySelectorAll('.section').forEach(item => {
@@ -1141,149 +888,170 @@
     });
   }
 
-
-  /**
-   * เปิดหน้ารับเข้า
-   */
   function openReceive() {
-    if (!stockData || !stockData.canReceive) {
-      return;
-    }
+    if (!stockData || !stockData.canReceive) return;
 
     clearMessage();
 
-    const today = new Date();
+    document.getElementById('receivedDate').value = localDateString();
+    document.getElementById('expiryDate').value = '';
+    document.getElementById('quantity').value = '';
+    document.getElementById('unitCost').value = '';
+    document.getElementById('supplierName').value = '';
+    document.getElementById('note').value = '';
 
-    const localDate = new Date(
-      today.getTime() -
-      today.getTimezoneOffset() * 60000
-    ).toISOString().slice(0, 10);
-
-    document.getElementById(
-      'receivedDate'
-    ).value = localDate;
-
-    document.getElementById(
-      'expiryDate'
-    ).value = '';
-
-    document.getElementById(
-      'quantity'
-    ).value = '';
-
-    document.getElementById(
-      'unitCost'
-    ).value = '';
-
-    document.getElementById(
-      'supplierName'
-    ).value = '';
-
-    document.getElementById(
-      'note'
-    ).value = '';
-
-    document.getElementById(
-      'receiveBackdrop'
-    ).style.display = 'block';
+    document.getElementById('receiveBackdrop').style.display = 'block';
   }
-
 
   function closeReceive() {
-    document.getElementById(
-      'receiveBackdrop'
-    ).style.display = 'none';
+    document.getElementById('receiveBackdrop').style.display = 'none';
   }
 
-
-  /**
-   * บันทึกรับวัตถุดิบ
-   */
   function saveReceive() {
     const data = {
-      ingredientId: document.getElementById(
-        'ingredientId'
-      ).value,
-
-      quantity: document.getElementById(
-        'quantity'
-      ).value,
-
-      unitId: document.getElementById(
-        'unitId'
-      ).value,
-
-      unitCost: document.getElementById(
-        'unitCost'
-      ).value,
-
-      supplierName: document.getElementById(
-        'supplierName'
-      ).value,
-
-      receivedDate: document.getElementById(
-        'receivedDate'
-      ).value,
-
-      expiryDate: document.getElementById(
-        'expiryDate'
-      ).value,
-
-      note: document.getElementById(
-        'note'
-      ).value
+      ingredientId: document.getElementById('ingredientId').value,
+      quantity: document.getElementById('quantity').value,
+      unitId: document.getElementById('unitId').value,
+      unitCost: document.getElementById('unitCost').value,
+      supplierName: document.getElementById('supplierName').value,
+      receivedDate: document.getElementById('receivedDate').value,
+      expiryDate: document.getElementById('expiryDate').value,
+      note: document.getElementById('note').value
     };
 
-    const button = document.getElementById(
-      'saveReceiveButton'
-    );
+    if (!data.ingredientId || !data.quantity ||
+        !data.unitId || data.unitCost === '' ||
+        !data.receivedDate) {
+      showMessage('กรุณากรอกข้อมูลรับเข้าให้ครบถ้วน', 'error');
+      return;
+    }
 
+    const button = document.getElementById('saveReceiveButton');
     button.disabled = true;
     button.textContent = 'กำลังบันทึก...';
 
     google.script.run
-
       .withSuccessHandler(function(result) {
-
         button.disabled = false;
         button.textContent = 'บันทึกรับเข้า';
-
         closeReceive();
 
         showMessage(
-          result.message ||
-          'รับวัตถุดิบเข้าสต็อกเรียบร้อยแล้ว',
+          result.message || 'รับวัตถุดิบเข้าสต็อกเรียบร้อยแล้ว',
           'success'
         );
 
         loadData();
-
       })
-
       .withFailureHandler(function(err) {
-
         button.disabled = false;
         button.textContent = 'บันทึกรับเข้า';
 
         showMessage(
-          err && err.message
-            ? err.message
-            : 'บันทึกรับเข้าไม่สำเร็จ',
+          err && err.message ? err.message : 'บันทึกรับเข้าไม่สำเร็จ',
           'error'
         );
-
       })
-
-      .receiveStockForSession(
-        token(),
-        data
-      );
+      .receiveStockForSession(token(), data);
   }
 
+  function openAdjust() {
+    if (!stockData || !stockData.canReceive) return;
 
-  /**
-   * เริ่มต้นหน้า
-   */
+    clearMessage();
+
+    document.getElementById('adjustIngredientId').value = '';
+    document.getElementById('adjustmentType').value = 'DECREASE';
+    document.getElementById('adjustQuantity').value = '';
+    document.getElementById('adjustTotalCost').value = '';
+    document.getElementById('adjustReason').value = '';
+
+    updateAdjustType();
+    updateAdjustUnit();
+
+    document.getElementById('adjustBackdrop').style.display = 'block';
+  }
+
+  function closeAdjust() {
+    document.getElementById('adjustBackdrop').style.display = 'none';
+  }
+
+  function saveAdjustment() {
+    const type = document.getElementById('adjustmentType').value;
+
+    const data = {
+      ingredientId: document.getElementById('adjustIngredientId').value,
+      adjustmentType: type,
+      quantity: document.getElementById('adjustQuantity').value,
+      totalCost: type === 'INCREASE'
+        ? document.getElementById('adjustTotalCost').value
+        : '',
+      reason: document.getElementById('adjustReason').value.trim()
+    };
+
+    if (!data.ingredientId) {
+      showMessage('กรุณาเลือกวัตถุดิบ', 'error');
+      return;
+    }
+
+    if (!data.quantity || Number(data.quantity) <= 0) {
+      showMessage('กรุณาระบุจำนวนที่ต้องการปรับให้มากกว่า 0', 'error');
+      return;
+    }
+
+    if (!data.reason) {
+      showMessage('กรุณาระบุเหตุผลในการปรับยอด', 'error');
+      return;
+    }
+
+    const currentItem = stockData.stockItems.find(
+      x => x.ingredientId === data.ingredientId
+    );
+
+    if (
+      type === 'DECREASE' &&
+      currentItem &&
+      Number(data.quantity) > Number(currentItem.quantity) + 0.0000001
+    ) {
+      showMessage('จำนวนที่ปรับลดมากกว่ายอดคงเหลือในระบบ', 'error');
+      return;
+    }
+
+    const confirmText = type === 'DECREASE'
+      ? 'ยืนยันปรับลดสต็อกจำนวน ' + number(data.quantity) + ' ?'
+      : 'ยืนยันปรับเพิ่มสต็อกจำนวน ' + number(data.quantity) + ' ?';
+
+    if (!confirm(confirmText)) return;
+
+    const button = document.getElementById('saveAdjustButton');
+    button.disabled = true;
+    button.textContent = 'กำลังบันทึก...';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+        button.textContent = 'บันทึกการปรับยอด';
+        closeAdjust();
+
+        showMessage(
+          result.message || 'ปรับยอดสต็อกเรียบร้อยแล้ว',
+          'success'
+        );
+
+        loadData();
+      })
+      .withFailureHandler(function(err) {
+        button.disabled = false;
+        button.textContent = 'บันทึกการปรับยอด';
+
+        showMessage(
+          err && err.message ? err.message : 'ปรับยอดสต็อกไม่สำเร็จ',
+          'error'
+        );
+      })
+      .adjustStockForSession(token(), data);
+  }
+
   if (!token()) {
     showMessage(
       'ไม่พบ Session กรุณากลับไปเข้าสู่ระบบใหม่',
@@ -1292,7 +1060,6 @@
   } else {
     loadData();
   }
-
 </script>
 
 </body>
