@@ -345,6 +345,9 @@ function getStockManagementData(token) {
 /**
  * รับวัตถุดิบเข้าสต็อก
  * สร้าง IngredientLot และ StockMovement พร้อมกัน
+ *
+ * data.unitCost คือราคารวมที่จ่ายสำหรับ Lot นี้
+ * ระบบคำนวณต้นทุนต่อหน่วยหลักให้อัตโนมัติ
  */
 function receiveStockForSession(token, data) {
   const session = authFindAndValidateSession_(token);
@@ -361,7 +364,7 @@ function receiveStockForSession(token, data) {
   const ingredientId = String(data.ingredientId || '').trim();
   const unitId = String(data.unitId || '').trim();
   const quantity = Number(data.quantity);
-  const unitCostInput = Number(data.unitCost);
+  const totalCostInput = Number(data.unitCost);
 
   const supplierName = stockCleanText_(data.supplierName, 150);
   const note = stockCleanText_(data.note, 500);
@@ -388,10 +391,10 @@ function receiveStockForSession(token, data) {
   }
 
   if (
-    !Number.isFinite(unitCostInput) ||
-    unitCostInput < 0
+    !Number.isFinite(totalCostInput) ||
+    totalCostInput < 0
   ) {
-    throw new Error('ต้นทุนต่อหน่วยต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+    throw new Error('ราคารวมที่จ่ายต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
   }
 
   if (expiryDate && expiryDate < receivedDate) {
@@ -490,11 +493,20 @@ function receiveStockForSession(token, data) {
     purchaseConversionFactor / baseConversionFactor;
 
   const quantityBase = quantity * conversionFactor;
-  const unitCostBase = unitCostInput / conversionFactor;
+
+  // คำนวณต้นทุนต่อหน่วยหลักจากราคารวมของ Lot
+  // ตัวอย่าง: รับ 500 กรัม จ่าย 50 บาท
+  // ถ้าหน่วยหลักเป็นกิโลกรัม จะได้ 0.5 กิโลกรัม
+  // ต้นทุนต่อกิโลกรัม = 50 / 0.5 = 100 บาท
+  const unitCostBase = quantityBase > 0
+    ? totalCostInput / quantityBase
+    : 0;
 
   if (
     !Number.isFinite(quantityBase) ||
-    !Number.isFinite(unitCostBase)
+    quantityBase <= 0 ||
+    !Number.isFinite(unitCostBase) ||
+    unitCostBase < 0
   ) {
     throw new Error('ไม่สามารถแปลงจำนวนหรือต้นทุนได้');
   }
