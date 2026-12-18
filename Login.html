@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -480,10 +481,9 @@
   <script>
     'use strict';
 
-    // URL จริงของ Web App ที่ส่งมาจาก WebEntry.gs
     const APP_URL = '<?= APP_URL ?>';
-
     const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
     let currentToken = '';
     let isSubmitting = false;
 
@@ -708,6 +708,7 @@
           const isCategory = item.id === 'CATEGORY';
           const isMenuItems = item.id === 'MENU_ITEMS';
           const isModifiers = item.id === 'MODIFIERS';
+          const isIngredient = item.id === 'INGREDIENT';
 
           if (
             isReady &&
@@ -716,7 +717,8 @@
               isBranch ||
               isCategory ||
               isMenuItems ||
-              isModifiers
+              isModifiers ||
+              isIngredient
             )
           ) {
             card.classList.add('clickable');
@@ -725,15 +727,17 @@
 
             card.setAttribute(
               'aria-label',
-              isModifiers
-                ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
-                : isMenuItems
-                  ? 'เปิดหน้าจัดการรายการอาหาร'
-                  : isCategory
-                    ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
-                    : isBranch
-                      ? 'เปิดหน้าจัดการสาขา'
-                      : 'เปิดข้อมูลร้านอาหาร'
+              isIngredient
+                ? 'เปิดหน้าจัดการวัตถุดิบ'
+                : isModifiers
+                  ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
+                  : isMenuItems
+                    ? 'เปิดหน้าจัดการรายการอาหาร'
+                    : isCategory
+                      ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
+                      : isBranch
+                        ? 'เปิดหน้าจัดการสาขา'
+                        : 'เปิดข้อมูลร้านอาหาร'
             );
 
             card.addEventListener('click', function() {
@@ -796,6 +800,12 @@
 
       if (itemId === 'MODIFIERS') {
         openMenuOptions();
+        return;
+      }
+
+      if (itemId === 'INGREDIENT') {
+        openIngredientManagement();
+        return;
       }
     }
 
@@ -825,6 +835,10 @@
 
     function openMenuOptions() {
       openAppPage('menu-options');
+    }
+
+    function openIngredientManagement() {
+      openAppPage('ingredients');
     }
 
     function renderPermissions(permissions) {
