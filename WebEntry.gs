@@ -30,7 +30,13 @@ function doGet(e) {
   } else if (page === 'menu-options') {
     fileName = 'MenuOptionsPage';
     title = 'E-Menu — ตัวเลือกและการตั้งค่าสาขา';
+    
+  } else if (page === 'ingredients') {
+    fileName = 'IngredientManagementPage';
+    title = 'E-Menu — จัดการวัตถุดิบ';
+  
   }
+
 
   // ใช้ Template เพื่อส่ง URL ของ Web App จริงให้หน้า HTML
   const template = HtmlService.createTemplateFromFile(fileName);

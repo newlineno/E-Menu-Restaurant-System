@@ -1,3 +1,4 @@
+
 /**
  * E-MENU — DASHBOARD MENU SERVICE
  * Stage 3.7.2
@@ -70,9 +71,6 @@ function getDashboardMenuCatalog_() {
           id: 'CATEGORY',
           title: 'หมวดหมู่อาหาร',
           description: 'จัดการหมวดหมู่และการจัดกลุ่มเมนู',
-
-          // การเข้าหน้าหมวดหมู่ใช้ CATEGORY_VIEW
-          // การเพิ่ม แก้ไข และลบ ตรวจ CATEGORY_EDIT แยกต่างหาก
           requiredPermissions: ['CATEGORY_VIEW']
         },
         {
@@ -90,9 +88,6 @@ function getDashboardMenuCatalog_() {
           id: 'MODIFIERS',
           title: 'ตัวเลือกเพิ่มเติม',
           description: 'จัดการตัวเลือก เช่น ขนาด ระดับความหวาน และท็อปปิง',
-
-          // การเปิดหน้าและโหลดข้อมูลต้องมี MENU_VIEW
-          // การเพิ่ม แก้ไข และลบ ตรวจ MODIFIER_EDIT แยกต่างหาก
           requiredPermissions: ['MENU_VIEW']
         }
       ]
@@ -303,7 +298,8 @@ function dashboardIsReady_(itemId) {
     'BRANCH_MANAGEMENT',
     'CATEGORY',
     'MENU_ITEMS',
-    'MODIFIERS'
+    'MODIFIERS',
+    'INGREDIENT'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
