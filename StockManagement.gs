@@ -923,3 +923,326 @@ function stockCreateId_(prefix) {
       .toUpperCase()
   );
 }
+
+
+/**
+ * ปรับยอดสต็อก
+ *
+ * adjustmentType:
+ * - DECREASE = ปรับลด โดยตัด Lot แบบ FIFO
+ * - INCREASE = ปรับเพิ่ม โดยสร้าง Lot ใหม่
+ *
+ * totalCost:
+ * - สำหรับ INCREASE ระบุราคารวมของยอดที่เพิ่มได้
+ * - หากไม่ระบุ ระบบใช้ต้นทุนเฉลี่ยปัจจุบัน
+ * - หากยังไม่มีสต็อก ต้องระบุต้นทุนรวม
+ */
+function adjustStockForSession(token, data) {
+  const session = authFindAndValidateSession_(token);
+
+  // ใช้สิทธิ์รับเข้าสต็อกที่มีอยู่แล้ว
+  stockRequirePermission_(
+    session,
+    STOCK_CONFIG.RECEIVE_PERMISSION
+  );
+
+  if (!data || typeof data !== 'object') {
+    throw new Error('ไม่พบข้อมูลปรับยอดสต็อก');
+  }
+
+  const ingredientId = String(data.ingredientId || '').trim();
+  const adjustmentType = String(data.adjustmentType || '').trim().toUpperCase();
+  const quantity = Number(data.quantity);
+  const reason = stockCleanText_(data.reason, 500);
+  const totalCostInput =
+    data.totalCost === '' || data.totalCost == null
+      ? null
+      : Number(data.totalCost);
+
+  if (!ingredientId) {
+    throw new Error('กรุณาเลือกวัตถุดิบ');
+  }
+
+  if (!['INCREASE', 'DECREASE'].includes(adjustmentType)) {
+    throw new Error('ประเภทการปรับยอดไม่ถูกต้อง');
+  }
+
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    throw new Error('จำนวนที่ปรับต้องมากกว่า 0');
+  }
+
+  if (!reason) {
+    throw new Error('กรุณาระบุเหตุผลในการปรับยอด');
+  }
+
+  if (
+    totalCostInput !== null &&
+    (!Number.isFinite(totalCostInput) || totalCostInput < 0)
+  ) {
+    throw new Error('ต้นทุนรวมต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+  }
+
+  const restaurantId = String(session.user.restaurantId || '');
+  const branchId = String(session.user.branchId || '');
+  const userId = String(
+    session.user.userId ||
+    session.user.username ||
+    ''
+  );
+
+  if (!restaurantId || !branchId || !userId) {
+    throw new Error('บัญชีนี้ยังไม่ได้กำหนดร้าน สาขา หรือผู้ใช้งาน');
+  }
+
+  const ss = getRestaurantSetupSpreadsheet_();
+  stockValidateSheets_(ss);
+
+  const ingredient = stockReadRows_(
+    ss.getSheetByName('Ingredients')
+  ).find(r =>
+    String(r.ingredient_id) === ingredientId &&
+    String(r.restaurant_id) === restaurantId &&
+    stockIsActive_(r.is_active)
+  );
+
+  if (!ingredient) {
+    throw new Error('ไม่พบวัตถุดิบที่เปิดใช้งานในร้านนี้');
+  }
+
+  const branch = stockReadRows_(
+    ss.getSheetByName('Branches')
+  ).find(r =>
+    String(r.branch_id) === branchId &&
+    String(r.restaurant_id) === restaurantId &&
+    stockIsActive_(r.status)
+  );
+
+  if (!branch) {
+    throw new Error('ไม่พบสาขาที่เปิดใช้งานสำหรับบัญชีนี้');
+  }
+
+  const lotSheet = ss.getSheetByName('IngredientLots');
+  const movementSheet = ss.getSheetByName('StockMovements');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    const lots = stockReadRows_(lotSheet)
+      .map((lot, index) => ({
+        ...lot,
+        _row: index + 2
+      }))
+      .filter(lot =>
+        String(lot.branch_id) === branchId &&
+        String(lot.ingredient_id) === ingredientId &&
+        Number(lot.quantity_remaining || 0) > 0
+      );
+
+    const currentQuantity = lots.reduce(
+      (sum, lot) =>
+        sum + Number(lot.quantity_remaining || 0),
+      0
+    );
+
+    const currentValue = lots.reduce(
+      (sum, lot) =>
+        sum +
+        Number(lot.quantity_remaining || 0) *
+        Number(lot.unit_cost || 0),
+      0
+    );
+
+    const now = new Date();
+
+    if (adjustmentType === 'DECREASE') {
+      if (quantity > currentQuantity + 0.0000001) {
+        throw new Error(
+          'จำนวนที่ปรับลดมากกว่ายอดคงเหลือในระบบ (' +
+          currentQuantity +
+          ')'
+        );
+      }
+
+      // FIFO: Lot ที่รับเข้าก่อนจะถูกตัดก่อน
+      lots.sort((a, b) => {
+        const dateA = stockDateMillis_(a.received_date);
+        const dateB = stockDateMillis_(b.received_date);
+
+        if (dateA !== dateB) return dateA - dateB;
+
+        return String(a.lot_id).localeCompare(String(b.lot_id));
+      });
+
+      let remainingToDecrease = quantity;
+      const updates = [];
+
+      for (const lot of lots) {
+        if (remainingToDecrease <= 0.0000001) break;
+
+        const lotBalance = Number(lot.quantity_remaining || 0);
+        const decreaseFromLot = Math.min(
+          lotBalance,
+          remainingToDecrease
+        );
+
+        updates.push({
+          row: lot._row,
+          newBalance: Math.max(0, lotBalance - decreaseFromLot),
+          lotId: String(lot.lot_id || ''),
+          quantity: decreaseFromLot,
+          unitCost: Number(lot.unit_cost || 0)
+        });
+
+        remainingToDecrease -= decreaseFromLot;
+      }
+
+      if (remainingToDecrease > 0.0000001) {
+        throw new Error('ไม่สามารถตัดยอดจาก Lot ได้ครบตามจำนวน');
+      }
+
+      const headers = lotSheet.getRange(
+        1, 1, 1, lotSheet.getLastColumn()
+      ).getDisplayValues()[0].map(String);
+
+      const quantityColumn = headers.indexOf('quantity_remaining') + 1;
+
+      if (!quantityColumn) {
+        throw new Error('ไม่พบคอลัมน์ quantity_remaining');
+      }
+
+      // ปรับยอด Lot
+      updates.forEach(item => {
+        lotSheet.getRange(item.row, quantityColumn)
+          .setValue(item.newBalance);
+      });
+
+      // บันทึก Movement แยกตาม Lot ที่ถูกตัด
+      updates.forEach(item => {
+        const movementId = stockCreateId_('MOV');
+
+        stockAppendObject_(movementSheet, {
+          movement_id: movementId,
+          branch_id: branchId,
+          ingredient_id: ingredientId,
+          lot_id: item.lotId,
+          movement_type: 'ADJUST_OUT',
+          quantity_in: 0,
+          quantity_out: item.quantity,
+          unit_cost: item.unitCost,
+          reference_type: 'STOCK_ADJUSTMENT',
+          reference_id: movementId,
+          reason: reason,
+          created_at: now,
+          created_by: userId,
+          idempotency_key: movementId
+        });
+      });
+
+      SpreadsheetApp.flush();
+
+      return {
+        success: true,
+        message: 'ปรับลดสต็อกเรียบร้อยแล้ว',
+        adjustmentType: adjustmentType,
+        quantity: quantity,
+        remainingQuantity: currentQuantity - quantity
+      };
+    }
+
+    // INCREASE: สร้าง Lot ใหม่
+    const unitCost = totalCostInput !== null
+      ? (totalCostInput / quantity)
+      : (
+          currentQuantity > 0
+            ? currentValue / currentQuantity
+            : null
+        );
+
+    if (unitCost === null) {
+      throw new Error(
+        'ยังไม่มีสต็อกเดิม กรุณาระบุต้นทุนรวมของจำนวนที่ปรับเพิ่ม'
+      );
+    }
+
+    if (!Number.isFinite(unitCost) || unitCost < 0) {
+      throw new Error('ไม่สามารถคำนวณต้นทุนของ Lot ใหม่ได้');
+    }
+
+    const lotId = stockCreateId_('LOT');
+    const movementId = stockCreateId_('MOV');
+
+    const lotData = {
+      lot_id: lotId,
+      branch_id: branchId,
+      ingredient_id: ingredientId,
+      received_date: now,
+      expiry_date: '',
+      quantity_received: quantity,
+      quantity_remaining: quantity,
+      unit_cost: unitCost,
+      supplier_name: '',
+      receipt_image_url: '',
+      created_at: now,
+      created_by: userId
+    };
+
+    stockAppendObject_(lotSheet, lotData);
+
+    try {
+      stockAppendObject_(movementSheet, {
+        movement_id: movementId,
+        branch_id: branchId,
+        ingredient_id: ingredientId,
+        lot_id: lotId,
+        movement_type: 'ADJUST_IN',
+        quantity_in: quantity,
+        quantity_out: 0,
+        unit_cost: unitCost,
+        reference_type: 'STOCK_ADJUSTMENT',
+        reference_id: lotId,
+        reason: reason,
+        created_at: now,
+        created_by: userId,
+        idempotency_key: movementId
+      });
+
+      SpreadsheetApp.flush();
+
+    } catch (error) {
+      // หากบันทึก Movement ไม่สำเร็จ ให้ลบ Lot ที่เพิ่งสร้าง
+      const lastRow = lotSheet.getLastRow();
+
+      if (lastRow > 1) {
+        const lotIdColumn = lotSheet
+          .getRange(1, 1, 1, lotSheet.getLastColumn())
+          .getDisplayValues()[0]
+          .map(String)
+          .indexOf('lot_id') + 1;
+
+        if (
+          lotIdColumn > 0 &&
+          String(lotSheet.getRange(lastRow, lotIdColumn).getValue()) === lotId
+        ) {
+          lotSheet.deleteRow(lastRow);
+        }
+      }
+
+      throw error;
+    }
+
+    return {
+      success: true,
+      message: 'ปรับเพิ่มสต็อกเรียบร้อยแล้ว',
+      adjustmentType: adjustmentType,
+      quantity: quantity,
+      lotId: lotId,
+      unitCost: unitCost,
+      remainingQuantity: currentQuantity + quantity
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
