@@ -299,7 +299,7 @@ function dashboardIsReady_(itemId) {
     'CATEGORY',
     'MENU_ITEMS',
     'MODIFIERS',
-    'INGREDIENT'
+    'INGREDIENT',
     'STOCK'
   ];
 
