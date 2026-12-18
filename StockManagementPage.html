@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -466,10 +465,15 @@
     </div>
 
     <div class="field">
-      <label for="adjustQuantity">
-        จำนวนที่ต้องการปรับ *
-        (<span id="adjustUnitName">หน่วยหลัก</span>)
-      </label>
+      <label for="adjustUnitId">หน่วยที่ใช้ปรับยอด *</label>
+      <select id="adjustUnitId">
+        <option value="">เลือกหน่วย</option>
+      </select>
+      <div class="hint" id="adjustUnitHint"></div>
+    </div>
+
+    <div class="field">
+      <label for="adjustQuantity">จำนวนที่ต้องการปรับ *</label>
       <input id="adjustQuantity" type="number"
         min="0.000001" step="any" placeholder="ระบุจำนวน">
       <div class="hint" id="adjustCurrentStock">
@@ -837,12 +841,44 @@
 
   function updateAdjustUnit() {
     const id = document.getElementById('adjustIngredientId').value;
+
     const ingredient = stockData.ingredients.find(
       item => item.ingredientId === id
     );
 
-    const unitName = ingredient ? ingredient.baseUnitName : 'หน่วยหลัก';
-    document.getElementById('adjustUnitName').textContent = unitName;
+    const select = document.getElementById('adjustUnitId');
+    const hint = document.getElementById('adjustUnitHint');
+
+    select.innerHTML = '<option value="">เลือกหน่วย</option>';
+
+    if (!ingredient) {
+      hint.textContent = '';
+      document.getElementById('adjustCurrentStock').textContent =
+        'ยอดคงเหลือปัจจุบัน: -';
+      return;
+    }
+
+    (ingredient.purchaseUnits || []).forEach(unit => {
+      const option = document.createElement('option');
+      option.value = unit.unitId;
+      option.textContent =
+        unit.unitName +
+        (
+          Number(unit.conversionFactor) === 1
+            ? ''
+            : ' (×' + number(unit.conversionFactor) +
+              ' ' + ingredient.baseUnitName + ')'
+        );
+      select.appendChild(option);
+    });
+
+    // เลือกหน่วยหลักเป็นค่าเริ่มต้น
+    select.value = ingredient.baseUnitId;
+
+    hint.textContent =
+      'ระบบจะแปลงจำนวนเป็น ' +
+      ingredient.baseUnitName +
+      ' ก่อนบันทึกโดยอัตโนมัติ';
 
     const item = stockData.stockItems.find(
       x => x.ingredientId === id
@@ -850,11 +886,8 @@
 
     document.getElementById('adjustCurrentStock').textContent =
       'ยอดคงเหลือปัจจุบัน: ' +
-      (
-        item
-          ? number(item.quantity) + ' ' + unitName
-          : '0 ' + unitName
-      );
+      number(item ? item.quantity : 0) +
+      ' ' + ingredient.baseUnitName;
   }
 
   function updateAdjustType() {
@@ -982,6 +1015,7 @@
     const data = {
       ingredientId: document.getElementById('adjustIngredientId').value,
       adjustmentType: type,
+      unitId: document.getElementById('adjustUnitId').value,
       quantity: document.getElementById('adjustQuantity').value,
       totalCost: type === 'INCREASE'
         ? document.getElementById('adjustTotalCost').value
@@ -991,6 +1025,11 @@
 
     if (!data.ingredientId) {
       showMessage('กรุณาเลือกวัตถุดิบ', 'error');
+      return;
+    }
+
+    if (!data.unitId) {
+      showMessage('กรุณาเลือกหน่วยที่ใช้ปรับยอด', 'error');
       return;
     }
 
@@ -1004,22 +1043,15 @@
       return;
     }
 
-    const currentItem = stockData.stockItems.find(
-      x => x.ingredientId === data.ingredientId
-    );
-
-    if (
-      type === 'DECREASE' &&
-      currentItem &&
-      Number(data.quantity) > Number(currentItem.quantity) + 0.0000001
-    ) {
-      showMessage('จำนวนที่ปรับลดมากกว่ายอดคงเหลือในระบบ', 'error');
-      return;
-    }
+    const unitSelect = document.getElementById('adjustUnitId');
+    const selectedUnitName =
+      unitSelect.options[unitSelect.selectedIndex].textContent;
 
     const confirmText = type === 'DECREASE'
-      ? 'ยืนยันปรับลดสต็อกจำนวน ' + number(data.quantity) + ' ?'
-      : 'ยืนยันปรับเพิ่มสต็อกจำนวน ' + number(data.quantity) + ' ?';
+      ? 'ยืนยันปรับลดสต็อก ' +
+        number(data.quantity) + ' ' + selectedUnitName + ' ?'
+      : 'ยืนยันปรับเพิ่มสต็อก ' +
+        number(data.quantity) + ' ' + selectedUnitName + ' ?';
 
     if (!confirm(confirmText)) return;
 

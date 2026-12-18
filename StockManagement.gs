@@ -1,4 +1,3 @@
-
 /**
  * E-MENU — STOCK MANAGEMENT
  * Stage 4.2 + Stock Adjustment
@@ -937,6 +936,10 @@ function stockCreateId_(prefix) {
  * - สำหรับ INCREASE ระบุราคารวมของยอดที่เพิ่มได้
  * - หากไม่ระบุ ระบบใช้ต้นทุนเฉลี่ยปัจจุบัน
  * - หากยังไม่มีสต็อก ต้องระบุต้นทุนรวม
+ *
+ * unitId:
+ * - หน่วยที่ผู้ใช้เลือกจากหน้าเว็บ
+ * - ระบบแปลงเป็นหน่วยหลักก่อนคำนวณสต็อก
  */
 function adjustStockForSession(token, data) {
   const session = authFindAndValidateSession_(token);
@@ -953,7 +956,8 @@ function adjustStockForSession(token, data) {
 
   const ingredientId = String(data.ingredientId || '').trim();
   const adjustmentType = String(data.adjustmentType || '').trim().toUpperCase();
-  const quantity = Number(data.quantity);
+  const unitId = String(data.unitId || '').trim();
+  const quantityInput = Number(data.quantity);
   const reason = stockCleanText_(data.reason, 500);
   const totalCostInput =
     data.totalCost === '' || data.totalCost == null
@@ -968,8 +972,12 @@ function adjustStockForSession(token, data) {
     throw new Error('ประเภทการปรับยอดไม่ถูกต้อง');
   }
 
-  if (!Number.isFinite(quantity) || quantity <= 0) {
+  if (!Number.isFinite(quantityInput) || quantityInput <= 0) {
     throw new Error('จำนวนที่ปรับต้องมากกว่า 0');
+  }
+
+  if (!unitId) {
+    throw new Error('กรุณาเลือกหน่วยที่ใช้ปรับยอด');
   }
 
   if (!reason) {
@@ -1008,6 +1016,68 @@ function adjustStockForSession(token, data) {
 
   if (!ingredient) {
     throw new Error('ไม่พบวัตถุดิบที่เปิดใช้งานในร้านนี้');
+  }
+
+  // ตรวจสอบหน่วยและแปลงจำนวนเป็นหน่วยหลักของวัตถุดิบ
+  const units = stockReadRows_(
+    ss.getSheetByName('Units')
+  )
+    .filter(r => stockIsActive_(r.is_active))
+    .map(r => ({
+      unitId: String(r.unit_id || ''),
+      unitName: String(r.unit_name || ''),
+      unitGroup: String(r.unit_group || ''),
+      baseUnitId: String(r.base_unit_id || ''),
+      conversionFactor: Number(r.conversion_factor || 0)
+    }));
+
+  const unitMap = {};
+  units.forEach(unit => {
+    unitMap[unit.unitId] = unit;
+  });
+
+  const baseUnit = unitMap[String(ingredient.base_unit_id || '')];
+  const selectedUnit = unitMap[unitId];
+
+  if (!baseUnit) {
+    throw new Error('ไม่พบหน่วยหลักของวัตถุดิบ');
+  }
+
+  if (!selectedUnit) {
+    throw new Error('ไม่พบหน่วยที่เลือกหรือหน่วยถูกปิดใช้งาน');
+  }
+
+  if (
+    !Number.isFinite(baseUnit.conversionFactor) ||
+    baseUnit.conversionFactor <= 0 ||
+    !Number.isFinite(selectedUnit.conversionFactor) ||
+    selectedUnit.conversionFactor <= 0
+  ) {
+    throw new Error('อัตราแปลงหน่วยไม่ถูกต้อง');
+  }
+
+  // หน่วยที่เลือกต้องอยู่ในตระกูลเดียวกับหน่วยหลัก
+  const sameUnitFamily = baseUnit.baseUnitId
+    ? selectedUnit.baseUnitId === baseUnit.baseUnitId
+    : selectedUnit.unitId === baseUnit.unitId;
+
+  if (
+    !sameUnitFamily ||
+    selectedUnit.unitGroup !== baseUnit.unitGroup
+  ) {
+    throw new Error(
+      'หน่วยที่เลือกไม่สามารถแปลงเป็นหน่วยหลักของวัตถุดิบได้'
+    );
+  }
+
+  const conversionFactor =
+    selectedUnit.conversionFactor / baseUnit.conversionFactor;
+
+  // จำนวนที่ใช้ในระบบทั้งหมดจะเป็นหน่วยหลัก
+  const quantity = quantityInput * conversionFactor;
+
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    throw new Error('ไม่สามารถแปลงจำนวนเป็นหน่วยหลักได้');
   }
 
   const branch = stockReadRows_(
@@ -1061,7 +1131,7 @@ function adjustStockForSession(token, data) {
         throw new Error(
           'จำนวนที่ปรับลดมากกว่ายอดคงเหลือในระบบ (' +
           currentQuantity +
-          ')'
+          ') ในหน่วยหลัก'
         );
       }
 
@@ -1152,6 +1222,8 @@ function adjustStockForSession(token, data) {
     }
 
     // INCREASE: สร้าง Lot ใหม่
+    // quantity เป็นจำนวนหน่วยหลักที่แปลงแล้ว
+    // totalCostInput คือราคารวมของจำนวนที่เพิ่ม
     const unitCost = totalCostInput !== null
       ? (totalCostInput / quantity)
       : (
