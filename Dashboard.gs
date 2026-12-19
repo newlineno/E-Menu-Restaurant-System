@@ -300,7 +300,8 @@ function dashboardIsReady_(itemId) {
     'MENU_ITEMS',
     'MODIFIERS',
     'INGREDIENT',
-    'STOCK'
+    'STOCK',
+    'RECIPE'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
