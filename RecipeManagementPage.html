@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f8;
+      color: #202124;
+      font-family: Arial, Tahoma, sans-serif;
+    }
+
+    .page {
+      width: min(1100px, calc(100% - 28px));
+      margin: 24px auto;
+    }
+
+    .topbar,
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .sub,
+    .hint,
+    .muted {
+      color: #6b7280;
+      font-size: 13px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 15px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      background: #1769aa;
+      color: white;
+    }
+
+    .secondary {
+      background: #e5e7eb;
+      color: #202124;
+    }
+
+    .danger {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .message {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+    }
+
+    .message.success {
+      display: block;
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .message.error {
+      display: block;
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .search {
+      width: 100%;
+      max-width: 360px;
+      padding: 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .list {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .recipe-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .recipe-name {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .recipe-meta {
+      color: #6b7280;
+      font-size: 13px;
+      margin-top: 5px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin-left: 6px;
+    }
+
+    .active {
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .inactive {
+      color: #6b7280;
+      background: #e5e7eb;
+    }
+
+    .loading,
+    .empty {
+      text-align: center;
+      padding: 30px 12px;
+      color: #6b7280;
+    }
+
+    .backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: rgba(0,0,0,.48);
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .modal {
+      width: min(760px, 100%);
+      margin: 25px auto;
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .field {
+      margin-top: 15px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      background: white;
+      font-size: 14px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .ingredient-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+      padding: 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 9px;
+      margin-top: 10px;
+    }
+
+    .ingredient-row label {
+      font-size: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin-top: 22px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    @media (max-width: 650px) {
+      .page {
+        width: calc(100% - 20px);
+        margin: 14px auto;
+      }
+
+      .panel {
+        padding: 13px;
+      }
+
+      .two-col {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+
+      .ingredient-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .ingredient-row .ingredient-select {
+        grid-column: 1 / -1;
+      }
+
+      .ingredient-row .remove-wrap {
+        grid-column: 1 / -1;
+      }
+
+      .ingredient-row button {
+        width: 100%;
+      }
+
+      .modal {
+        padding: 15px;
+        margin: 8px auto;
+      }
+
+      .search {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<main class="page">
+
+  <header class="topbar">
+    <div>
+      <h1>จัดการสูตรอาหาร</h1>
+      <div class="sub">
+        กำหนดวัตถุดิบและปริมาณที่ใช้ในแต่ละเมนู
+      </div>
+    </div>
+
+    <button class="secondary" onclick="goBack()">
+      กลับ Dashboard
+    </button>
+  </header>
+
+  <div id="message" class="message"></div>
+
+  <section class="panel">
+
+    <div class="toolbar">
+      <div>
+        <h2>รายการสูตรอาหาร</h2>
+        <div class="sub">
+          สูตรที่แก้ไขจะถูกบันทึกเป็นเวอร์ชันใหม่
+        </div>
+      </div>
+
+      <button
+        id="addButton"
+        class="primary"
+        onclick="openAdd()"
+        style="display:none">
+        + เพิ่มสูตรอาหาร
+      </button>
+    </div>
+
+    <div style="margin-top:16px">
+      <input
+        id="search"
+        class="search"
+        placeholder="ค้นหาชื่อเมนูหรือสูตร..."
+        oninput="renderList()">
+    </div>
+
+    <div id="loading" class="loading">
+      กำลังโหลดข้อมูล...
+    </div>
+
+    <div id="list" class="list" style="display:none"></div>
+
+    <div id="empty" class="empty" style="display:none">
+      ยังไม่มีสูตรอาหาร
+    </div>
+
+  </section>
+
+</main>
+
+
+<div id="modalBackdrop" class="backdrop">
+
+  <div class="modal">
+
+    <h2 id="modalTitle">เพิ่มสูตรอาหาร</h2>
+
+    <form id="recipeForm" onsubmit="saveRecipe(event)">
+
+      <div class="field">
+        <label for="menuId">เมนูอาหาร *</label>
+        <select id="menuId" required></select>
+      </div>
+
+      <div class="field">
+        <label for="recipeName">ชื่อสูตร *</label>
+        <input
+          id="recipeName"
+          maxlength="150"
+          required
+          placeholder="เช่น สูตรมาตรฐาน">
+      </div>
+
+      <div class="two-col">
+
+        <div class="field">
+          <label for="yieldQuantity">จำนวนผลผลิต *</label>
+          <input
+            id="yieldQuantity"
+            type="number"
+            min="0.001"
+            step="any"
+            value="1"
+            required>
+        </div>
+
+        <div class="field">
+          <label for="yieldUnitId">หน่วยผลผลิต *</label>
+          <select id="yieldUnitId" required></select>
+        </div>
+
+      </div>
+
+      <div class="section-title">
+        <h2>วัตถุดิบในสูตร</h2>
+        <div class="hint">
+          ระบุปริมาณวัตถุดิบที่ใช้ต่อจำนวนผลผลิตที่กำหนด
+        </div>
+      </div>
+
+      <div id="ingredientRows"></div>
+
+      <button
+        type="button"
+        class="secondary"
+        style="margin-top:12px"
+        onclick="addIngredientRow()">
+        + เพิ่มวัตถุดิบ
+      </button>
+
+      <div class="hint" style="margin-top:12px">
+        หมายเหตุ: ขั้นตอนนี้เป็นการบันทึกสูตรเท่านั้น
+        ยังไม่มีการตัดสต็อกอัตโนมัติ
+      </div>
+
+      <div class="modal-actions">
+
+        <button
+          type="button"
+          class="secondary"
+          onclick="closeModal()">
+          ยกเลิก
+        </button>
+
+        <button
+          id="saveButton"
+          type="submit"
+          class="primary">
+          บันทึกสูตร
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>
+
+
+<script>
+  const APP_URL = '<?= APP_URL ?>';
+  const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+  let appToken = '';
+  let recipeData = null;
+
+  document.addEventListener('DOMContentLoaded', initialize);
+
+
+  function initialize() {
+    appToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+    if (!appToken) {
+      showMessage(
+        'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่',
+        'error'
+      );
+
+      setTimeout(goToLogin, 1000);
+      return;
+    }
+
+    loadData();
+  }
+
+
+  function loadData() {
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('list').style.display = 'none';
+    document.getElementById('empty').style.display = 'none';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        document.getElementById('loading').style.display = 'none';
+
+        if (!result || result.success !== true) {
+          showMessage('ไม่สามารถโหลดข้อมูลสูตรอาหารได้', 'error');
+          return;
+        }
+
+        recipeData = result;
+
+        document.getElementById('addButton').style.display =
+          result.canEdit ? 'inline-block' : 'none';
+
+        renderList();
+
+      })
+      .withFailureHandler(handleError)
+      .getRecipeManagementData(appToken);
+  }
+
+
+  function renderList() {
+    if (!recipeData) return;
+
+    const keyword = String(
+      document.getElementById('search').value || ''
+    ).trim().toLowerCase();
+
+    const list = document.getElementById('list');
+    list.textContent = '';
+
+    const recipes = recipeData.recipes.filter(function(recipe) {
+      return (
+        recipe.menuName.toLowerCase().includes(keyword) ||
+        recipe.recipeName.toLowerCase().includes(keyword)
+      );
+    });
+
+    if (!recipes.length) {
+      list.style.display = 'none';
+      document.getElementById('empty').style.display = 'block';
+      return;
+    }
+
+    document.getElementById('empty').style.display = 'none';
+    list.style.display = 'grid';
+
+    recipes.forEach(function(recipe) {
+      const card = document.createElement('div');
+      card.className = 'recipe-card';
+
+      const info = document.createElement('div');
+
+      const name = document.createElement('div');
+      name.className = 'recipe-name';
+      name.textContent = recipe.menuName || 'ไม่พบชื่อเมนู';
+
+      const status = document.createElement('span');
+      status.className = 'status ' +
+        (recipe.isActive ? 'active' : 'inactive');
+      status.textContent = recipe.isActive
+        ? 'ใช้งาน'
+        : 'เวอร์ชันเดิม';
+
+      name.appendChild(status);
+
+      const meta = document.createElement('div');
+      meta.className = 'recipe-meta';
+      meta.textContent =
+        recipe.recipeName +
+        ' · วัตถุดิบ ' + recipe.items.length + ' รายการ' +
+        ' · ผลผลิต ' + recipe.yieldQuantity;
+
+      info.appendChild(name);
+      info.appendChild(meta);
+      card.appendChild(info);
+
+      if (recipe.isActive && recipeData.canEdit) {
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const editButton = document.createElement('button');
+        editButton.className = 'secondary';
+        editButton.textContent = 'แก้ไขสูตร';
+        editButton.onclick = function() {
+          openEdit(recipe.recipeId);
+        };
+
+        const disableButton = document.createElement('button');
+        disableButton.className = 'danger';
+        disableButton.textContent = 'ปิดใช้งาน';
+        disableButton.onclick = function() {
+          disableRecipe(recipe);
+        };
+
+        actions.appendChild(editButton);
+        actions.appendChild(disableButton);
+        card.appendChild(actions);
+      }
+
+      list.appendChild(card);
+    });
+  }
+
+
+  function openAdd() {
+    if (!recipeData || !recipeData.canEdit) return;
+
+    document.getElementById('modalTitle').textContent =
+      'เพิ่มสูตรอาหาร';
+
+    document.getElementById('recipeForm').reset();
+    document.getElementById('yieldQuantity').value = '1';
+
+    populateMenus('');
+    populateYieldUnits('');
+    document.getElementById('ingredientRows').textContent = '';
+
+    addIngredientRow();
+
+    document.getElementById('modalBackdrop').style.display = 'block';
+  }
+
+
+  function openEdit(recipeId) {
+    const recipe = recipeData.recipes.find(function(item) {
+      return item.recipeId === recipeId && item.isActive;
+    });
+
+    if (!recipe) return;
+
+    document.getElementById('modalTitle').textContent =
+      'แก้ไขสูตรอาหาร — สร้างเวอร์ชันใหม่';
+
+    populateMenus(recipe.menuId);
+    document.getElementById('recipeName').value =
+      recipe.recipeName;
+
+    document.getElementById('yieldQuantity').value =
+      recipe.yieldQuantity;
+
+    populateYieldUnits(recipe.yieldUnitId);
+
+    const container = document.getElementById('ingredientRows');
+    container.textContent = '';
+
+    recipe.items.forEach(function(item) {
+      addIngredientRow(item);
+    });
+
+    if (!recipe.items.length) {
+      addIngredientRow();
+    }
+
+    document.getElementById('menuId').disabled = true;
+    document.getElementById('modalBackdrop').style.display = 'block';
+  }
+
+
+  function populateMenus(selected) {
+    const select = document.getElementById('menuId');
+    select.textContent = '';
+
+    recipeData.menus.forEach(function(menu) {
+      const option = document.createElement('option');
+      option.value = menu.menuId;
+      option.textContent = menu.menuName;
+      select.appendChild(option);
+    });
+
+    if (selected) select.value = selected;
+    select.disabled = false;
+  }
+
+
+  function populateYieldUnits(selected) {
+    const select = document.getElementById('yieldUnitId');
+    select.textContent = '';
+
+    recipeData.units.forEach(function(unit) {
+      const option = document.createElement('option');
+      option.value = unit.unitId;
+      option.textContent = unit.unitName;
+      select.appendChild(option);
+    });
+
+    if (selected) select.value = selected;
+  }
+
+
+  function addIngredientRow(item) {
+    const container = document.getElementById('ingredientRows');
+    const row = document.createElement('div');
+
+    row.className = 'ingredient-row';
+
+    const ingredientWrap = document.createElement('div');
+    ingredientWrap.className = 'ingredient-select';
+
+    const ingredientLabel = document.createElement('label');
+    ingredientLabel.textContent = 'วัตถุดิบ';
+
+    const ingredientSelect = document.createElement('select');
+    ingredientSelect.className = 'ingredientId';
+    ingredientSelect.required = true;
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'เลือกวัตถุดิบ';
+    ingredientSelect.appendChild(placeholder);
+
+    recipeData.ingredients.forEach(function(ingredient) {
+      const option = document.createElement('option');
+      option.value = ingredient.ingredientId;
+      option.textContent = ingredient.ingredientName;
+      ingredientSelect.appendChild(option);
+    });
+
+    ingredientWrap.appendChild(ingredientLabel);
+    ingredientWrap.appendChild(ingredientSelect);
+
+    const quantityWrap = document.createElement('div');
+    const quantityLabel = document.createElement('label');
+    quantityLabel.textContent = 'ปริมาณ';
+
+    const quantityInput = document.createElement('input');
+    quantityInput.className = 'quantityRequired';
+    quantityInput.type = 'number';
+    quantityInput.min = '0.001';
+    quantityInput.step = 'any';
+    quantityInput.required = true;
+    quantityInput.placeholder = 'เช่น 150';
+
+    quantityWrap.appendChild(quantityLabel);
+    quantityWrap.appendChild(quantityInput);
+
+    const unitWrap = document.createElement('div');
+    const unitLabel = document.createElement('label');
+    unitLabel.textContent = 'หน่วย';
+
+    const unitSelect = document.createElement('select');
+    unitSelect.className = 'unitId';
+    unitSelect.required = true;
+
+    unitWrap.appendChild(unitLabel);
+    unitWrap.appendChild(unitSelect);
+
+    const wasteWrap = document.createElement('div');
+    const wasteLabel = document.createElement('label');
+    wasteLabel.textContent = 'สูญเสีย %';
+
+    const wasteInput = document.createElement('input');
+    wasteInput.className = 'wastePercent';
+    wasteInput.type = 'number';
+    wasteInput.min = '0';
+    wasteInput.max = '100';
+    wasteInput.step = 'any';
+    wasteInput.value = '0';
+
+    wasteWrap.appendChild(wasteLabel);
+    wasteWrap.appendChild(wasteInput);
+
+    const removeWrap = document.createElement('div');
+    removeWrap.className = 'remove-wrap';
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'danger';
+    removeButton.textContent = 'ลบ';
+    removeButton.onclick = function() {
+      row.remove();
+    };
+
+    removeWrap.appendChild(removeButton);
+
+    row.appendChild(ingredientWrap);
+    row.appendChild(quantityWrap);
+    row.appendChild(unitWrap);
+    row.appendChild(wasteWrap);
+    row.appendChild(removeWrap);
+
+    ingredientSelect.addEventListener('change', function() {
+      populateIngredientUnits(row, '');
+    });
+
+    container.appendChild(row);
+
+    if (item) {
+      ingredientSelect.value = item.ingredientId;
+      populateIngredientUnits(row, item.unitId);
+      quantityInput.value = item.quantityRequired;
+      wasteInput.value = item.wastePercent;
+    }
+  }
+
+
+  function populateIngredientUnits(row, selectedUnitId) {
+    const ingredientId =
+      row.querySelector('.ingredientId').value;
+
+    const unitSelect = row.querySelector('.unitId');
+    unitSelect.textContent = '';
+
+    const ingredient = recipeData.ingredients.find(function(item) {
+      return item.ingredientId === ingredientId;
+    });
+
+    if (!ingredient) return;
+
+    const compatibleUnits = recipeData.units.filter(function(unit) {
+      return unit.baseUnitId === ingredient.baseUnitId;
+    });
+
+    compatibleUnits.forEach(function(unit) {
+      const option = document.createElement('option');
+      option.value = unit.unitId;
+      option.textContent = unit.unitName;
+      unitSelect.appendChild(option);
+    });
+
+    if (selectedUnitId) {
+      unitSelect.value = selectedUnitId;
+    }
+  }
+
+
+  function saveRecipe(event) {
+    event.preventDefault();
+
+    if (!recipeData || !recipeData.canEdit) return;
+
+    const rows = Array.from(
+      document.querySelectorAll('.ingredient-row')
+    );
+
+    const items = rows.map(function(row) {
+      return {
+        ingredientId: row.querySelector('.ingredientId').value,
+        quantityRequired:
+          row.querySelector('.quantityRequired').value,
+        unitId: row.querySelector('.unitId').value,
+        wastePercent:
+          row.querySelector('.wastePercent').value
+      };
+    });
+
+    const data = {
+      menuId: document.getElementById('menuId').value,
+      recipeName:
+        document.getElementById('recipeName').value.trim(),
+      yieldQuantity:
+        document.getElementById('yieldQuantity').value,
+      yieldUnitId:
+        document.getElementById('yieldUnitId').value,
+      items: items
+    };
+
+    if (!data.menuId) {
+      showMessage('กรุณาเลือกเมนูอาหาร', 'error');
+      return;
+    }
+
+    if (!items.length) {
+      showMessage('กรุณาเพิ่มวัตถุดิบอย่างน้อย 1 รายการ', 'error');
+      return;
+    }
+
+    const button = document.getElementById('saveButton');
+    button.disabled = true;
+    button.textContent = 'กำลังบันทึก...';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+        button.textContent = 'บันทึกสูตร';
+
+        closeModal();
+
+        showMessage(
+          result.message || 'บันทึกสูตรเรียบร้อยแล้ว',
+          'success'
+        );
+
+        loadData();
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        button.textContent = 'บันทึกสูตร';
+        handleError(error);
+      })
+      .saveRecipeForSession(appToken, data);
+  }
+
+
+  function disableRecipe(recipe) {
+    if (!confirm(
+      'ยืนยันปิดใช้งานสูตร "' + recipe.recipeName + '" ?\n' +
+      'ระบบจะเก็บประวัติสูตรนี้ไว้ ไม่ลบข้อมูลเดิม'
+    )) {
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        showMessage(
+          result.message || 'ปิดใช้งานสูตรแล้ว',
+          'success'
+        );
+        loadData();
+      })
+      .withFailureHandler(handleError)
+      .disableRecipeForSession(appToken, recipe.recipeId);
+  }
+
+
+  function closeModal() {
+    document.getElementById('modalBackdrop').style.display = 'none';
+    document.getElementById('menuId').disabled = false;
+  }
+
+
+  function showMessage(message, type) {
+    const el = document.getElementById('message');
+    el.className = 'message ' + type;
+    el.textContent = message;
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  }
+
+
+  function handleError(error) {
+    showMessage(
+      error && error.message
+        ? error.message
+        : 'เกิดข้อผิดพลาด กรุณาลองใหม่',
+      'error'
+    );
+  }
+
+
+  function goBack() {
+    window.location.href = APP_URL;
+  }
+
+
+  function goToLogin() {
+    window.location.href = APP_URL;
+  }
+
+</script>
+
+</body>
+</html>

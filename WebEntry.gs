@@ -1,7 +1,6 @@
-
 /**
  * E-MENU — WEB APP ENTRY
- * Stage 4.2
+ * Stage 4.3
  */
 
 function doGet(e) {
@@ -39,6 +38,10 @@ function doGet(e) {
   } else if (page === 'stock') {
     fileName = 'StockManagementPage';
     title = 'E-Menu — จัดการสต็อก';
+
+  } else if (page === 'recipes') {
+    fileName = 'RecipeManagementPage';
+    title = 'E-Menu — จัดการสูตรอาหาร';
   }
 
   const template = HtmlService.createTemplateFromFile(
