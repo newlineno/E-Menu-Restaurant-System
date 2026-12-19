@@ -933,7 +933,13 @@ function saveRecipeForSession(token, data) {
    DISABLE RECIPE
 ========================================================= */
 
-function disableRecipeForSession(token, recipeId) {
+
+/* =========================================================
+   DELETE RECIPE PERMANENTLY
+   ลบสูตรและประวัติเวอร์ชันของสูตรเดียวกันถาวร
+========================================================= */
+
+function deleteRecipeForSession(token, recipeId) {
 
   requireUserPermission(token, 'RECIPE_EDIT');
 
@@ -941,6 +947,16 @@ function disableRecipeForSession(token, recipeId) {
 
   if (!recipeId) {
     throw new Error('ไม่พบรหัสสูตรอาหาร');
+  }
+
+  const session = authFindAndValidateSession_(token);
+
+  const restaurantId = String(
+    session.user.restaurantId || ''
+  ).trim();
+
+  if (!restaurantId) {
+    throw new Error('ไม่พบร้านอาหารใน Session');
   }
 
   const ss = getRestaurantSetupSpreadsheet_();
@@ -951,95 +967,149 @@ function disableRecipeForSession(token, recipeId) {
     RECIPE_MANAGEMENT_CONFIG.RECIPE_HEADERS
   );
 
+  const itemSheet = recipeManagementGetSheet_(
+    ss,
+    'RecipeItems',
+    RECIPE_MANAGEMENT_CONFIG.ITEM_HEADERS
+  );
+
   const menuSheet = recipeManagementGetSheet_(
     ss,
     'Menus',
     RECIPE_MANAGEMENT_CONFIG.MENU_HEADERS
   );
 
-  const session = authFindAndValidateSession_(token);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
 
-  const restaurantId = String(
-    session.user.restaurantId || ''
-  );
+  try {
 
-  const menuIds = {};
+    const menuIds = {};
 
-  recipeManagementRead_(menuSheet).forEach(function(row) {
+    recipeManagementRead_(menuSheet).forEach(function(row) {
 
-    if (String(row.restaurant_id || '') === restaurantId) {
+      if (String(row.restaurant_id || '') === restaurantId) {
+        menuIds[String(row.menu_id || '')] = true;
+      }
 
-      menuIds[String(row.menu_id || '')] = true;
+    });
+
+    const recipeRows = recipeManagementRead_(recipeSheet);
+
+    const selectedRecipe = recipeRows.find(function(row) {
+
+      return String(row.recipe_id || '') === recipeId &&
+        menuIds[String(row.menu_id || '')];
+
+    });
+
+    if (!selectedRecipe) {
+      throw new Error('ไม่พบสูตรอาหารนี้ หรือไม่มีสิทธิ์ลบ');
+    }
+
+    // ลบทุกเวอร์ชันของสูตรเดียวกัน
+    // โดยอ้างอิงเมนูและตัวเลือกขนาดเดียวกัน
+    const targetMenuId = String(selectedRecipe.menu_id || '');
+    const targetModifierId = String(
+      selectedRecipe.variant_modifier_id || ''
+    );
+    const targetOptionId = String(
+      selectedRecipe.variant_option_id || ''
+    );
+
+    const recipeIds = {};
+
+    recipeRows.forEach(function(row) {
+
+      const sameRecipeGroup =
+        String(row.menu_id || '') === targetMenuId &&
+        String(row.variant_modifier_id || '') === targetModifierId &&
+        String(row.variant_option_id || '') === targetOptionId;
+
+      if (sameRecipeGroup && menuIds[targetMenuId]) {
+        recipeIds[String(row.recipe_id || '')] = true;
+      }
+
+    });
+
+    // ตรวจว่ามีสูตรที่จะลบจริง
+    const ids = Object.keys(recipeIds);
+
+    if (!ids.length) {
+      throw new Error('ไม่พบข้อมูลสูตรที่ต้องการลบ');
+    }
+
+    const itemHeaders = recipeManagementHeaders_(itemSheet);
+    const itemRecipeCol = itemHeaders.indexOf('recipe_id');
+
+    if (itemRecipeCol < 0) {
+      throw new Error('ไม่พบคอลัมน์ recipe_id ใน RecipeItems');
+    }
+
+    // ลบรายการวัตถุดิบที่ผูกกับทุกเวอร์ชัน
+    const itemData = itemSheet.getDataRange().getValues();
+    const itemRowsToDelete = [];
+
+    for (let i = 1; i < itemData.length; i++) {
+
+      const linkedRecipeId = String(
+        itemData[i][itemRecipeCol] || ''
+      );
+
+      if (recipeIds[linkedRecipeId]) {
+        itemRowsToDelete.push(i + 1);
+      }
 
     }
 
-  });
+    // ลบจากล่างขึ้นบน ป้องกันเลขแถวเลื่อน
+    itemRowsToDelete.reverse().forEach(function(rowNumber) {
+      itemSheet.deleteRow(rowNumber);
+    });
 
+    // ลบข้อมูลสูตรทั้งหมดของกลุ่มเดียวกัน
+    const recipeHeaders = recipeManagementHeaders_(recipeSheet);
+    const recipeIdCol = recipeHeaders.indexOf('recipe_id');
 
-  const recipes = recipeManagementRead_(recipeSheet);
+    if (recipeIdCol < 0) {
+      throw new Error('ไม่พบคอลัมน์ recipe_id ใน Recipes');
+    }
 
-  const recipe = recipes.find(function(row) {
+    const recipeData = recipeSheet.getDataRange().getValues();
+    const recipeRowsToDelete = [];
 
-    return String(row.recipe_id || '') === recipeId &&
-      menuIds[String(row.menu_id || '')];
+    for (let i = 1; i < recipeData.length; i++) {
 
-  });
+      const id = String(recipeData[i][recipeIdCol] || '');
 
-  if (!recipe) {
-    throw new Error('ไม่พบสูตรอาหารนี้');
-  }
+      if (recipeIds[id]) {
+        recipeRowsToDelete.push(i + 1);
+      }
 
+    }
 
-  const rowNumber = recipeManagementFindRow_(
-    recipeSheet,
-    'recipe_id',
-    recipeId
-  );
+    recipeRowsToDelete.reverse().forEach(function(rowNumber) {
+      recipeSheet.deleteRow(rowNumber);
+    });
 
-  if (rowNumber < 2) {
-    throw new Error('ไม่พบแถวข้อมูลสูตรอาหาร');
-  }
+    SpreadsheetApp.flush();
 
+    return {
+      success: true,
+      deletedRecipeCount: recipeRowsToDelete.length,
+      deletedItemCount: itemRowsToDelete.length,
+      message:
+        'ลบสูตรอาหารและประวัติเวอร์ชันทั้งหมดเรียบร้อยแล้ว'
+    };
 
-  const headers = recipeManagementHeaders_(recipeSheet);
+  } finally {
 
-  const activeCol = headers.indexOf('is_active') + 1;
-
-  const updatedCol = headers.indexOf('updated_at') + 1;
-
-  if (activeCol < 1) {
-    throw new Error('ไม่พบคอลัมน์ is_active');
-  }
-
-
-  recipeSheet.getRange(
-    rowNumber,
-    activeCol
-  ).setValue(false);
-
-
-  if (updatedCol > 0) {
-
-    recipeSheet.getRange(
-      rowNumber,
-      updatedCol
-    ).setValue(new Date());
+    lock.releaseLock();
 
   }
-
-
-  SpreadsheetApp.flush();
-
-
-  return {
-
-    success: true,
-
-    message: 'ปิดใช้งานสูตรแล้ว โดยยังเก็บประวัติสูตรไว้'
-
-  };
 
 }
+
 
 
 /* =========================================================

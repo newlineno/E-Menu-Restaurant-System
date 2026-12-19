@@ -1030,31 +1030,45 @@
 
 
   // ลบสูตรแบบปิดใช้งาน โดยเก็บประวัติสูตรเดิมไว้
+  
   function deleteRecipe(recipe) {
+
     if (!recipe || !recipe.recipeId) {
       showMessage('ไม่พบข้อมูลสูตรอาหารที่ต้องการลบ', 'error');
       return;
     }
 
-    if (!confirm(
-      'ยืนยันลบสูตร "' + recipe.recipeName + '" ?\n\n' +
-      'ระบบจะปิดใช้งานสูตรนี้และเก็บประวัติข้อมูลเดิมไว้\n' +
-      'ข้อมูลวัตถุดิบและประวัติสูตรจะไม่ถูกลบออกจากระบบ'
-    )) {
-      return;
-    }
+    const confirmed = confirm(
+      '⚠️ ยืนยันลบสูตรอาหารถาวร\n\n' +
+      'เมนู: ' + recipe.menuName + '\n' +
+      'สูตร: ' + recipe.recipeName + '\n\n' +
+      'ระบบจะลบสูตรนี้และประวัติเวอร์ชันทั้งหมด\n' +
+      'รวมถึงรายการวัตถุดิบที่ผูกกับสูตร\n\n' +
+      'การลบนี้ไม่สามารถกู้คืนได้\n\n' +
+      'ต้องการดำเนินการต่อหรือไม่?'
+    );
+
+    if (!confirmed) return;
+
+    const buttons = document.querySelectorAll('.actions button');
 
     google.script.run
       .withSuccessHandler(function(result) {
+
         showMessage(
-          result.message || 'ลบสูตรอาหารเรียบร้อยแล้ว',
+          result.message ||
+          'ลบสูตรอาหารถาวรเรียบร้อยแล้ว',
           'success'
         );
+
         loadData();
+
       })
       .withFailureHandler(handleError)
-      .disableRecipeForSession(appToken, recipe.recipeId);
+      .deleteRecipeForSession(appToken, recipe.recipeId);
+
   }
+
 
 
   function closeModal() {
