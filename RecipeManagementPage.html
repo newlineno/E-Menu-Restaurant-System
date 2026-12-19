@@ -575,15 +575,17 @@
           openEdit(recipe.recipeId);
         };
 
-        const disableButton = document.createElement('button');
-        disableButton.className = 'danger';
-        disableButton.textContent = 'ปิดใช้งาน';
-        disableButton.onclick = function() {
-          disableRecipe(recipe);
+        // ปุ่มลบสูตร
+        // ใช้การปิดใช้งานเพื่อเก็บประวัติสูตรเดิมไว้
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'danger';
+        deleteButton.textContent = 'ลบสูตร';
+        deleteButton.onclick = function() {
+          deleteRecipe(recipe);
         };
 
         actions.appendChild(editButton);
-        actions.appendChild(disableButton);
+        actions.appendChild(deleteButton);
         card.appendChild(actions);
       }
 
@@ -1027,10 +1029,17 @@
   }
 
 
-  function disableRecipe(recipe) {
+  // ลบสูตรแบบปิดใช้งาน โดยเก็บประวัติสูตรเดิมไว้
+  function deleteRecipe(recipe) {
+    if (!recipe || !recipe.recipeId) {
+      showMessage('ไม่พบข้อมูลสูตรอาหารที่ต้องการลบ', 'error');
+      return;
+    }
+
     if (!confirm(
-      'ยืนยันปิดใช้งานสูตร "' + recipe.recipeName + '" ?\n' +
-      'ระบบจะเก็บประวัติสูตรนี้ไว้ ไม่ลบข้อมูลเดิม'
+      'ยืนยันลบสูตร "' + recipe.recipeName + '" ?\n\n' +
+      'ระบบจะปิดใช้งานสูตรนี้และเก็บประวัติข้อมูลเดิมไว้\n' +
+      'ข้อมูลวัตถุดิบและประวัติสูตรจะไม่ถูกลบออกจากระบบ'
     )) {
       return;
     }
@@ -1038,7 +1047,7 @@
     google.script.run
       .withSuccessHandler(function(result) {
         showMessage(
-          result.message || 'ปิดใช้งานสูตรแล้ว',
+          result.message || 'ลบสูตรอาหารเรียบร้อยแล้ว',
           'success'
         );
         loadData();
@@ -1080,13 +1089,21 @@
   }
 
 
+  // กลับออกจาก iframe ไปยังหน้า Web App หลัก
   function goBack() {
-    window.location.href = APP_URL;
+    const baseUrl = APP_URL ||
+      window.location.href.split('?')[0].split('#')[0];
+
+    window.top.location.href = baseUrl;
   }
 
 
+  // กลับไปหน้าเข้าสู่ระบบผ่านหน้า Web App หลัก
   function goToLogin() {
-    window.location.href = APP_URL;
+    const baseUrl = APP_URL ||
+      window.location.href.split('?')[0].split('#')[0];
+
+    window.top.location.href = baseUrl;
   }
 
 </script>
