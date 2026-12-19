@@ -1,18 +1,21 @@
 /**
  * E-MENU — RECIPE MANAGEMENT
- * Stage 4.3
+ * Stage 4.4
  *
- * จัดการสูตรอาหารและเก็บประวัติสูตรแต่ละเวอร์ชัน
- * ใช้ชีต Recipes และ RecipeItems ที่มีอยู่แล้ว
+ * รองรับ:
+ * - หน่วยผลผลิตแบบกำหนดเอง เช่น จาน / ถ้วย / ชาม / ถุง
+ * - สูตรพื้นฐานและสูตรแยกตามตัวเลือกขนาดของเมนู
+ * - เก็บประวัติสูตรทุกเวอร์ชัน
+ * - ตรวจสอบหน่วยวัตถุดิบโดยเทียบหน่วยหลัก
  *
  * หมายเหตุ:
- * - การแก้สูตรจะสร้าง recipe_id ใหม่
- * - สูตรเดิมจะถูกเก็บไว้และเปลี่ยน is_active เป็น FALSE
- * - ไม่ลบประวัติสูตรเดิม
- * - ขั้นตอนนี้ยังไม่ตัดสต็อกอัตโนมัติ
+ * - ยังไม่ตัดสต็อกอัตโนมัติในขั้นตอนนี้
+ * - สูตรเก่าไม่ถูกลบ
+ * - เพิ่มคอลัมน์ใหม่ใน Recipes โดยอัตโนมัติ
  */
 
 const RECIPE_MANAGEMENT_CONFIG = Object.freeze({
+
   RECIPE_HEADERS: [
     'recipe_id',
     'menu_id',
@@ -21,7 +24,12 @@ const RECIPE_MANAGEMENT_CONFIG = Object.freeze({
     'yield_unit_id',
     'is_active',
     'created_at',
-    'updated_at'
+    'updated_at',
+    'yield_unit_name',
+    'variant_modifier_id',
+    'variant_option_id',
+    'variant_modifier_name',
+    'variant_option_name'
   ],
 
   ITEM_HEADERS: [
@@ -56,15 +64,52 @@ const RECIPE_MANAGEMENT_CONFIG = Object.freeze({
     'base_unit_id',
     'conversion_factor',
     'is_active'
+  ],
+
+  MODIFIER_HEADERS: [
+    'modifier_id',
+    'restaurant_id',
+    'modifier_name',
+    'selection_type',
+    'is_required',
+    'min_select',
+    'max_select',
+    'is_active',
+    'created_at',
+    'updated_at'
+  ],
+
+  OPTION_HEADERS: [
+    'option_id',
+    'modifier_id',
+    'option_name',
+    'price_delta',
+    'cost_delta',
+    'is_active',
+    'sort_order',
+    'created_at',
+    'updated_at'
+  ],
+
+  MENU_MODIFIER_HEADERS: [
+    'menu_modifier_id',
+    'menu_id',
+    'modifier_id',
+    'sort_order',
+    'is_active'
   ]
+
 });
 
 
-/**
- * โหลดข้อมูลสำหรับหน้าจัดการสูตรอาหาร
- */
+/* =========================================================
+   LOAD RECIPE MANAGEMENT DATA
+========================================================= */
+
 function getRecipeManagementData(token) {
+
   const session = requireUserPermission(token, 'RECIPE_VIEW');
+
   const restaurantId = String(
     session.user.restaurantId || ''
   ).trim();
@@ -105,6 +150,29 @@ function getRecipeManagementData(token) {
     RECIPE_MANAGEMENT_CONFIG.UNIT_HEADERS
   );
 
+  const modifierSheet = recipeManagementGetSheet_(
+    ss,
+    'Modifiers',
+    RECIPE_MANAGEMENT_CONFIG.MODIFIER_HEADERS
+  );
+
+  const optionSheet = recipeManagementGetSheet_(
+    ss,
+    'ModifierOptions',
+    RECIPE_MANAGEMENT_CONFIG.OPTION_HEADERS
+  );
+
+  const menuModifierSheet = recipeManagementGetSheet_(
+    ss,
+    'MenuModifiers',
+    RECIPE_MANAGEMENT_CONFIG.MENU_MODIFIER_HEADERS
+  );
+
+
+  /* -------------------------
+     MENUS
+  ------------------------- */
+
   const menus = recipeManagementRead_(menuSheet)
     .filter(function(row) {
       return String(row.restaurant_id || '') === restaurantId &&
@@ -120,6 +188,11 @@ function getRecipeManagementData(token) {
       return a.menuName.localeCompare(b.menuName, 'th');
     });
 
+
+  /* -------------------------
+     INGREDIENTS
+  ------------------------- */
+
   const ingredients = recipeManagementRead_(ingredientSheet)
     .filter(function(row) {
       return String(row.restaurant_id || '') === restaurantId &&
@@ -129,12 +202,17 @@ function getRecipeManagementData(token) {
       return {
         ingredientId: String(row.ingredient_id || ''),
         ingredientName: String(row.ingredient_name || ''),
-        baseUnitId: String(row.base_unit_id || '')
+        baseUnitId: String(row.base_unit_id || '').trim()
       };
     })
     .sort(function(a, b) {
       return a.ingredientName.localeCompare(b.ingredientName, 'th');
     });
+
+
+  /* -------------------------
+     UNITS
+  ------------------------- */
 
   const units = recipeManagementRead_(unitSheet)
     .filter(function(row) {
@@ -142,30 +220,110 @@ function getRecipeManagementData(token) {
     })
     .map(function(row) {
       return {
-        unitId: String(row.unit_id || ''),
+        unitId: String(row.unit_id || '').trim(),
         unitName: String(row.unit_name || ''),
         unitGroup: String(row.unit_group || ''),
-        baseUnitId: String(row.base_unit_id || ''),
+        baseUnitId: String(row.base_unit_id || '').trim(),
         conversionFactor: Number(row.conversion_factor || 1)
       };
     });
 
-  const menuIds = {};
+
+  /* -------------------------
+     MENU SIZE / MODIFIER OPTIONS
+  ------------------------- */
+
+  const activeMenuIds = {};
+
   menus.forEach(function(menu) {
-    menuIds[menu.menuId] = true;
+    activeMenuIds[menu.menuId] = true;
   });
+
+  const modifiers = recipeManagementRead_(modifierSheet)
+    .filter(function(row) {
+      return String(row.restaurant_id || '') === restaurantId &&
+        recipeManagementIsActive_(row.is_active);
+    });
+
+  const modifierMap = {};
+
+  modifiers.forEach(function(modifier) {
+    modifierMap[String(modifier.modifier_id)] = modifier;
+  });
+
+  const activeOptions = recipeManagementRead_(optionSheet)
+    .filter(function(row) {
+      return recipeManagementIsActive_(row.is_active);
+    });
+
+  const optionsByModifier = {};
+
+  activeOptions.forEach(function(option) {
+
+    const modifierId = String(option.modifier_id || '');
+
+    if (!optionsByModifier[modifierId]) {
+      optionsByModifier[modifierId] = [];
+    }
+
+    optionsByModifier[modifierId].push({
+      optionId: String(option.option_id || ''),
+      optionName: String(option.option_name || ''),
+      sortOrder: Number(option.sort_order || 0)
+    });
+
+  });
+
+  const menuOptionGroups = [];
+
+  recipeManagementRead_(menuModifierSheet)
+    .filter(function(link) {
+      return recipeManagementIsActive_(link.is_active) &&
+        activeMenuIds[String(link.menu_id || '')];
+    })
+    .forEach(function(link) {
+
+      const menuId = String(link.menu_id || '');
+      const modifierId = String(link.modifier_id || '');
+
+      const modifier = modifierMap[modifierId];
+
+      if (!modifier) return;
+
+      const options = optionsByModifier[modifierId] || [];
+
+      if (!options.length) return;
+
+      menuOptionGroups.push({
+        menuId: menuId,
+        modifierId: modifierId,
+        modifierName: String(modifier.modifier_name || ''),
+        options: options.sort(function(a, b) {
+          return a.sortOrder - b.sortOrder;
+        })
+      });
+
+    });
+
+
+  /* -------------------------
+     RECIPES
+  ------------------------- */
 
   const recipeRows = recipeManagementRead_(recipeSheet)
     .filter(function(row) {
-      return menuIds[String(row.menu_id || '')];
+      return activeMenuIds[String(row.menu_id || '')];
     });
 
   const itemRows = recipeManagementRead_(itemSheet);
 
   const recipes = recipeRows.map(function(row) {
+
     const recipeId = String(row.recipe_id || '');
+    const menuId = String(row.menu_id || '');
+
     const menu = menus.find(function(item) {
-      return item.menuId === String(row.menu_id || '');
+      return item.menuId === menuId;
     });
 
     const items = itemRows
@@ -173,6 +331,7 @@ function getRecipeManagementData(token) {
         return String(item.recipe_id || '') === recipeId;
       })
       .map(function(item) {
+
         const ingredient = ingredients.find(function(x) {
           return x.ingredientId === String(item.ingredient_id || '');
         });
@@ -191,47 +350,108 @@ function getRecipeManagementData(token) {
           unitName: unit ? unit.unitName : 'ไม่พบหน่วย',
           wastePercent: Number(item.waste_percent || 0)
         };
+
       });
 
+    const oldYieldUnit = units.find(function(unit) {
+      return unit.unitId === String(row.yield_unit_id || '');
+    });
+
     return {
+
       recipeId: recipeId,
-      menuId: String(row.menu_id || ''),
+
+      menuId: menuId,
+
       menuName: menu ? menu.menuName : '',
+
       recipeName: String(row.recipe_name || ''),
+
       yieldQuantity: Number(row.yield_quantity || 1),
+
       yieldUnitId: String(row.yield_unit_id || ''),
+
+      yieldUnitName: String(
+        row.yield_unit_name ||
+        (oldYieldUnit ? oldYieldUnit.unitName : '')
+      ),
+
+      variantModifierId: String(
+        row.variant_modifier_id || ''
+      ),
+
+      variantOptionId: String(
+        row.variant_option_id || ''
+      ),
+
+      variantModifierName: String(
+        row.variant_modifier_name || ''
+      ),
+
+      variantOptionName: String(
+        row.variant_option_name || ''
+      ),
+
       isActive: recipeManagementIsActive_(row.is_active),
+
       createdAt: recipeManagementDate_(row.created_at),
+
       updatedAt: recipeManagementDate_(row.updated_at),
+
       items: items
+
     };
+
   });
+
 
   recipes.sort(function(a, b) {
-    return a.menuName.localeCompare(b.menuName, 'th');
+
+    const menuCompare = a.menuName.localeCompare(
+      b.menuName,
+      'th'
+    );
+
+    if (menuCompare !== 0) return menuCompare;
+
+    return a.variantOptionName.localeCompare(
+      b.variantOptionName,
+      'th'
+    );
+
   });
 
+
   return {
+
     success: true,
+
     canEdit: recipeManagementHasPermission_(
       session,
       'RECIPE_EDIT'
     ),
+
     menus: menus,
+
     ingredients: ingredients,
+
     units: units,
+
+    menuOptionGroups: menuOptionGroups,
+
     recipes: recipes
+
   };
+
 }
 
 
-/**
- * บันทึกสูตรอาหาร
- *
- * ทุกครั้งที่บันทึกจะสร้างเวอร์ชันใหม่
- * สูตรเก่าจะถูกเก็บไว้ ไม่เขียนทับรายการเดิม
- */
+/* =========================================================
+   SAVE RECIPE
+========================================================= */
+
 function saveRecipeForSession(token, data) {
+
   const session = requireUserPermission(token, 'RECIPE_EDIT');
 
   if (!data || typeof data !== 'object') {
@@ -243,10 +463,29 @@ function saveRecipeForSession(token, data) {
   ).trim();
 
   const menuId = String(data.menuId || '').trim();
-  const recipeName = String(data.recipeName || '').trim();
+
+  const recipeName = String(
+    data.recipeName || ''
+  ).trim();
+
   const yieldQuantity = Number(data.yieldQuantity);
-  const yieldUnitId = String(data.yieldUnitId || '').trim();
-  const items = Array.isArray(data.items) ? data.items : [];
+
+  const yieldUnitName = String(
+    data.yieldUnitName || ''
+  ).trim();
+
+  const variantModifierId = String(
+    data.variantModifierId || ''
+  ).trim();
+
+  const variantOptionId = String(
+    data.variantOptionId || ''
+  ).trim();
+
+  const items = Array.isArray(data.items)
+    ? data.items
+    : [];
+
 
   if (!menuId) {
     throw new Error('กรุณาเลือกเมนูอาหาร');
@@ -260,13 +499,18 @@ function saveRecipeForSession(token, data) {
     throw new Error('จำนวนผลผลิตต้องมากกว่า 0');
   }
 
-  if (!yieldUnitId) {
-    throw new Error('กรุณาเลือกหน่วยผลผลิต');
+  if (!yieldUnitName) {
+    throw new Error('กรุณากรอกหน่วยผลผลิต เช่น จาน ถ้วย หรือถุง');
+  }
+
+  if (yieldUnitName.length > 50) {
+    throw new Error('หน่วยผลผลิตต้องไม่เกิน 50 ตัวอักษร');
   }
 
   if (!items.length) {
     throw new Error('กรุณาเพิ่มวัตถุดิบอย่างน้อย 1 รายการ');
   }
+
 
   const ss = getRestaurantSetupSpreadsheet_();
 
@@ -300,20 +544,111 @@ function saveRecipeForSession(token, data) {
     RECIPE_MANAGEMENT_CONFIG.UNIT_HEADERS
   );
 
+
+  /* -------------------------
+     VERIFY MENU
+  ------------------------- */
+
   const menu = recipeManagementRead_(menuSheet).find(function(row) {
+
     return String(row.menu_id || '') === menuId &&
       String(row.restaurant_id || '') === restaurantId &&
       recipeManagementIsActive_(row.is_active);
+
   });
 
   if (!menu) {
     throw new Error('ไม่พบเมนูอาหารหรือเมนูถูกปิดใช้งาน');
   }
 
+
+  /* -------------------------
+     VERIFY VARIANT OPTION
+  ------------------------- */
+
+  let variantModifierName = '';
+  let variantOptionName = '';
+
+  if (variantOptionId) {
+
+    if (!variantModifierId) {
+      throw new Error('ไม่พบกลุ่มตัวเลือกของขนาดอาหาร');
+    }
+
+    const modifierSheet = recipeManagementGetSheet_(
+      ss,
+      'Modifiers',
+      RECIPE_MANAGEMENT_CONFIG.MODIFIER_HEADERS
+    );
+
+    const optionSheet = recipeManagementGetSheet_(
+      ss,
+      'ModifierOptions',
+      RECIPE_MANAGEMENT_CONFIG.OPTION_HEADERS
+    );
+
+    const menuModifierSheet = recipeManagementGetSheet_(
+      ss,
+      'MenuModifiers',
+      RECIPE_MANAGEMENT_CONFIG.MENU_MODIFIER_HEADERS
+    );
+
+    const modifier = recipeManagementRead_(modifierSheet).find(function(row) {
+
+      return String(row.modifier_id || '') === variantModifierId &&
+        String(row.restaurant_id || '') === restaurantId &&
+        recipeManagementIsActive_(row.is_active);
+
+    });
+
+    if (!modifier) {
+      throw new Error('ไม่พบกลุ่มตัวเลือกหรือกลุ่มตัวเลือกถูกปิดใช้งาน');
+    }
+
+    const option = recipeManagementRead_(optionSheet).find(function(row) {
+
+      return String(row.option_id || '') === variantOptionId &&
+        String(row.modifier_id || '') === variantModifierId &&
+        recipeManagementIsActive_(row.is_active);
+
+    });
+
+    if (!option) {
+      throw new Error('ไม่พบตัวเลือกขนาดหรือถูกปิดใช้งาน');
+    }
+
+    const linked = recipeManagementRead_(menuModifierSheet).some(function(row) {
+
+      return String(row.menu_id || '') === menuId &&
+        String(row.modifier_id || '') === variantModifierId &&
+        recipeManagementIsActive_(row.is_active);
+
+    });
+
+    if (!linked) {
+      throw new Error('กลุ่มตัวเลือกนี้ไม่ได้ผูกอยู่กับเมนูที่เลือก');
+    }
+
+    variantModifierName = String(modifier.modifier_name || '');
+    variantOptionName = String(option.option_name || '');
+
+  } else if (variantModifierId) {
+
+    throw new Error('กรุณาเลือกตัวเลือกขนาดอาหาร');
+
+  }
+
+
+  /* -------------------------
+     INGREDIENTS AND UNITS
+  ------------------------- */
+
   const ingredientRows = recipeManagementRead_(ingredientSheet)
     .filter(function(row) {
+
       return String(row.restaurant_id || '') === restaurantId &&
         recipeManagementIsActive_(row.is_active);
+
     });
 
   const unitRows = recipeManagementRead_(unitSheet)
@@ -321,32 +656,36 @@ function saveRecipeForSession(token, data) {
       return recipeManagementIsActive_(row.is_active);
     });
 
-  const yieldUnit = unitRows.find(function(row) {
-    return String(row.unit_id || '') === yieldUnitId;
-  });
-
-  if (!yieldUnit) {
-    throw new Error('หน่วยผลผลิตไม่มีอยู่หรือถูกปิดใช้งาน');
-  }
 
   const cleanItems = [];
   const usedIngredientIds = {};
 
+
   items.forEach(function(item, index) {
+
     const ingredientId = String(
       item.ingredientId || ''
     ).trim();
 
-    const unitId = String(item.unitId || '').trim();
+    const unitId = String(
+      item.unitId || ''
+    ).trim();
+
     const quantity = Number(item.quantityRequired);
+
     const waste = Number(item.wastePercent || 0);
 
+
     if (!ingredientId) {
-      throw new Error('กรุณาเลือกวัตถุดิบรายการที่ ' + (index + 1));
+      throw new Error(
+        'กรุณาเลือกวัตถุดิบรายการที่ ' + (index + 1)
+      );
     }
 
     if (!unitId) {
-      throw new Error('กรุณาเลือกหน่วยรายการที่ ' + (index + 1));
+      throw new Error(
+        'กรุณาเลือกหน่วยรายการที่ ' + (index + 1)
+      );
     }
 
     if (!Number.isFinite(quantity) || quantity <= 0) {
@@ -364,11 +703,16 @@ function saveRecipeForSession(token, data) {
     }
 
     if (usedIngredientIds[ingredientId]) {
-      throw new Error('มีวัตถุดิบซ้ำในสูตร กรุณารวมเป็นรายการเดียว');
+      throw new Error(
+        'มีวัตถุดิบซ้ำในสูตร กรุณารวมเป็นรายการเดียว'
+      );
     }
 
+
     const ingredient = ingredientRows.find(function(row) {
+
       return String(row.ingredient_id || '') === ingredientId;
+
     });
 
     if (!ingredient) {
@@ -378,8 +722,11 @@ function saveRecipeForSession(token, data) {
       );
     }
 
+
     const unit = unitRows.find(function(row) {
+
       return String(row.unit_id || '') === unitId;
+
     });
 
     if (!unit) {
@@ -389,42 +736,75 @@ function saveRecipeForSession(token, data) {
       );
     }
 
-    if (
-      String(unit.base_unit_id || '') !==
-      String(ingredient.base_unit_id || '')
-    ) {
+
+    const ingredientBase = recipeManagementGetBaseUnitId_(
+      ingredient.base_unit_id,
+      unitRows
+    );
+
+    const selectedUnitBase = recipeManagementGetBaseUnitId_(
+      unit.unit_id,
+      unitRows
+    );
+
+    if (!ingredientBase || !selectedUnitBase ||
+        ingredientBase !== selectedUnitBase) {
+
       throw new Error(
-        'หน่วยของวัตถุดิบ "' +
-        String(ingredient.ingredient_name || '') +
-        '" ไม่ตรงกับหน่วยหลักของวัตถุดิบ'
+        'หน่วย "' + String(unit.unit_name || '') +
+        '" ไม่สามารถใช้กับวัตถุดิบ "' +
+        String(ingredient.ingredient_name || '') + '" ได้'
       );
+
     }
+
 
     usedIngredientIds[ingredientId] = true;
 
     cleanItems.push({
+
       ingredientId: ingredientId,
+
       quantityRequired: quantity,
+
       unitId: unitId,
+
       wastePercent: waste
+
     });
+
   });
 
+
+  /* -------------------------
+     SAVE NEW RECIPE VERSION
+  ------------------------- */
+
   const lock = LockService.getScriptLock();
+
   lock.waitLock(30000);
 
   try {
+
     const now = new Date();
 
     const existingRecipes = recipeManagementRead_(recipeSheet);
+
+
+    // สูตรเดิมที่ถือว่าเป็นสูตรเดียวกัน:
+    // เมนูเดียวกัน + ตัวเลือกขนาดเดียวกัน
     const activeRecipe = existingRecipes.find(function(row) {
+
       return String(row.menu_id || '') === menuId &&
+        String(row.variant_option_id || '') === variantOptionId &&
         recipeManagementIsActive_(row.is_active);
+
     });
 
-    // ปิดใช้งานเวอร์ชันก่อนหน้า แต่เก็บข้อมูลเดิมทั้งหมดไว้
+
+    // ปิดเฉพาะสูตรเวอร์ชันก่อนหน้าของขนาดเดียวกัน
     if (activeRecipe) {
-      const headers = recipeManagementHeaders_(recipeSheet);
+
       const activeRow = recipeManagementFindRow_(
         recipeSheet,
         'recipe_id',
@@ -432,71 +812,129 @@ function saveRecipeForSession(token, data) {
       );
 
       if (activeRow > 0) {
+
+        const headers = recipeManagementHeaders_(recipeSheet);
+
         const activeCol = headers.indexOf('is_active') + 1;
+
         const updatedCol = headers.indexOf('updated_at') + 1;
 
-        recipeSheet.getRange(activeRow, activeCol).setValue(false);
+        recipeSheet.getRange(
+          activeRow,
+          activeCol
+        ).setValue(false);
 
         if (updatedCol > 0) {
-          recipeSheet.getRange(activeRow, updatedCol).setValue(now);
+
+          recipeSheet.getRange(
+            activeRow,
+            updatedCol
+          ).setValue(now);
+
         }
+
       }
+
     }
 
+
     const newRecipeId = recipeManagementCreateId_('RCP');
+
 
     recipeManagementAppendObject_(
       recipeSheet,
       RECIPE_MANAGEMENT_CONFIG.RECIPE_HEADERS,
       {
+
         recipe_id: newRecipeId,
+
         menu_id: menuId,
+
         recipe_name: recipeName,
+
         yield_quantity: yieldQuantity,
-        yield_unit_id: yieldUnitId,
+
+        // สูตรใหม่ใช้หน่วยผลผลิตแบบข้อความ
+        // คอลัมน์เดิมยังคงไว้เพื่อรองรับข้อมูลเก่า
+        yield_unit_id: '',
+
         is_active: true,
+
         created_at: now,
-        updated_at: now
+
+        updated_at: now,
+
+        yield_unit_name: yieldUnitName,
+
+        variant_modifier_id: variantModifierId,
+
+        variant_option_id: variantOptionId,
+
+        variant_modifier_name: variantModifierName,
+
+        variant_option_name: variantOptionName
+
       }
     );
 
+
     cleanItems.forEach(function(item) {
+
       recipeManagementAppendObject_(
         itemSheet,
         RECIPE_MANAGEMENT_CONFIG.ITEM_HEADERS,
         {
+
           recipe_item_id: recipeManagementCreateId_('RPI'),
+
           recipe_id: newRecipeId,
+
           ingredient_id: item.ingredientId,
+
           quantity_required: item.quantityRequired,
+
           unit_id: item.unitId,
+
           waste_percent: item.wastePercent,
+
           created_at: now
+
         }
       );
+
     });
+
 
     SpreadsheetApp.flush();
 
+
     return {
+
       success: true,
+
       recipeId: newRecipeId,
+
       message: activeRecipe
-        ? 'บันทึกสูตรเวอร์ชันใหม่แล้ว โดยเก็บสูตรเดิมไว้ในประวัติ'
+        ? 'บันทึกสูตรเวอร์ชันใหม่แล้ว โดยเก็บประวัติสูตรเดิมไว้'
         : 'บันทึกสูตรอาหารเรียบร้อยแล้ว'
+
     };
 
   } finally {
+
     lock.releaseLock();
+
   }
+
 }
 
 
-/**
- * ปิดใช้งานสูตรปัจจุบัน
- * ไม่ลบสูตรหรือประวัติเดิม
- */
+/* =========================================================
+   DISABLE RECIPE
+========================================================= */
+
 function disableRecipeForSession(token, recipeId) {
+
   requireUserPermission(token, 'RECIPE_EDIT');
 
   recipeId = String(recipeId || '').trim();
@@ -520,24 +958,37 @@ function disableRecipeForSession(token, recipeId) {
   );
 
   const session = authFindAndValidateSession_(token);
-  const restaurantId = String(session.user.restaurantId || '');
+
+  const restaurantId = String(
+    session.user.restaurantId || ''
+  );
 
   const menuIds = {};
+
   recipeManagementRead_(menuSheet).forEach(function(row) {
+
     if (String(row.restaurant_id || '') === restaurantId) {
+
       menuIds[String(row.menu_id || '')] = true;
+
     }
+
   });
 
+
   const recipes = recipeManagementRead_(recipeSheet);
+
   const recipe = recipes.find(function(row) {
+
     return String(row.recipe_id || '') === recipeId &&
       menuIds[String(row.menu_id || '')];
+
   });
 
   if (!recipe) {
     throw new Error('ไม่พบสูตรอาหารนี้');
   }
+
 
   const rowNumber = recipeManagementFindRow_(
     recipeSheet,
@@ -549,121 +1000,260 @@ function disableRecipeForSession(token, recipeId) {
     throw new Error('ไม่พบแถวข้อมูลสูตรอาหาร');
   }
 
+
   const headers = recipeManagementHeaders_(recipeSheet);
+
   const activeCol = headers.indexOf('is_active') + 1;
+
   const updatedCol = headers.indexOf('updated_at') + 1;
 
   if (activeCol < 1) {
     throw new Error('ไม่พบคอลัมน์ is_active');
   }
 
-  recipeSheet.getRange(rowNumber, activeCol).setValue(false);
+
+  recipeSheet.getRange(
+    rowNumber,
+    activeCol
+  ).setValue(false);
+
 
   if (updatedCol > 0) {
-    recipeSheet.getRange(rowNumber, updatedCol).setValue(new Date());
+
+    recipeSheet.getRange(
+      rowNumber,
+      updatedCol
+    ).setValue(new Date());
+
   }
+
 
   SpreadsheetApp.flush();
 
+
   return {
+
     success: true,
+
     message: 'ปิดใช้งานสูตรแล้ว โดยยังเก็บประวัติสูตรไว้'
+
   };
+
 }
 
 
 /* =========================================================
- * PRIVATE HELPERS
- * ใช้ชื่อเฉพาะ Recipe เพื่อหลีกเลี่ยงชนกับไฟล์อื่น
- * ========================================================= */
+   UNIT COMPATIBILITY
+========================================================= */
+
+/**
+ * คืนค่า ID ของหน่วยหลัก
+ *
+ * ตัวอย่าง:
+ * UNIT_KG -> UNIT_G
+ * UNIT_G  -> UNIT_G
+ *
+ * รองรับกรณีข้อมูล base_unit_id ว่าง
+ * โดยถือว่า unit_id เป็นหน่วยหลักของตัวเอง
+ */
+function recipeManagementGetBaseUnitId_(unitId, unitRows) {
+
+  let currentId = String(unitId || '').trim();
+
+  if (!currentId) return '';
+
+  const visited = {};
+
+  for (let i = 0; i < 20; i++) {
+
+    if (visited[currentId]) {
+      return '';
+    }
+
+    visited[currentId] = true;
+
+    const current = unitRows.find(function(unit) {
+
+      return String(unit.unit_id || '').trim() === currentId;
+
+    });
+
+    if (!current) {
+      return currentId;
+    }
+
+    const nextId = String(
+      current.base_unit_id || ''
+    ).trim();
+
+    if (!nextId || nextId === currentId) {
+      return currentId;
+    }
+
+    currentId = nextId;
+
+  }
+
+  return '';
+
+}
+
+
+/* =========================================================
+   PRIVATE HELPERS
+========================================================= */
 
 function recipeManagementGetSheet_(ss, name, requiredHeaders) {
+
   const sheet = ss.getSheetByName(name);
 
   if (!sheet) {
     throw new Error('ไม่พบชีต ' + name);
   }
 
-  const headers = recipeManagementHeaders_(sheet);
+
+  let headers = recipeManagementHeaders_(sheet);
+
+
+  // เพิ่มคอลัมน์ใหม่เฉพาะชีต Recipes
+  // ไม่ลบ ไม่ย้าย และไม่เขียนทับข้อมูลเดิม
+  if (name === 'Recipes') {
+
+    requiredHeaders.forEach(function(header) {
+
+      if (headers.indexOf(header) < 0) {
+
+        const newColumn = sheet.getLastColumn() + 1;
+
+        sheet.getRange(
+          1,
+          newColumn
+        ).setValue(header);
+
+        headers.push(header);
+
+      }
+
+    });
+
+  }
+
 
   requiredHeaders.forEach(function(header) {
+
     if (headers.indexOf(header) < 0) {
+
       throw new Error(
         'ชีต ' + name + ' ไม่มีคอลัมน์ ' + header
       );
+
     }
+
   });
 
+
   return sheet;
+
 }
 
 
 function recipeManagementHeaders_(sheet) {
+
   if (sheet.getLastColumn() < 1) return [];
 
   return sheet.getRange(
-    1, 1, 1, sheet.getLastColumn()
+    1,
+    1,
+    1,
+    sheet.getLastColumn()
   ).getDisplayValues()[0].map(function(value) {
+
     return String(value || '').trim();
+
   });
+
 }
 
 
 function recipeManagementRead_(sheet) {
+
   const values = sheet.getDataRange().getValues();
 
   if (values.length < 2) return [];
 
   const headers = values[0].map(function(value) {
+
     return String(value || '').trim();
+
   });
 
   return values.slice(1).map(function(row) {
+
     const object = {};
 
     headers.forEach(function(header, index) {
+
       object[header] = row[index];
+
     });
 
     return object;
+
   });
+
 }
 
 
 function recipeManagementAppendObject_(sheet, expectedHeaders, object) {
+
   const headers = recipeManagementHeaders_(sheet);
 
   const row = headers.map(function(header) {
+
     return object[header] !== undefined
       ? object[header]
       : '';
+
   });
 
   sheet.appendRow(row);
+
 }
 
 
 function recipeManagementFindRow_(sheet, keyName, keyValue) {
+
   const values = sheet.getDataRange().getValues();
 
   if (values.length < 2) return -1;
 
   const headers = values[0].map(String);
+
   const keyIndex = headers.indexOf(keyName);
 
   if (keyIndex < 0) return -1;
 
+
   for (let i = 1; i < values.length; i++) {
-    if (String(values[i][keyIndex] || '') === String(keyValue)) {
+
+    if (
+      String(values[i][keyIndex] || '') ===
+      String(keyValue)
+    ) {
+
       return i + 1;
+
     }
+
   }
 
   return -1;
+
 }
 
 
 function recipeManagementIsActive_(value) {
+
   const text = String(value || '').trim().toUpperCase();
 
   return value === true ||
@@ -671,18 +1261,22 @@ function recipeManagementIsActive_(value) {
     text === '1' ||
     text === 'ACTIVE' ||
     text === 'เปิดใช้งาน';
+
 }
 
 
 function recipeManagementHasPermission_(session, permission) {
+
   const permissions = session.permissions || [];
 
   return permissions.indexOf('*') >= 0 ||
     permissions.indexOf(permission) >= 0;
+
 }
 
 
 function recipeManagementDate_(value) {
+
   if (!value) return '';
 
   const date = value instanceof Date
@@ -696,10 +1290,13 @@ function recipeManagementDate_(value) {
     'Asia/Bangkok',
     'dd/MM/yyyy HH:mm'
   );
+
 }
 
 
 function recipeManagementCreateId_(prefix) {
+
   return prefix + '_' +
     Utilities.getUuid().replace(/-/g, '').toUpperCase();
+
 }

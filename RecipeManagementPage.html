@@ -1,13 +1,13 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="th">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -21,8 +21,7 @@
       margin: 24px auto;
     }
 
-    .topbar,
-    .toolbar {
+    .topbar, .toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -30,21 +29,13 @@
       flex-wrap: wrap;
     }
 
-    h1 {
-      margin: 0 0 6px;
-      font-size: 25px;
-    }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    h2 { margin: 0; font-size: 19px; }
 
-    h2 {
-      margin: 0;
-      font-size: 19px;
-    }
-
-    .sub,
-    .hint,
-    .muted {
+    .sub, .hint, .muted {
       color: #6b7280;
       font-size: 13px;
+      line-height: 1.5;
     }
 
     .panel {
@@ -64,25 +55,11 @@
       font-weight: 600;
     }
 
-    button:disabled {
-      opacity: .55;
-      cursor: not-allowed;
-    }
+    button:disabled { opacity: .55; cursor: not-allowed; }
 
-    .primary {
-      background: #1769aa;
-      color: white;
-    }
-
-    .secondary {
-      background: #e5e7eb;
-      color: #202124;
-    }
-
-    .danger {
-      background: #fee2e2;
-      color: #991b1b;
-    }
+    .primary { background: #1769aa; color: white; }
+    .secondary { background: #e5e7eb; color: #202124; }
+    .danger { background: #fee2e2; color: #991b1b; }
 
     .message {
       display: none;
@@ -130,22 +107,16 @@
       flex-wrap: wrap;
     }
 
-    .recipe-name {
-      font-weight: 700;
-      font-size: 16px;
-    }
+    .recipe-name { font-weight: 700; font-size: 16px; }
 
     .recipe-meta {
       color: #6b7280;
       font-size: 13px;
       margin-top: 5px;
+      line-height: 1.6;
     }
 
-    .actions {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-    }
+    .actions { display: flex; gap: 7px; flex-wrap: wrap; }
 
     .status {
       display: inline-block;
@@ -155,18 +126,10 @@
       margin-left: 6px;
     }
 
-    .active {
-      color: #166534;
-      background: #dcfce7;
-    }
+    .active { color: #166534; background: #dcfce7; }
+    .inactive { color: #6b7280; background: #e5e7eb; }
 
-    .inactive {
-      color: #6b7280;
-      background: #e5e7eb;
-    }
-
-    .loading,
-    .empty {
+    .loading, .empty {
       text-align: center;
       padding: 30px 12px;
       color: #6b7280;
@@ -190,9 +153,7 @@
       padding: 20px;
     }
 
-    .field {
-      margin-top: 15px;
-    }
+    .field { margin-top: 15px; }
 
     label {
       display: block;
@@ -201,8 +162,7 @@
       margin-bottom: 6px;
     }
 
-    input,
-    select {
+    input, select {
       width: 100%;
       min-width: 0;
       padding: 10px;
@@ -229,9 +189,7 @@
       margin-top: 10px;
     }
 
-    .ingredient-row label {
-      font-size: 12px;
-    }
+    .ingredient-row label { font-size: 12px; }
 
     .modal-actions {
       display: flex;
@@ -247,45 +205,35 @@
       border-bottom: 1px solid #e5e7eb;
     }
 
+    .variant-box {
+      padding: 13px;
+      margin-top: 15px;
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 9px;
+    }
+
+    .variant-box .hint { margin-top: 6px; }
+
     @media (max-width: 650px) {
       .page {
         width: calc(100% - 20px);
         margin: 14px auto;
       }
 
-      .panel {
-        padding: 13px;
-      }
+      .panel { padding: 13px; }
+      .two-col { grid-template-columns: 1fr; gap: 0; }
 
-      .two-col {
-        grid-template-columns: 1fr;
-        gap: 0;
-      }
+      .ingredient-row { grid-template-columns: 1fr 1fr; }
 
-      .ingredient-row {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      .ingredient-row .ingredient-select {
-        grid-column: 1 / -1;
-      }
-
+      .ingredient-row .ingredient-select,
       .ingredient-row .remove-wrap {
         grid-column: 1 / -1;
       }
 
-      .ingredient-row button {
-        width: 100%;
-      }
-
-      .modal {
-        padding: 15px;
-        margin: 8px auto;
-      }
-
-      .search {
-        max-width: none;
-      }
+      .ingredient-row button { width: 100%; }
+      .modal { padding: 15px; margin: 8px auto; }
+      .search { max-width: none; }
     }
   </style>
 </head>
@@ -298,7 +246,7 @@
     <div>
       <h1>จัดการสูตรอาหาร</h1>
       <div class="sub">
-        กำหนดวัตถุดิบและปริมาณที่ใช้ในแต่ละเมนู
+        กำหนดวัตถุดิบ ขนาดอาหาร และผลผลิตของแต่ละเมนู
       </div>
     </div>
 
@@ -361,7 +309,9 @@
 
       <div class="field">
         <label for="menuId">เมนูอาหาร *</label>
-        <select id="menuId" required></select>
+        <select id="menuId" required onchange="updateVariantOptions()">
+          <option value="">เลือกเมนู</option>
+        </select>
       </div>
 
       <div class="field">
@@ -371,6 +321,46 @@
           maxlength="150"
           required
           placeholder="เช่น สูตรมาตรฐาน">
+      </div>
+
+      <div class="variant-box">
+        <label>ขนาด / ตัวเลือกของเมนู</label>
+
+        <div class="two-col">
+
+          <div class="field">
+            <label for="variantModifierId">
+              กลุ่มตัวเลือก
+            </label>
+            <select
+              id="variantModifierId"
+              onchange="updateVariantOptions()">
+              <option value="">ไม่มีขนาด / ใช้สูตรพื้นฐาน</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="variantOptionId">
+              ตัวเลือกขนาด
+            </label>
+            <select id="variantOptionId">
+              <option value="">เลือกตัวเลือก</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="hint">
+          เลือกกลุ่มตัวเลือกที่ผูกกับเมนู เช่น ขนาด แล้วเลือก ปกติ หรือ พิเศษ
+          หากเมนูไม่มีขนาด ให้เว้นว่าง
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h2>จำนวนผลผลิต</h2>
+        <div class="hint">
+          ระบุว่าสูตรนี้ทำอาหารได้กี่จาน กี่ถ้วย หรือกี่ถุง
+        </div>
       </div>
 
       <div class="two-col">
@@ -387,8 +377,23 @@
         </div>
 
         <div class="field">
-          <label for="yieldUnitId">หน่วยผลผลิต *</label>
-          <select id="yieldUnitId" required></select>
+          <label for="yieldUnitName">หน่วยผลผลิต *</label>
+          <input
+            id="yieldUnitName"
+            maxlength="50"
+            list="yieldUnitSuggestions"
+            placeholder="เช่น จาน, ถ้วย, กล่อง"
+            required>
+          <datalist id="yieldUnitSuggestions">
+            <option value="จาน">
+            <option value="ถ้วย">
+            <option value="ชาม">
+            <option value="กล่อง">
+            <option value="ถุง">
+            <option value="แก้ว">
+            <option value="ชุด">
+            <option value="ชิ้น">
+          </datalist>
         </div>
 
       </div>
@@ -447,6 +452,7 @@
   let appToken = '';
   let recipeData = null;
 
+
   document.addEventListener('DOMContentLoaded', initialize);
 
 
@@ -487,7 +493,6 @@
           result.canEdit ? 'inline-block' : 'none';
 
         renderList();
-
       })
       .withFailureHandler(handleError)
       .getRecipeManagementData(appToken);
@@ -506,8 +511,9 @@
 
     const recipes = recipeData.recipes.filter(function(recipe) {
       return (
-        recipe.menuName.toLowerCase().includes(keyword) ||
-        recipe.recipeName.toLowerCase().includes(keyword)
+        String(recipe.menuName || '').toLowerCase().includes(keyword) ||
+        String(recipe.recipeName || '').toLowerCase().includes(keyword) ||
+        String(recipe.variantOptionName || '').toLowerCase().includes(keyword)
       );
     });
 
@@ -541,10 +547,18 @@
 
       const meta = document.createElement('div');
       meta.className = 'recipe-meta';
+
+      const variant = recipe.variantOptionName
+        ? ' · ขนาด ' + recipe.variantOptionName
+        : ' · สูตรพื้นฐาน';
+
       meta.textContent =
         recipe.recipeName +
-        ' · วัตถุดิบ ' + recipe.items.length + ' รายการ' +
-        ' · ผลผลิต ' + recipe.yieldQuantity;
+        variant +
+        ' · ผลผลิต ' +
+        recipe.yieldQuantity + ' ' +
+        (recipe.yieldUnitName || '') +
+        ' · วัตถุดิบ ' + recipe.items.length + ' รายการ';
 
       info.appendChild(name);
       info.appendChild(meta);
@@ -585,13 +599,22 @@
       'เพิ่มสูตรอาหาร';
 
     document.getElementById('recipeForm').reset();
+
     document.getElementById('yieldQuantity').value = '1';
 
     populateMenus('');
-    populateYieldUnits('');
+
+    document.getElementById('variantModifierId').innerHTML =
+      '<option value="">ไม่มีขนาด / ใช้สูตรพื้นฐาน</option>';
+
+    document.getElementById('variantOptionId').innerHTML =
+      '<option value="">เลือกตัวเลือก</option>';
+
     document.getElementById('ingredientRows').textContent = '';
 
     addIngredientRow();
+
+    document.getElementById('menuId').disabled = false;
 
     document.getElementById('modalBackdrop').style.display = 'block';
   }
@@ -608,13 +631,17 @@
       'แก้ไขสูตรอาหาร — สร้างเวอร์ชันใหม่';
 
     populateMenus(recipe.menuId);
+
     document.getElementById('recipeName').value =
       recipe.recipeName;
 
     document.getElementById('yieldQuantity').value =
       recipe.yieldQuantity;
 
-    populateYieldUnits(recipe.yieldUnitId);
+    document.getElementById('yieldUnitName').value =
+      recipe.yieldUnitName || '';
+
+    updateVariantOptions(recipe.variantModifierId, recipe.variantOptionId);
 
     const container = document.getElementById('ingredientRows');
     container.textContent = '';
@@ -623,11 +650,12 @@
       addIngredientRow(item);
     });
 
-    if (!recipe.items.length) {
-      addIngredientRow();
-    }
+    if (!recipe.items.length) addIngredientRow();
 
     document.getElementById('menuId').disabled = true;
+    document.getElementById('variantModifierId').disabled = true;
+    document.getElementById('variantOptionId').disabled = true;
+
     document.getElementById('modalBackdrop').style.display = 'block';
   }
 
@@ -635,6 +663,11 @@
   function populateMenus(selected) {
     const select = document.getElementById('menuId');
     select.textContent = '';
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'เลือกเมนู';
+    select.appendChild(placeholder);
 
     recipeData.menus.forEach(function(menu) {
       const option = document.createElement('option');
@@ -644,22 +677,97 @@
     });
 
     if (selected) select.value = selected;
+
     select.disabled = false;
+    updateVariantOptions();
   }
 
 
-  function populateYieldUnits(selected) {
-    const select = document.getElementById('yieldUnitId');
-    select.textContent = '';
+  function getMenuOptionGroups(menuId) {
+    return (recipeData.menuOptionGroups || []).filter(function(group) {
+      return group.menuId === menuId;
+    });
+  }
 
-    recipeData.units.forEach(function(unit) {
+
+  function updateVariantOptions(selectedModifier, selectedOption) {
+    const menuId = document.getElementById('menuId').value;
+
+    const modifierSelect = document.getElementById('variantModifierId');
+    const optionSelect = document.getElementById('variantOptionId');
+
+    const oldModifier = selectedModifier ||
+      modifierSelect.value;
+
+    modifierSelect.innerHTML =
+      '<option value="">ไม่มีขนาด / ใช้สูตรพื้นฐาน</option>';
+
+    optionSelect.innerHTML =
+      '<option value="">เลือกตัวเลือก</option>';
+
+    const groups = getMenuOptionGroups(menuId);
+
+    groups.forEach(function(group) {
       const option = document.createElement('option');
-      option.value = unit.unitId;
-      option.textContent = unit.unitName;
-      select.appendChild(option);
+      option.value = group.modifierId;
+      option.textContent = group.modifierName;
+      modifierSelect.appendChild(option);
     });
 
-    if (selected) select.value = selected;
+    if (oldModifier) modifierSelect.value = oldModifier;
+
+    const group = groups.find(function(item) {
+      return item.modifierId === modifierSelect.value;
+    });
+
+    if (!group) return;
+
+    group.options.forEach(function(item) {
+      const option = document.createElement('option');
+      option.value = item.optionId;
+      option.textContent = item.optionName;
+      optionSelect.appendChild(option);
+    });
+
+    if (selectedOption) {
+      optionSelect.value = selectedOption;
+    }
+  }
+
+
+  /**
+   * แปลงหน่วยที่เลือกไปยังหน่วยหลัก
+   *
+   * เช่น:
+   * UNIT_KG -> UNIT_G
+   * UNIT_G -> UNIT_G
+   */
+  function getUnitRoot(unitId) {
+    let currentId = String(unitId || '').trim();
+
+    const visited = {};
+
+    for (let i = 0; i < 20; i++) {
+      if (!currentId || visited[currentId]) return '';
+
+      visited[currentId] = true;
+
+      const unit = recipeData.units.find(function(item) {
+        return item.unitId === currentId;
+      });
+
+      if (!unit) return currentId;
+
+      const nextId = String(unit.baseUnitId || '').trim();
+
+      if (!nextId || nextId === currentId) {
+        return currentId;
+      }
+
+      currentId = nextId;
+    }
+
+    return '';
   }
 
 
@@ -695,6 +803,7 @@
     ingredientWrap.appendChild(ingredientSelect);
 
     const quantityWrap = document.createElement('div');
+
     const quantityLabel = document.createElement('label');
     quantityLabel.textContent = 'ปริมาณ';
 
@@ -710,6 +819,7 @@
     quantityWrap.appendChild(quantityInput);
 
     const unitWrap = document.createElement('div');
+
     const unitLabel = document.createElement('label');
     unitLabel.textContent = 'หน่วย';
 
@@ -721,6 +831,7 @@
     unitWrap.appendChild(unitSelect);
 
     const wasteWrap = document.createElement('div');
+
     const wasteLabel = document.createElement('label');
     wasteLabel.textContent = 'สูญเสีย %';
 
@@ -742,6 +853,7 @@
     removeButton.type = 'button';
     removeButton.className = 'danger';
     removeButton.textContent = 'ลบ';
+
     removeButton.onclick = function() {
       row.remove();
     };
@@ -774,7 +886,13 @@
       row.querySelector('.ingredientId').value;
 
     const unitSelect = row.querySelector('.unitId');
+
     unitSelect.textContent = '';
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'เลือกหน่วย';
+    unitSelect.appendChild(placeholder);
 
     const ingredient = recipeData.ingredients.find(function(item) {
       return item.ingredientId === ingredientId;
@@ -782,8 +900,18 @@
 
     if (!ingredient) return;
 
+    const ingredientRoot = getUnitRoot(ingredient.baseUnitId);
+
+    if (!ingredientRoot) {
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'ไม่พบหน่วยหลัก';
+      unitSelect.appendChild(option);
+      return;
+    }
+
     const compatibleUnits = recipeData.units.filter(function(unit) {
-      return unit.baseUnitId === ingredient.baseUnitId;
+      return getUnitRoot(unit.unitId) === ingredientRoot;
     });
 
     compatibleUnits.forEach(function(unit) {
@@ -811,22 +939,30 @@
     const items = rows.map(function(row) {
       return {
         ingredientId: row.querySelector('.ingredientId').value,
-        quantityRequired:
-          row.querySelector('.quantityRequired').value,
+        quantityRequired: row.querySelector('.quantityRequired').value,
         unitId: row.querySelector('.unitId').value,
-        wastePercent:
-          row.querySelector('.wastePercent').value
+        wastePercent: row.querySelector('.wastePercent').value
       };
     });
 
     const data = {
       menuId: document.getElementById('menuId').value,
+
       recipeName:
         document.getElementById('recipeName').value.trim(),
+
       yieldQuantity:
         document.getElementById('yieldQuantity').value,
-      yieldUnitId:
-        document.getElementById('yieldUnitId').value,
+
+      yieldUnitName:
+        document.getElementById('yieldUnitName').value.trim(),
+
+      variantModifierId:
+        document.getElementById('variantModifierId').value,
+
+      variantOptionId:
+        document.getElementById('variantOptionId').value,
+
       items: items
     };
 
@@ -835,8 +971,32 @@
       return;
     }
 
+    if (!data.yieldUnitName) {
+      showMessage('กรุณาระบุหน่วยผลผลิต เช่น จาน หรือถ้วย', 'error');
+      return;
+    }
+
+    if (data.variantModifierId && !data.variantOptionId) {
+      showMessage('กรุณาเลือกตัวเลือกขนาดอาหาร', 'error');
+      return;
+    }
+
+    if (!data.variantModifierId && data.variantOptionId) {
+      showMessage('กรุณาเลือกกลุ่มตัวเลือกขนาดด้วย', 'error');
+      return;
+    }
+
     if (!items.length) {
       showMessage('กรุณาเพิ่มวัตถุดิบอย่างน้อย 1 รายการ', 'error');
+      return;
+    }
+
+    const invalidUnit = items.some(function(item) {
+      return !item.ingredientId || !item.unitId;
+    });
+
+    if (invalidUnit) {
+      showMessage('กรุณาเลือกวัตถุดิบและหน่วยให้ครบทุกแถว', 'error');
       return;
     }
 
@@ -890,12 +1050,16 @@
 
   function closeModal() {
     document.getElementById('modalBackdrop').style.display = 'none';
+
     document.getElementById('menuId').disabled = false;
+    document.getElementById('variantModifierId').disabled = false;
+    document.getElementById('variantOptionId').disabled = false;
   }
 
 
   function showMessage(message, type) {
     const el = document.getElementById('message');
+
     el.className = 'message ' + type;
     el.textContent = message;
 
