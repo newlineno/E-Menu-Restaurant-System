@@ -1,6 +1,13 @@
+
 /**
  * E-MENU — WEB APP ENTRY
- * Stage 4.3
+ * Stage 5.2
+ *
+ * หน้าที่:
+ * - กำหนดเส้นทางหน้า Web App
+ * - เปิดหน้า Login และหน้าจัดการระบบ
+ * - รองรับหน้า Order Management
+ * - ส่ง APP_URL ให้ HTML Template
  */
 
 function doGet(e) {
@@ -42,6 +49,10 @@ function doGet(e) {
   } else if (page === 'recipes') {
     fileName = 'RecipeManagementPage';
     title = 'E-Menu — จัดการสูตรอาหาร';
+
+  } else if (page === 'orders') {
+    fileName = 'OrderManagementPage';
+    title = 'E-Menu — รายการสั่งอาหาร';
   }
 
   const template = HtmlService.createTemplateFromFile(
