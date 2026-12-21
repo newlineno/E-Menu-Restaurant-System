@@ -501,7 +501,26 @@
     });
 
     function checkExistingSession() {
-      const token = sessionStorage.getItem(SESSION_KEY);
+      const hashParams = new URLSearchParams(
+        window.location.hash.substring(1)
+      );
+
+      const tokenFromUrl = hashParams.get('session') || '';
+
+      const token = tokenFromUrl ||
+        sessionStorage.getItem(SESSION_KEY) ||
+        '';
+
+      if (tokenFromUrl) {
+        sessionStorage.setItem(SESSION_KEY, tokenFromUrl);
+
+        // ล้าง Token ออกจาก URL หลังรับค่าแล้ว
+        window.history.replaceState(
+          null,
+          document.title,
+          window.location.pathname + window.location.search
+        );
+      }
 
       if (!token) {
         showLogin();

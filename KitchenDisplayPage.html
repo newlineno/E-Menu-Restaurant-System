@@ -646,9 +646,12 @@
 
       document.getElementById('backButton')
         .addEventListener('click', function() {
-          window.location.href = APP_URL;
-        });
+          const sessionHash = currentToken
+            ? '#session=' + encodeURIComponent(currentToken)
+            : '';
 
+          window.location.href = APP_URL + sessionHash;
+        });
       document.querySelectorAll('.filter-btn')
         .forEach(function(button) {
           button.addEventListener('click', function() {
