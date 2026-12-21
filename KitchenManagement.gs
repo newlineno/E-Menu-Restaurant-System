@@ -1,4 +1,3 @@
-
 /**
  * E-MENU — KITCHEN MANAGEMENT
  * Stage 6.1
@@ -928,7 +927,6 @@ function kitchenDeductRecipeForTicket_(
         continue;
       }
 
-      
       const newBalance = Math.max(
         0,
         currentBalance - take
@@ -972,26 +970,6 @@ function kitchenDeductRecipeForTicket_(
         SpreadsheetApp.flush();
         throw error;
       }
-
-      // เก็บข้อมูล Movement ที่สร้างแล้วไว้ในรอบนี้
-      movementRows.push({
-        movement_id: movementId,
-        branch_id: branchId,
-        ingredient_id: ingredientId,
-        lot_id: lotId,
-        movement_type: 'RECIPE_OUT',
-        quantity_in: 0,
-        quantity_out: take,
-        reference_type: 'KITCHEN_TICKET',
-        reference_id: ticketId,
-        idempotency_key: idempotencyKey
-      });
-
-      lot.quantity_remaining = newBalance;
-
-      remainingToDeduct -= take;
-      totalDeducted += take;
-
 
       // เก็บข้อมูล Movement ที่สร้างแล้วไว้ในรอบนี้
       movementRows.push({
