@@ -618,7 +618,28 @@
 
     document.addEventListener('DOMContentLoaded', function() {
 
-      currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+      const hashParams = new URLSearchParams(
+        window.location.hash.substring(1)
+      );
+
+      const tokenFromUrl = hashParams.get('session') || '';
+
+      currentToken = tokenFromUrl ||
+        sessionStorage.getItem(SESSION_KEY) ||
+        '';
+
+      if (currentToken) {
+        sessionStorage.setItem(SESSION_KEY, currentToken);
+      }
+
+      // ล้าง Token ออกจาก URL หลังรับค่าแล้ว
+      if (tokenFromUrl) {
+        window.history.replaceState(
+          null,
+          document.title,
+          window.location.pathname + window.location.search
+        );
+      }
 
       document.getElementById('refreshButton')
         .addEventListener('click', loadTickets);

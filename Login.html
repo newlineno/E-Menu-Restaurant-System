@@ -846,13 +846,22 @@
     }
 
     function openAppPage(page) {
-      const baseUrl = APP_URL ||
-        window.location.href.split('?')[0].split('#')[0];
+  const baseUrl = APP_URL ||
+    window.location.href.split('?')[0].split('#')[0];
 
-      window.top.location.href =
-        baseUrl + '?page=' + encodeURIComponent(page);
-    }
+  const token = currentToken ||
+    sessionStorage.getItem(SESSION_KEY) ||
+    '';
 
+  const sessionHash = page === 'kitchen' && token
+    ? '#session=' + encodeURIComponent(token)
+    : '';
+
+  window.top.location.href =
+    baseUrl +
+    '?page=' + encodeURIComponent(page) +
+    sessionHash;
+}
     function openRestaurantProfile() {
       openAppPage('restaurant');
     }
