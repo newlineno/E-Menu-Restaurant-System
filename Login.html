@@ -711,6 +711,7 @@
           const isIngredient = item.id === 'INGREDIENT';
           const isStock = item.id === 'STOCK';
           const isRecipe = item.id === 'RECIPE';
+          const isOrders = item.id === 'ORDERS';
 
           if (
             isReady &&
@@ -722,7 +723,8 @@
               isModifiers ||
               isIngredient ||
               isStock ||
-              isRecipe
+              isRecipe ||
+              isOrders
             )
           ) {
             card.classList.add('clickable');
@@ -731,21 +733,23 @@
 
             card.setAttribute(
               'aria-label',
-              isStock
-                ? 'เปิดหน้าจัดการสต็อก'
-                : isRecipe
-                  ? 'เปิดหน้าจัดการสูตรอาหาร'
-                  : isIngredient
-                    ? 'เปิดหน้าจัดการวัตถุดิบ'
-                    : isModifiers
-                      ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
-                      : isMenuItems
-                        ? 'เปิดหน้าจัดการรายการอาหาร'
-                        : isCategory
-                          ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
-                          : isBranch
-                            ? 'เปิดหน้าจัดการสาขา'
-                            : 'เปิดข้อมูลร้านอาหาร'
+              isOrders
+                ? 'เปิดหน้าจัดการรายการสั่งอาหาร'
+                : isStock
+                  ? 'เปิดหน้าจัดการสต็อก'
+                  : isRecipe
+                    ? 'เปิดหน้าจัดการสูตรอาหาร'
+                    : isIngredient
+                      ? 'เปิดหน้าจัดการวัตถุดิบ'
+                      : isModifiers
+                        ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
+                        : isMenuItems
+                          ? 'เปิดหน้าจัดการรายการอาหาร'
+                          : isCategory
+                            ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
+                            : isBranch
+                              ? 'เปิดหน้าจัดการสาขา'
+                              : 'เปิดข้อมูลร้านอาหาร'
             );
 
             card.addEventListener('click', function() {
@@ -825,6 +829,11 @@
         openRecipeManagement();
         return;
       }
+
+      if (itemId === 'ORDERS') {
+        openOrderManagement();
+        return;
+      }
     }
 
     function openAppPage(page) {
@@ -865,6 +874,10 @@
 
     function openRecipeManagement() {
       openAppPage('recipes');
+    }
+
+    function openOrderManagement() {
+      openAppPage('orders');
     }
 
     function renderPermissions(permissions) {
