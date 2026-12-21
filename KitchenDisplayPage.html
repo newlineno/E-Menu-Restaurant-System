@@ -139,6 +139,145 @@
       font-size: 25px;
     }
 
+    /* STOCK ALERTS */
+
+    .stock-alert-section {
+      margin-bottom: 20px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: white;
+    }
+
+    .stock-alert-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stock-alert-title {
+      margin: 0;
+      color: var(--navy);
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .stock-alert-count {
+      padding: 5px 10px;
+      border-radius: 20px;
+      color: var(--red);
+      background: #fff0f0;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .stock-alert-empty {
+      padding: 13px;
+      border-radius: 8px;
+      color: var(--green);
+      background: #eaf8ef;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .stock-alert-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+    }
+
+    .stock-alert-card {
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid #ffd9a3;
+      border-left: 4px solid var(--orange);
+      border-radius: 9px;
+      background: #fffaf2;
+    }
+
+    .stock-alert-card.OUT {
+      border-color: #ffcaca;
+      border-left-color: var(--red);
+      background: #fff5f5;
+    }
+
+    .stock-alert-card.LOW {
+      border-color: #ffe0ad;
+      border-left-color: var(--orange);
+      background: #fffaf2;
+    }
+
+    .stock-alert-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stock-alert-name {
+      min-width: 0;
+      color: var(--navy);
+      font-size: 14px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .stock-alert-status {
+      flex-shrink: 0;
+      padding: 4px 7px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .stock-alert-status.OUT {
+      color: var(--red);
+      background: #ffe1e1;
+    }
+
+    .stock-alert-status.LOW {
+      color: #8a4b00;
+      background: #fff0d5;
+    }
+
+    .stock-alert-quantity {
+      margin-top: 9px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .stock-alert-quantity strong {
+      color: var(--red);
+      font-size: 15px;
+    }
+
+    .stock-alert-message {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .stock-alert-menus {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(0,0,0,.08);
+      font-size: 11px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .stock-alert-menus strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--navy);
+    }
+
     .ticket-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -345,12 +484,32 @@
     }
 
     @media (max-width: 650px) {
-      .topbar { padding: 12px 14px; }
+      .topbar {
+        padding: 12px 14px;
+        flex-wrap: wrap;
+      }
+
       .topbar h1 { font-size: 16px; }
+
+      .topbar-actions {
+        width: 100%;
+      }
+
+      .topbar-actions button {
+        flex: 1;
+      }
+
       .container { padding: 14px; }
+
       .summary { grid-template-columns: repeat(2, 1fr); }
+
       .summary-card strong { font-size: 22px; }
+
       .ticket-grid { grid-template-columns: 1fr; }
+
+      .stock-alert-list { grid-template-columns: 1fr; }
+
+      .stock-alert-section { padding: 12px; }
     }
   </style>
 </head>
@@ -416,6 +575,23 @@
       </div>
     </section>
 
+    <!-- แจ้งเตือนวัตถุดิบ แสดงใต้สรุปออเดอร์ -->
+    <section class="stock-alert-section">
+      <div class="stock-alert-header">
+        <h2 class="stock-alert-title">
+          ⚠️ แจ้งเตือนวัตถุดิบในคลัง
+        </h2>
+
+        <span id="stockAlertCount" class="stock-alert-count">
+          0 รายการ
+        </span>
+      </div>
+
+      <div id="stockAlertContainer">
+        <div class="loading">กำลังตรวจสอบวัตถุดิบ...</div>
+      </div>
+    </section>
+
     <section id="ticketContainer" class="ticket-grid">
       <div class="loading">กำลังโหลดรายการอาหาร...</div>
     </section>
@@ -434,6 +610,7 @@
 
     let currentToken = '';
     let tickets = [];
+    let stockAlerts = [];
     let currentFilter = 'ALL';
     let isLoading = false;
     let isUpdating = false;
@@ -465,8 +642,13 @@
           'ไม่พบ Session กรุณากลับไปเข้าสู่ระบบใหม่',
           'error'
         );
+
         document.getElementById('ticketContainer').innerHTML =
           '<div class="empty">ไม่พบ Session กรุณาเข้าสู่ระบบใหม่</div>';
+
+        document.getElementById('stockAlertContainer').innerHTML =
+          '<div class="stock-alert-empty">ไม่สามารถตรวจสอบวัตถุดิบได้ เนื่องจากไม่พบ Session</div>';
+
         return;
       }
 
@@ -506,10 +688,15 @@
             ? result.tickets
             : [];
 
+          stockAlerts = Array.isArray(result.stockAlerts)
+            ? result.stockAlerts
+            : [];
+
           document.getElementById('lastUpdated').textContent =
             'อัปเดตล่าสุด: ' + new Date().toLocaleTimeString('th-TH');
 
           updateSummary();
+          renderStockAlerts();
           renderTickets();
 
           if (!silent) {
@@ -531,10 +718,154 @@
               '<div class="empty">โหลดข้อมูลไม่สำเร็จ<br>' +
               escapeHtml(getErrorMessage(error)) +
               '</div>';
+
+            document.getElementById('stockAlertContainer').innerHTML =
+              '<div class="stock-alert-empty">โหลดข้อมูลวัตถุดิบไม่สำเร็จ</div>';
           }
 
         })
         .getKitchenDisplayData(currentToken);
+
+    }
+
+
+    /* ================================================
+       STOCK ALERT DISPLAY
+    ================================================ */
+
+    function renderStockAlerts() {
+
+      const container = document.getElementById(
+        'stockAlertContainer'
+      );
+
+      const countElement = document.getElementById(
+        'stockAlertCount'
+      );
+
+      const alerts = Array.isArray(stockAlerts)
+        ? stockAlerts
+        : [];
+
+      countElement.textContent = alerts.length + ' รายการ';
+
+      if (!alerts.length) {
+
+        countElement.style.color = '#16834a';
+        countElement.style.background = '#eaf8ef';
+
+        container.innerHTML =
+          '<div class="stock-alert-empty">' +
+          '✓ ไม่มีวัตถุดิบที่ต้องแจ้งเตือนในขณะนี้' +
+          '</div>';
+
+        return;
+      }
+
+      countElement.style.color = '#c62828';
+      countElement.style.background = '#fff0f0';
+
+      container.innerHTML =
+        '<div class="stock-alert-list">' +
+        alerts.map(function(alert) {
+
+          const status = String(
+            alert.status || ''
+          ).toUpperCase();
+
+          const isOut = status === 'OUT';
+
+          const statusLabel = alert.statusLabel ||
+            (isOut ? 'วัตถุดิบหมด' : 'วัตถุดิบใกล้หมด');
+
+          const quantity = formatStockNumber(
+            alert.quantity
+          );
+
+          const minimum = formatStockNumber(
+            alert.minimumQuantity
+          );
+
+          const unitName = alert.unitName || '';
+
+          const affectedMenus = Array.isArray(
+            alert.affectedMenus
+          )
+            ? alert.affectedMenus
+            : [];
+
+          const menuHtml = affectedMenus.length
+            ? affectedMenus.map(function(name) {
+                return '<span>• ' +
+                  escapeHtml(name) +
+                  '</span>';
+              }).join('<br>')
+            : '<span>ไม่มีข้อมูลเมนูที่เกี่ยวข้อง</span>';
+
+          return (
+            '<article class="stock-alert-card ' +
+              (isOut ? 'OUT' : 'LOW') +
+            '">' +
+
+              '<div class="stock-alert-card-head">' +
+
+                '<div class="stock-alert-name">' +
+                  escapeHtml(
+                    alert.ingredientName || 'ไม่ทราบชื่อวัตถุดิบ'
+                  ) +
+                '</div>' +
+
+                '<span class="stock-alert-status ' +
+                  (isOut ? 'OUT' : 'LOW') +
+                '">' +
+                  escapeHtml(statusLabel) +
+                '</span>' +
+
+              '</div>' +
+
+              '<div class="stock-alert-quantity">' +
+                'คงเหลือ: <strong>' +
+                  escapeHtml(quantity) +
+                '</strong> ' +
+                escapeHtml(unitName) +
+                '<br>' +
+                'จำนวนขั้นต่ำ: ' +
+                escapeHtml(minimum) +
+                ' ' +
+                escapeHtml(unitName) +
+              '</div>' +
+
+              '<div class="stock-alert-message">' +
+                escapeHtml(
+                  alert.message || 'กรุณาตรวจสอบสต็อกวัตถุดิบ'
+                ) +
+              '</div>' +
+
+              '<div class="stock-alert-menus">' +
+                '<strong>เมนูที่ใช้วัตถุดิบนี้</strong>' +
+                menuHtml +
+              '</div>' +
+
+            '</article>'
+          );
+
+        }).join('') +
+        '</div>';
+
+    }
+
+
+    function formatStockNumber(value) {
+
+      const number = Number(value || 0);
+
+      if (!Number.isFinite(number)) {
+        return '0';
+      }
+
+      return number.toLocaleString('th-TH', {
+        maximumFractionDigits: 3
+      });
 
     }
 
