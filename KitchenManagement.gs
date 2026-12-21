@@ -884,7 +884,7 @@ function kitchenDeductRecipeForTicket_(
 
     });
 
-    const lotHeaders = kitchenGetHeaders(lotSheet);
+    const lotHeaders = kitchenGetHeaders_(lotSheet);
     const quantityColumn =
       lotHeaders.indexOf('quantity_remaining') + 1;
 
@@ -933,17 +933,45 @@ function kitchenDeductRecipeForTicket_(
         currentBalance - take
       );
 
-      // บันทึกการตัด Lot
-      lotSheet.getRange(
-        lot._row,
-        quantityColumn
-      ).setValue(newBalance);
+        // บันทึก Movement ก่อน และย้อนยอด Lot
+        // หากบันทึก Movement ไม่สำเร็จ
+        const movementId = kitchenCreateId_('MOV');
 
-      const movementId = kitchenCreateId_('MOV');
+        lotSheet.getRange(
+          lot._row,
+          quantityColumn
+        ).setValue(newBalance);
 
-      kitchenAppendObject_(
-        movementSheet,
-        {
+        try {
+          kitchenAppendObject_(
+            movementSheet,
+            {
+              movement_id: movementId,
+              branch_id: branchId,
+              ingredient_id: ingredientId,
+              lot_id: lotId,
+              movement_type: 'RECIPE_OUT',
+              quantity_in: 0,
+              quantity_out: take,
+              unit_cost: Number(lot.unit_cost || 0),
+              reference_type: 'KITCHEN_TICKET',
+              reference_id: ticketId,
+              reason: 'ตัดวัตถุดิบตามสูตรเมื่อครัวรับออเดอร์',
+              created_at: now,
+              created_by: userId,
+              idempotency_key: idempotencyKey
+            }
+          );
+        } catch (error) {
+          // คืนยอด Lot หากบันทึก Movement ไม่สำเร็จ
+          lotSheet.getRange(
+            lot._row,
+            quantityColumn
+          ).setValue(currentBalance);
+
+          SpreadsheetApp.flush();
+          throw error;
+        }
           movement_id: movementId,
           branch_id: branchId,
           ingredient_id: ingredientId,
