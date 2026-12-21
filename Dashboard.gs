@@ -1,14 +1,13 @@
 
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 3.7.2
+ * Stage 3.7.3
  *
- * หน้าที่:
  * - โหลดเมนูหลัง Login
  * - ตรวจสอบ Session ฝั่ง Server
  * - กรองเมนูตาม RolePermissions
  * - Owner เห็นเมนูทั้งหมด
- * - ไม่แสดงเมนูที่บัญชีไม่มี Permission
+ * - แสดงสถานะหน้าที่พร้อมใช้งาน
  */
 
 const DASHBOARD_CONFIG = Object.freeze({
@@ -16,7 +15,6 @@ const DASHBOARD_CONFIG = Object.freeze({
   STATUS_COMING_SOON: 'COMING_SOON',
   STATUS_READY: 'READY'
 });
-
 
 function getDashboardMenuCatalog_() {
   return [
@@ -38,7 +36,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'USER',
       title: 'ผู้ใช้งานและสิทธิ์',
@@ -62,7 +59,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'MENU',
       title: 'จัดการรายการอาหาร',
@@ -92,7 +88,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'SERVICE',
       title: 'บริการหน้าร้าน',
@@ -127,7 +122,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'KITCHEN',
       title: 'ระบบครัว',
@@ -140,7 +134,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'PAYMENT',
       title: 'การเงินและการชำระเงิน',
@@ -169,7 +162,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'INVENTORY',
       title: 'คลังวัตถุดิบและต้นทุน',
@@ -199,7 +191,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'PROMOTION',
       title: 'โปรโมชั่น',
@@ -212,7 +203,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'REPORT',
       title: 'รายงาน',
@@ -243,7 +233,6 @@ function getDashboardMenuCatalog_() {
         }
       ]
     },
-
     {
       id: 'SYSTEM',
       title: 'ตั้งค่าระบบ',
@@ -274,10 +263,6 @@ function getDashboardMenuCatalog_() {
   ];
 }
 
-
-/**
- * ตรวจว่ามีสิทธิ์เข้าถึงเมนูหรือไม่
- */
 function dashboardHasAnyPermission_(userPermissions, requiredPermissions) {
   if (userPermissions.indexOf('*') >= 0) {
     return true;
@@ -288,10 +273,6 @@ function dashboardHasAnyPermission_(userPermissions, requiredPermissions) {
   });
 }
 
-
-/**
- * ตรวจสถานะว่าหน้าพร้อมใช้งานแล้วหรือยัง
- */
 function dashboardIsReady_(itemId) {
   const readyItems = [
     'RESTAURANT_PROFILE',
@@ -301,16 +282,13 @@ function dashboardIsReady_(itemId) {
     'MODIFIERS',
     'INGREDIENT',
     'STOCK',
-    'RECIPE'
+    'RECIPE',
+    'ORDERS'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
 }
 
-
-/**
- * API สำหรับโหลดเมนู Dashboard
- */
 function getDashboardMenu(token) {
   const session = authFindAndValidateSession_(token);
 
