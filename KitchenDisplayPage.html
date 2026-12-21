@@ -1,0 +1,905 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu — หน้าครัว</title>
+
+  <style>
+    :root {
+      --navy: #183153;
+      --blue: #2878c8;
+      --bg: #f3f6fa;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dce3ec;
+      --green: #16834a;
+      --orange: #b76b00;
+      --red: #c62828;
+      --white: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Tahoma, sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      color: white;
+      background: var(--navy);
+      box-shadow: 0 3px 12px rgba(0,0,0,.12);
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .topbar button {
+      min-height: 38px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255,255,255,.4);
+      border-radius: 8px;
+      color: white;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1250px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 17px;
+    }
+
+    .toolbar-info {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .filter-btn {
+      padding: 9px 13px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: white;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .filter-btn.active {
+      color: white;
+      border-color: var(--blue);
+      background: var(--blue);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .summary-card {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: white;
+    }
+
+    .summary-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .summary-card strong {
+      display: block;
+      margin-top: 6px;
+      color: var(--navy);
+      font-size: 25px;
+    }
+
+    .ticket-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .ticket {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: white;
+      box-shadow: 0 4px 14px rgba(24,49,83,.045);
+    }
+
+    .ticket-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ticket-number {
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .status {
+      flex-shrink: 0;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .status.NEW {
+      color: #8a4b00;
+      background: #fff0d5;
+    }
+
+    .status.RECEIVED {
+      color: #245b96;
+      background: #e8f2ff;
+    }
+
+    .status.PREPARING {
+      color: #6941a5;
+      background: #f1eaff;
+    }
+
+    .status.READY {
+      color: #17643b;
+      background: #e4f7eb;
+    }
+
+    .ticket-body { padding: 15px; }
+
+    .menu-name {
+      margin: 0;
+      color: var(--navy);
+      font-size: 19px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .menu-quantity {
+      margin-top: 5px;
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .ticket-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .ticket-note {
+      margin-top: 13px;
+      padding: 10px;
+      border-radius: 8px;
+      color: #704c00;
+      background: #fff7e6;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .modifier-list {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f5f7fa;
+    }
+
+    .modifier-list strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .modifier-item {
+      margin-top: 4px;
+      font-size: 12px;
+    }
+
+    .warning-box {
+      margin-top: 12px;
+      padding: 10px;
+      border: 1px solid #ffd9a3;
+      border-radius: 8px;
+      color: #8a4b00;
+      background: #fff8ed;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .warning-box strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .warning-item { margin-top: 5px; }
+
+    .ticket-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding: 0 15px 15px;
+    }
+
+    .action-btn {
+      min-height: 42px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 8px;
+      color: white;
+      background: var(--blue);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .action-btn.green { background: var(--green); }
+    .action-btn.orange { background: var(--orange); }
+    .action-btn.dark { background: var(--navy); }
+
+    .action-btn:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      padding: 45px 20px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      color: var(--muted);
+      background: white;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .message {
+      display: none;
+      margin-bottom: 15px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .message.error {
+      display: block;
+      color: var(--red);
+      background: #fff0f0;
+    }
+
+    .message.success {
+      display: block;
+      color: var(--green);
+      background: #eaf8ef;
+    }
+
+    .loading {
+      padding: 35px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .footer {
+      margin-top: 20px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 11px;
+    }
+
+    @media (max-width: 650px) {
+      .topbar { padding: 12px 14px; }
+      .topbar h1 { font-size: 16px; }
+      .container { padding: 14px; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+      .summary-card strong { font-size: 22px; }
+      .ticket-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <h1>🍳 ระบบหน้าครัว</h1>
+
+    <div class="topbar-actions">
+      <button type="button" id="refreshButton">↻ รีเฟรช</button>
+      <button type="button" id="backButton">กลับ Dashboard</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <div id="messageBox" class="message"></div>
+
+    <section class="toolbar">
+      <div class="toolbar-info">
+        <span id="lastUpdated">กำลังโหลดรายการ...</span>
+      </div>
+
+      <div class="filters">
+        <button class="filter-btn active" data-filter="ALL">
+          ทั้งหมด
+        </button>
+        <button class="filter-btn" data-filter="NEW">
+          ออเดอร์ใหม่
+        </button>
+        <button class="filter-btn" data-filter="RECEIVED">
+          รับแล้ว
+        </button>
+        <button class="filter-btn" data-filter="PREPARING">
+          กำลังทำ
+        </button>
+        <button class="filter-btn" data-filter="READY">
+          พร้อมเสิร์ฟ
+        </button>
+      </div>
+    </section>
+
+    <section class="summary">
+      <div class="summary-card">
+        <span>ออเดอร์ใหม่</span>
+        <strong id="countNew">0</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>รับแล้ว</span>
+        <strong id="countReceived">0</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>กำลังทำ</span>
+        <strong id="countPreparing">0</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>พร้อมเสิร์ฟ</span>
+        <strong id="countReady">0</strong>
+      </div>
+    </section>
+
+    <section id="ticketContainer" class="ticket-grid">
+      <div class="loading">กำลังโหลดรายการอาหาร...</div>
+    </section>
+
+    <div class="footer">
+      ระบบจะรีเฟรชรายการอัตโนมัติทุก 15 วินาที
+    </div>
+
+  </main>
+
+  <script>
+    'use strict';
+
+    const APP_URL = '<?= APP_URL ?>';
+    const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+    let currentToken = '';
+    let tickets = [];
+    let currentFilter = 'ALL';
+    let isLoading = false;
+    let isUpdating = false;
+    let refreshTimer = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+      currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+      document.getElementById('refreshButton')
+        .addEventListener('click', loadTickets);
+
+      document.getElementById('backButton')
+        .addEventListener('click', function() {
+          window.location.href = APP_URL;
+        });
+
+      document.querySelectorAll('.filter-btn')
+        .forEach(function(button) {
+          button.addEventListener('click', function() {
+            currentFilter = button.dataset.filter;
+            updateFilterButtons();
+            renderTickets();
+          });
+        });
+
+      if (!currentToken) {
+        showMessage(
+          'ไม่พบ Session กรุณากลับไปเข้าสู่ระบบใหม่',
+          'error'
+        );
+        document.getElementById('ticketContainer').innerHTML =
+          '<div class="empty">ไม่พบ Session กรุณาเข้าสู่ระบบใหม่</div>';
+        return;
+      }
+
+      loadTickets();
+
+      refreshTimer = setInterval(function() {
+        if (!isUpdating && !isLoading) {
+          loadTickets(true);
+        }
+      }, 15000);
+
+    });
+
+
+    function loadTickets(silent) {
+
+      if (isLoading || isUpdating) return;
+
+      isLoading = true;
+
+      if (!silent) {
+        document.getElementById('ticketContainer').innerHTML =
+          '<div class="loading">กำลังโหลดรายการอาหาร...</div>';
+      }
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+
+          isLoading = false;
+
+          if (!result || result.success !== true) {
+            showMessage('ไม่สามารถโหลดรายการครัวได้', 'error');
+            return;
+          }
+
+          tickets = Array.isArray(result.tickets)
+            ? result.tickets
+            : [];
+
+          document.getElementById('lastUpdated').textContent =
+            'อัปเดตล่าสุด: ' + new Date().toLocaleTimeString('th-TH');
+
+          updateSummary();
+          renderTickets();
+
+          if (!silent) {
+            hideMessage();
+          }
+
+        })
+        .withFailureHandler(function(error) {
+
+          isLoading = false;
+
+          showMessage(
+            getErrorMessage(error),
+            'error'
+          );
+
+          if (!silent) {
+            document.getElementById('ticketContainer').innerHTML =
+              '<div class="empty">โหลดข้อมูลไม่สำเร็จ<br>' +
+              escapeHtml(getErrorMessage(error)) +
+              '</div>';
+          }
+
+        })
+        .getKitchenDisplayData(currentToken);
+
+    }
+
+
+    function updateSummary() {
+
+      const counts = {
+        NEW: 0,
+        RECEIVED: 0,
+        PREPARING: 0,
+        READY: 0
+      };
+
+      tickets.forEach(function(ticket) {
+        const status = String(ticket.status || '').toUpperCase();
+
+        if (Object.prototype.hasOwnProperty.call(counts, status)) {
+          counts[status]++;
+        }
+      });
+
+      document.getElementById('countNew').textContent =
+        counts.NEW;
+
+      document.getElementById('countReceived').textContent =
+        counts.RECEIVED;
+
+      document.getElementById('countPreparing').textContent =
+        counts.PREPARING;
+
+      document.getElementById('countReady').textContent =
+        counts.READY;
+
+    }
+
+
+    function updateFilterButtons() {
+
+      document.querySelectorAll('.filter-btn')
+        .forEach(function(button) {
+
+          button.classList.toggle(
+            'active',
+            button.dataset.filter === currentFilter
+          );
+
+        });
+
+    }
+
+
+    function renderTickets() {
+
+      const container = document.getElementById('ticketContainer');
+
+      const visibleTickets = tickets.filter(function(ticket) {
+
+        if (currentFilter === 'ALL') return true;
+
+        return String(ticket.status).toUpperCase() === currentFilter;
+
+      });
+
+      if (!visibleTickets.length) {
+
+        container.innerHTML =
+          '<div class="empty">' +
+          '<strong>ไม่มีรายการอาหารในหมวดนี้</strong><br>' +
+          'เมื่อมีออเดอร์ส่งเข้าครัว รายการจะแสดงที่หน้านี้' +
+          '</div>';
+
+        return;
+      }
+
+      container.innerHTML = visibleTickets.map(
+        function(ticket) {
+          return renderTicket(ticket);
+        }
+      ).join('');
+
+      container.querySelectorAll('[data-ticket-action]')
+        .forEach(function(button) {
+
+          button.addEventListener('click', function() {
+
+            updateTicketStatus(
+              button.dataset.ticketId,
+              button.dataset.ticketAction,
+              button
+            );
+
+          });
+
+        });
+
+    }
+
+
+    function renderTicket(ticket) {
+
+      const status = String(ticket.status || 'NEW').toUpperCase();
+
+      const statusLabels = {
+        NEW: 'ออเดอร์ใหม่',
+        RECEIVED: 'รับออเดอร์แล้ว',
+        PREPARING: 'กำลังปรุง',
+        READY: 'พร้อมเสิร์ฟ'
+      };
+
+      const nextActions = {
+        NEW: {
+          label: 'รับออเดอร์และตัดวัตถุดิบ',
+          next: 'RECEIVED',
+          css: 'orange'
+        },
+        RECEIVED: {
+          label: 'เริ่มปรุงอาหาร',
+          next: 'PREPARING',
+          css: ''
+        },
+        PREPARING: {
+          label: 'ทำอาหารเสร็จ — พร้อมเสิร์ฟ',
+          next: 'READY',
+          css: 'green'
+        },
+        READY: {
+          label: 'ส่งอาหารแล้ว',
+          next: 'SERVED',
+          css: 'dark'
+        }
+      };
+
+      const action = nextActions[status];
+
+      const modifiers = Array.isArray(ticket.modifiers)
+        ? ticket.modifiers
+        : [];
+
+      const warnings = Array.isArray(ticket.warnings)
+        ? ticket.warnings
+        : [];
+
+      let modifierHtml = '';
+
+      if (modifiers.length) {
+
+        modifierHtml =
+          '<div class="modifier-list">' +
+          '<strong>ตัวเลือกอาหาร</strong>' +
+          modifiers.map(function(modifier) {
+
+            return '<div class="modifier-item">• ' +
+              escapeHtml(modifier.modifierName) +
+              ': ' +
+              escapeHtml(modifier.optionName) +
+              ' × ' +
+              escapeHtml(modifier.quantity) +
+              '</div>';
+
+          }).join('') +
+          '</div>';
+
+      }
+
+      let warningHtml = '';
+
+      if (warnings.length) {
+
+        warningHtml =
+          '<div class="warning-box">' +
+          '<strong>⚠️ แจ้งเตือนวัตถุดิบ</strong>' +
+          warnings.map(function(warning) {
+
+            return '<div class="warning-item">' +
+              escapeHtml(
+                warning.ingredientName ||
+                warning.message ||
+                warning.warningCode
+              ) +
+              (warning.shortage > 0
+                ? ' — ขาด ' + escapeHtml(warning.shortage) +
+                  ' ' + escapeHtml(warning.unitId)
+                : '') +
+              '</div>';
+
+          }).join('') +
+          '</div>';
+
+      }
+
+      const note = ticket.itemNote
+        ? '<div class="ticket-note">หมายเหตุ: ' +
+          escapeHtml(ticket.itemNote) +
+          '</div>'
+        : '';
+
+      const actionHtml = action
+        ? '<div class="ticket-actions">' +
+          '<button class="action-btn ' + action.css + '"' +
+          ' data-ticket-id="' + escapeAttribute(ticket.ticketId) + '"' +
+          ' data-ticket-action="' + action.next + '">' +
+          action.label +
+          '</button></div>'
+        : '';
+
+      return (
+        '<article class="ticket">' +
+
+          '<div class="ticket-head">' +
+            '<div class="ticket-number">' +
+              'ออเดอร์ ' + escapeHtml(ticket.orderNumber || ticket.orderId) +
+            '</div>' +
+            '<span class="status ' + status + '">' +
+              escapeHtml(statusLabels[status] || status) +
+            '</span>' +
+          '</div>' +
+
+          '<div class="ticket-body">' +
+
+            '<h2 class="menu-name">' +
+              escapeHtml(ticket.menuName || ticket.menuId || 'รายการอาหาร') +
+            '</h2>' +
+
+            '<div class="menu-quantity">' +
+              'จำนวน ' + escapeHtml(ticket.quantity) + ' รายการ' +
+            '</div>' +
+
+            '<div class="ticket-meta">' +
+              '<span>ประเภท: ' +
+                escapeHtml(ticket.orderType || '-') +
+              '</span>' +
+              '<span>รับเมื่อ: ' +
+                escapeHtml(ticket.receivedAt || '-') +
+              '</span>' +
+            '</div>' +
+
+            modifierHtml +
+            note +
+            warningHtml +
+
+          '</div>' +
+
+          actionHtml +
+
+        '</article>'
+      );
+
+    }
+
+
+    function updateTicketStatus(ticketId, nextStatus, button) {
+
+      if (isUpdating) return;
+
+      const confirmation = nextStatus === 'RECEIVED'
+        ? 'ยืนยันรับออเดอร์นี้ใช่หรือไม่? ระบบจะตัดวัตถุดิบตามสูตรในขั้นตอนนี้'
+        : nextStatus === 'SERVED'
+          ? 'ยืนยันว่าเสิร์ฟอาหารแล้วใช่หรือไม่?'
+          : 'ยืนยันเปลี่ยนสถานะรายการนี้ใช่หรือไม่?';
+
+      if (!window.confirm(confirmation)) {
+        return;
+      }
+
+      isUpdating = true;
+
+      const originalText = button.textContent;
+
+      button.disabled = true;
+      button.textContent = 'กำลังบันทึก...';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+
+          isUpdating = false;
+
+          if (!result || result.success !== true) {
+
+            button.disabled = false;
+            button.textContent = originalText;
+
+            showMessage(
+              'ไม่สามารถเปลี่ยนสถานะรายการได้',
+              'error'
+            );
+
+            return;
+          }
+
+          showMessage(
+            result.message || 'อัปเดตสถานะเรียบร้อยแล้ว',
+            'success'
+          );
+
+          loadTickets();
+
+        })
+        .withFailureHandler(function(error) {
+
+          isUpdating = false;
+
+          button.disabled = false;
+          button.textContent = originalText;
+
+          showMessage(
+            getErrorMessage(error),
+            'error'
+          );
+
+        })
+        .updateKitchenTicketStatus(
+          currentToken,
+          ticketId,
+          nextStatus
+        );
+
+    }
+
+
+    function showMessage(message, type) {
+
+      const box = document.getElementById('messageBox');
+
+      box.textContent = message;
+      box.className = 'message ' + type;
+
+    }
+
+
+    function hideMessage() {
+
+      const box = document.getElementById('messageBox');
+
+      box.textContent = '';
+      box.className = 'message';
+
+    }
+
+
+    function getErrorMessage(error) {
+
+      return error && error.message
+        ? error.message
+        : 'เกิดข้อผิดพลาด กรุณาลองใหม่';
+
+    }
+
+
+    function escapeHtml(value) {
+
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+
+    }
+
+
+    function escapeAttribute(value) {
+      return escapeHtml(value);
+    }
+
+  </script>
+
+</body>
+</html>
