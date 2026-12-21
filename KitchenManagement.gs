@@ -1,3 +1,4 @@
+
 /**
  * E-MENU — KITCHEN MANAGEMENT
  * Stage 6.1
@@ -10,6 +11,7 @@
  * - ตัดวัตถุดิบแบบ FIFO
  * - ตัดเท่าที่มีจริง หากไม่พอให้บันทึกยอดขาดและแจ้งเตือน
  * - ป้องกันการตัดสต็อกซ้ำด้วย idempotency_key
+ * - แจ้งเตือนวัตถุดิบหมดหรือเหลือน้อยในหน้าครัว
  *
  * ใช้ชีตเดิม:
  * KitchenTickets
@@ -85,6 +87,12 @@ const KITCHEN_CONFIG = Object.freeze({
  *
  * เรียกจากหน้า Kitchen Display:
  * google.script.run.getKitchenDisplayData(token)
+ *
+ * เพิ่ม stockAlerts:
+ * โหลดการแจ้งเตือนวัตถุดิบของสาขาปัจจุบัน
+ *
+ * การแจ้งเตือนเป็นแบบอ่านข้อมูลเท่านั้น
+ * ไม่มีการตัดหรือแก้ไขสต็อก
  */
 function getKitchenDisplayData(token) {
 
@@ -238,9 +246,18 @@ function getKitchenDisplayData(token) {
 
   });
 
+  // แจ้งเตือนวัตถุดิบของสาขาปัจจุบัน
+  // เป็นการอ่านข้อมูลเท่านั้น ไม่ตัดสต็อก
+  const stockAlerts = kitchenGetStockAlerts_(
+    ss,
+    restaurantId,
+    branchId
+  );
+
   return {
     success: true,
     tickets: result,
+    stockAlerts: stockAlerts,
     generatedAt: new Date().toISOString()
   };
 }
