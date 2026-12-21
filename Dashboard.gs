@@ -283,7 +283,8 @@ function dashboardIsReady_(itemId) {
     'INGREDIENT',
     'STOCK',
     'RECIPE',
-    'ORDERS'
+    'ORDERS',
+    'KITCHEN_DISPLAY'
   ];
 
   return readyItems.indexOf(itemId) >= 0;

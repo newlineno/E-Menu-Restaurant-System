@@ -712,6 +712,7 @@
           const isStock = item.id === 'STOCK';
           const isRecipe = item.id === 'RECIPE';
           const isOrders = item.id === 'ORDERS';
+          const isKitchen = item.id === 'KITCHEN_DISPLAY';
 
           if (
             isReady &&
@@ -724,7 +725,8 @@
               isIngredient ||
               isStock ||
               isRecipe ||
-              isOrders
+              isOrders ||
+              isKitchen
             )
           ) {
             card.classList.add('clickable');
@@ -733,23 +735,25 @@
 
             card.setAttribute(
               'aria-label',
-              isOrders
-                ? 'เปิดหน้าจัดการรายการสั่งอาหาร'
-                : isStock
-                  ? 'เปิดหน้าจัดการสต็อก'
-                  : isRecipe
-                    ? 'เปิดหน้าจัดการสูตรอาหาร'
-                    : isIngredient
-                      ? 'เปิดหน้าจัดการวัตถุดิบ'
-                      : isModifiers
-                        ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
-                        : isMenuItems
-                          ? 'เปิดหน้าจัดการรายการอาหาร'
-                          : isCategory
-                            ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
-                            : isBranch
-                              ? 'เปิดหน้าจัดการสาขา'
-                              : 'เปิดข้อมูลร้านอาหาร'
+              isKitchen
+                ? 'เปิดหน้าระบบครัว'
+                : isOrders
+                  ? 'เปิดหน้าจัดการรายการสั่งอาหาร'
+                  : isStock
+                    ? 'เปิดหน้าจัดการสต็อก'
+                    : isRecipe
+                      ? 'เปิดหน้าจัดการสูตรอาหาร'
+                      : isIngredient
+                        ? 'เปิดหน้าจัดการวัตถุดิบ'
+                        : isModifiers
+                          ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
+                          : isMenuItems
+                            ? 'เปิดหน้าจัดการรายการอาหาร'
+                            : isCategory
+                              ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
+                              : isBranch
+                                ? 'เปิดหน้าจัดการสาขา'
+                                : 'เปิดข้อมูลร้านอาหาร'
             );
 
             card.addEventListener('click', function() {
@@ -834,6 +838,11 @@
         openOrderManagement();
         return;
       }
+
+      if (itemId === 'KITCHEN_DISPLAY') {
+        openKitchenDisplay();
+        return;
+      }
     }
 
     function openAppPage(page) {
@@ -878,6 +887,10 @@
 
     function openOrderManagement() {
       openAppPage('orders');
+    }
+
+    function openKitchenDisplay() {
+      openAppPage('kitchen');
     }
 
     function renderPermissions(permissions) {
