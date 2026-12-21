@@ -650,8 +650,10 @@
             ? '#session=' + encodeURIComponent(currentToken)
             : '';
 
-          window.location.href = APP_URL + sessionHash;
+          // เปลี่ยนหน้าในหน้าต่างหลัก ไม่ใช่เฉพาะ iframe
+          window.top.location.href = APP_URL + sessionHash;
         });
+
       document.querySelectorAll('.filter-btn')
         .forEach(function(button) {
           button.addEventListener('click', function() {
