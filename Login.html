@@ -732,6 +732,7 @@
           const isRecipe = item.id === 'RECIPE';
           const isOrders = item.id === 'ORDERS';
           const isKitchen = item.id === 'KITCHEN_DISPLAY';
+          const isTables = item.id === 'TABLES';
 
           if (
             isReady &&
@@ -745,7 +746,8 @@
               isStock ||
               isRecipe ||
               isOrders ||
-              isKitchen
+              isKitchen ||
+              isTables
             )
           ) {
             card.classList.add('clickable');
@@ -754,25 +756,27 @@
 
             card.setAttribute(
               'aria-label',
-              isKitchen
-                ? 'เปิดหน้าระบบครัว'
-                : isOrders
-                  ? 'เปิดหน้าจัดการรายการสั่งอาหาร'
-                  : isStock
-                    ? 'เปิดหน้าจัดการสต็อก'
-                    : isRecipe
-                      ? 'เปิดหน้าจัดการสูตรอาหาร'
-                      : isIngredient
-                        ? 'เปิดหน้าจัดการวัตถุดิบ'
-                        : isModifiers
-                          ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
-                          : isMenuItems
-                            ? 'เปิดหน้าจัดการรายการอาหาร'
-                            : isCategory
-                              ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
-                              : isBranch
-                                ? 'เปิดหน้าจัดการสาขา'
-                                : 'เปิดข้อมูลร้านอาหาร'
+              isTables
+                ? 'เปิดหน้าจัดการโต๊ะ'
+                : isKitchen
+                  ? 'เปิดหน้าระบบครัว'
+                  : isOrders
+                    ? 'เปิดหน้าจัดการรายการสั่งอาหาร'
+                    : isStock
+                      ? 'เปิดหน้าจัดการสต็อก'
+                      : isRecipe
+                        ? 'เปิดหน้าจัดการสูตรอาหาร'
+                        : isIngredient
+                          ? 'เปิดหน้าจัดการวัตถุดิบ'
+                          : isModifiers
+                            ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
+                            : isMenuItems
+                              ? 'เปิดหน้าจัดการรายการอาหาร'
+                              : isCategory
+                                ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
+                                : isBranch
+                                  ? 'เปิดหน้าจัดการสาขา'
+                                  : 'เปิดข้อมูลร้านอาหาร'
             );
 
             card.addEventListener('click', function() {
@@ -862,25 +866,31 @@
         openKitchenDisplay();
         return;
       }
+
+      if (itemId === 'TABLES') {
+        openTableManagement();
+        return;
+      }
     }
 
     function openAppPage(page) {
-  const baseUrl = APP_URL ||
-    window.location.href.split('?')[0].split('#')[0];
+      const baseUrl = APP_URL ||
+        window.location.href.split('?')[0].split('#')[0];
 
-  const token = currentToken ||
-    sessionStorage.getItem(SESSION_KEY) ||
-    '';
+      const token = currentToken ||
+        sessionStorage.getItem(SESSION_KEY) ||
+        '';
 
-  const sessionHash = page === 'kitchen' && token
-    ? '#session=' + encodeURIComponent(token)
-    : '';
+      const sessionHash = page === 'kitchen' && token
+        ? '#session=' + encodeURIComponent(token)
+        : '';
 
-  window.top.location.href =
-    baseUrl +
-    '?page=' + encodeURIComponent(page) +
-    sessionHash;
-}
+      window.top.location.href =
+        baseUrl +
+        '?page=' + encodeURIComponent(page) +
+        sessionHash;
+    }
+
     function openRestaurantProfile() {
       openAppPage('restaurant');
     }
@@ -919,6 +929,10 @@
 
     function openKitchenDisplay() {
       openAppPage('kitchen');
+    }
+
+    function openTableManagement() {
+      openAppPage('tables');
     }
 
     function renderPermissions(permissions) {
