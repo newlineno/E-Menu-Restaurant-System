@@ -353,8 +353,14 @@ function updateKitchenTicketStatus(
       ticket.ticket_status || 'NEW'
     ).toUpperCase();
 
-    // กดซ้ำสถานะเดิม ไม่ทำงานซ้ำ
+    // หากกด SERVED ซ้ำ ให้ซิงก์ OrderItems อีกครั้งได้
+    // เพื่อรองรับกรณี Ticket เปลี่ยนสถานะแล้ว แต่การซิงก์ครั้งก่อนขัดข้อง
     if (currentStatus === newStatus) {
+      if (newStatus === 'SERVED') {
+        kitchenSyncServedStatusToOrder_(ss, ticket, new Date());
+        SpreadsheetApp.flush();
+      }
+
       return {
         success: true,
         alreadyUpdated: true,
@@ -424,6 +430,12 @@ function updateKitchenTicketStatus(
       ).setValue(now);
     }
 
+    // เมื่อรายการถูกเสิร์ฟ ให้ซิงก์สถานะไปยัง OrderItems
+    // และตรวจสอบว่าอาหารทุกชิ้นในออเดอร์เสิร์ฟครบแล้วหรือไม่
+    if (newStatus === 'SERVED') {
+      kitchenSyncServedStatusToOrder_(ss, ticket, now);
+    }
+
     SpreadsheetApp.flush();
 
     return {
@@ -441,6 +453,142 @@ function updateKitchenTicketStatus(
     lock.releaseLock();
   }
 
+}
+
+
+/* =========================================================
+   SYNC SERVED TICKET TO ORDER
+========================================================= */
+
+/**
+ * ซิงก์สถานะรายการที่เสิร์ฟแล้วกลับไปยัง OrderItems
+ *
+ * - KitchenTickets.ticket_status = SERVED
+ * - OrderItems.item_status = SERVED
+ * - เมื่อ OrderItems ทุกแถวของ order_id นั้นเป็น SERVED
+ *   จึงเปลี่ยน Orders.order_status เป็น READY_FOR_PAYMENT
+ *
+ * ไม่เปลี่ยนสถานะ PAID / CLOSED / CANCELLED
+ * ฟังก์ชันทำงานซ้ำได้
+ */
+function kitchenSyncServedStatusToOrder_(ss, ticket, now) {
+
+  const orderId = String(ticket.order_id || '');
+  const orderItemId = String(ticket.order_item_id || '');
+  const branchId = String(ticket.branch_id || '');
+
+  if (!orderId || !orderItemId || !branchId) {
+    throw new Error('ข้อมูล Ticket ไม่ครบสำหรับซิงก์สถานะเสิร์ฟ');
+  }
+
+  const itemSheet = kitchenRequireSheet_(
+    ss,
+    'OrderItems',
+    ['order_item_id', 'order_id', 'item_status']
+  );
+
+  const itemHeaders = kitchenGetHeaders_(itemSheet);
+  const itemRows = kitchenReadRows_(ss, 'OrderItems');
+
+  const targetItem = itemRows.find(function(row) {
+    return String(row.order_item_id) === orderItemId &&
+      String(row.order_id) === orderId;
+  });
+
+  if (!targetItem) {
+    throw new Error('ไม่พบรายการอาหารใน OrderItems ที่เชื่อมกับ Ticket');
+  }
+
+  const itemStatusColumn = itemHeaders.indexOf('item_status') + 1;
+
+  itemSheet.getRange(
+    targetItem._row,
+    itemStatusColumn
+  ).setValue('SERVED');
+
+  const updatedAtColumn = itemHeaders.indexOf('updated_at') + 1;
+
+  if (updatedAtColumn > 0) {
+    itemSheet.getRange(
+      targetItem._row,
+      updatedAtColumn
+    ).setValue(now || new Date());
+  }
+
+  SpreadsheetApp.flush();
+
+  // ตรวจทุกรายการของออเดอร์ รวมถึงรายการที่ส่งเข้าครัวคนละรอบ
+  // หากมี PENDING / SENT / RECEIVED / PREPARING / READY จะยังไม่จบออเดอร์
+  const orderItems = kitchenReadRows_(ss, 'OrderItems')
+    .filter(function(row) {
+      return String(row.order_id) === orderId;
+    });
+
+  if (!orderItems.length) {
+    return {
+      success: true,
+      orderCompleted: false,
+      message: 'ไม่พบรายการอาหารสำหรับตรวจสอบ'
+    };
+  }
+
+  const allServed = orderItems.every(function(row) {
+    return String(row.item_status || '').toUpperCase() === 'SERVED';
+  });
+
+  if (!allServed) {
+    return {
+      success: true,
+      orderCompleted: false,
+      message: 'ยังมีรายการอาหารที่รอเสิร์ฟ'
+    };
+  }
+
+  const orderSheet = kitchenRequireSheet_(
+    ss,
+    'Orders',
+    ['order_id', 'branch_id', 'order_status']
+  );
+
+  const orderHeaders = kitchenGetHeaders_(orderSheet);
+  const orderRows = kitchenReadRows_(ss, 'Orders');
+
+  const targetOrder = orderRows.find(function(row) {
+    return String(row.order_id) === orderId &&
+      String(row.branch_id) === branchId;
+  });
+
+  if (!targetOrder) {
+    throw new Error('ไม่พบออเดอร์ที่เชื่อมกับ Ticket');
+  }
+
+  const currentOrderStatus = String(
+    targetOrder.order_status || ''
+  ).toUpperCase();
+
+  if (['PAID', 'CLOSED', 'CANCELLED'].indexOf(currentOrderStatus) >= 0) {
+    return {
+      success: true,
+      orderCompleted: true,
+      orderStatus: currentOrderStatus
+    };
+  }
+
+  const orderStatusColumn =
+    orderHeaders.indexOf('order_status') + 1;
+
+  orderSheet.getRange(
+    targetOrder._row,
+    orderStatusColumn
+  ).setValue('READY_FOR_PAYMENT');
+
+  SpreadsheetApp.flush();
+
+  return {
+    success: true,
+    orderCompleted: true,
+    orderStatus: 'READY_FOR_PAYMENT'
+  };
 }
 
 
