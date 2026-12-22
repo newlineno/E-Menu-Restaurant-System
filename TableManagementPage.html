@@ -18,10 +18,7 @@
       font-family: Arial, Tahoma, sans-serif;
     }
 
-    .page {
-      max-width: 1100px;
-      margin: 0 auto;
-    }
+    .page { max-width: 1100px; margin: 0 auto; }
 
     .topbar {
       display: flex;
@@ -32,15 +29,8 @@
       margin-bottom: 20px;
     }
 
-    h1 {
-      margin: 0 0 6px;
-      font-size: 25px;
-    }
-
-    .subtitle {
-      color: #64748b;
-      font-size: 14px;
-    }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .subtitle { color: #64748b; font-size: 14px; }
 
     button {
       border: 0;
@@ -51,25 +41,10 @@
       cursor: pointer;
     }
 
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
-    .primary {
-      color: white;
-      background: #2463eb;
-    }
-
-    .secondary {
-      color: #23395d;
-      background: #e8eef7;
-    }
-
-    .danger {
-      color: #991b1b;
-      background: #fee2e2;
-    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .primary { color: white; background: #2463eb; }
+    .secondary { color: #23395d; background: #e8eef7; }
+    .danger { color: #991b1b; background: #fee2e2; }
 
     .panel {
       background: white;
@@ -89,15 +64,8 @@
       margin-bottom: 15px;
     }
 
-    .toolbar h2 {
-      margin: 0 0 5px;
-      font-size: 18px;
-    }
-
-    .summary {
-      color: #64748b;
-      font-size: 13px;
-    }
+    .toolbar h2 { margin: 0 0 5px; font-size: 18px; }
+    .summary { color: #64748b; font-size: 13px; }
 
     .message {
       display: none;
@@ -166,25 +134,10 @@
       margin: 8px 0 12px;
     }
 
-    .available {
-      color: #166534;
-      background: #dcfce7;
-    }
-
-    .occupied {
-      color: #1d4ed8;
-      background: #dbeafe;
-    }
-
-    .inactive {
-      color: #92400e;
-      background: #fef3c7;
-    }
-
-    .unavailable {
-      color: #991b1b;
-      background: #fee2e2;
-    }
+    .available { color: #166534; background: #dcfce7; }
+    .occupied { color: #1d4ed8; background: #dbeafe; }
+    .inactive { color: #92400e; background: #fef3c7; }
+    .unavailable { color: #991b1b; background: #fee2e2; }
 
     .actions {
       display: flex;
@@ -198,21 +151,39 @@
       font-size: 12px;
     }
 
-    .qr-list {
-      display: grid;
-      gap: 12px;
-    }
+    .qr-list { display: grid; gap: 14px; }
 
     .qr-item {
-      padding: 13px;
+      padding: 15px;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
       min-width: 0;
+      text-align: center;
     }
 
     .qr-item h3 {
       margin: 0 0 8px;
-      font-size: 16px;
+      font-size: 17px;
+    }
+
+    .qr-image-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      margin: 10px auto;
+      background: white;
+      border: 1px solid #edf0f4;
+      border-radius: 9px;
+      width: fit-content;
+    }
+
+    .qr-image-wrap canvas,
+    .qr-image-wrap img {
+      display: block;
+      width: 220px;
+      height: 220px;
+      max-width: 100%;
     }
 
     .qr-url {
@@ -227,6 +198,7 @@
       overflow-wrap: anywhere;
       word-break: break-word;
       margin-bottom: 9px;
+      text-align: left;
     }
 
     .qr-actions {
@@ -235,9 +207,7 @@
       flex-wrap: wrap;
     }
 
-    .qr-actions button {
-      flex: 1;
-    }
+    .qr-actions button { flex: 1; min-width: 120px; }
 
     .modal-description {
       color: #64748b;
@@ -265,14 +235,8 @@
       padding: 22px;
     }
 
-    .modal h2 {
-      margin: 0 0 18px;
-      font-size: 20px;
-    }
-
-    .field {
-      margin-bottom: 14px;
-    }
+    .modal h2 { margin: 0 0 18px; font-size: 20px; }
+    .field { margin-bottom: 14px; }
 
     .field label {
       display: block;
@@ -339,20 +303,14 @@
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button
-          id="qrButton"
-          class="secondary"
-          type="button"
-          onclick="loadCustomerLinks()"
+        <button id="qrButton" class="secondary"
+          type="button" onclick="loadCustomerLinks()"
           style="display:none">
           ลิงก์ลูกค้า / QR
         </button>
 
-        <button
-          id="addButton"
-          class="primary"
-          type="button"
-          onclick="openAddModal()"
+        <button id="addButton" class="primary"
+          type="button" onclick="openAddModal()"
           style="display:none">
           + เพิ่มโต๊ะ
         </button>
@@ -369,7 +327,6 @@
       ยังไม่มีโต๊ะ เริ่มต้นด้วยการเพิ่มโต๊ะแรก
     </div>
   </section>
-
 </main>
 
 <div id="tableModal" class="modal-backdrop">
@@ -381,37 +338,21 @@
 
       <div class="field">
         <label for="tableCode">รหัสโต๊ะ *</label>
-        <input
-          id="tableCode"
-          type="text"
-          maxlength="30"
-          required
-          placeholder="เช่น T01">
-        <div class="field-hint">
-          ใช้ A-Z, 0-9, _ และ -
-        </div>
+        <input id="tableCode" type="text" maxlength="30"
+          required placeholder="เช่น T01">
+        <div class="field-hint">ใช้ A-Z, 0-9, _ และ -</div>
       </div>
 
       <div class="field">
         <label for="tableName">ชื่อโต๊ะ *</label>
-        <input
-          id="tableName"
-          type="text"
-          maxlength="100"
-          required
-          placeholder="เช่น โต๊ะ 1">
+        <input id="tableName" type="text" maxlength="100"
+          required placeholder="เช่น โต๊ะ 1">
       </div>
 
       <div class="field">
         <label for="tableCapacity">จำนวนที่นั่ง *</label>
-        <input
-          id="tableCapacity"
-          type="number"
-          min="1"
-          max="100"
-          step="1"
-          value="4"
-          required>
+        <input id="tableCapacity" type="number"
+          min="1" max="100" step="1" value="4" required>
       </div>
 
       <div class="field">
@@ -425,17 +366,10 @@
       </div>
 
       <div class="modal-actions">
-        <button
-          class="secondary"
-          type="button"
-          onclick="closeModal()">
+        <button class="secondary" type="button" onclick="closeModal()">
           ยกเลิก
         </button>
-
-        <button
-          id="saveButton"
-          class="primary"
-          type="submit">
+        <button id="saveButton" class="primary" type="submit">
           บันทึก
         </button>
       </div>
@@ -445,15 +379,14 @@
 
 <div id="qrModal" class="modal-backdrop">
   <div class="modal">
-    <h2>ลิงก์สำหรับลูกค้าแต่ละโต๊ะ</h2>
+    <h2>QR Code สำหรับลูกค้าแต่ละโต๊ะ</h2>
 
     <p class="modal-description">
-      ลิงก์นี้ใช้เปิดหน้าต้อนรับของโต๊ะนั้นโดยตรง
-      สามารถคัดลอกไปสร้าง QR Code หรือส่งให้ลูกค้าได้
+      ลูกค้าสามารถสแกน QR Code เพื่อเปิดหน้าต้อนรับของโต๊ะนั้นได้ทันที
     </p>
 
     <div id="qrLoading" class="loading" style="display:none">
-      กำลังเตรียมลิงก์ลูกค้า...
+      กำลังเตรียม QR Code...
     </div>
 
     <div id="qrList" class="qr-list"></div>
@@ -463,15 +396,15 @@
     </div>
 
     <div class="modal-actions">
-      <button
-        class="secondary"
-        type="button"
-        onclick="closeQrModal()">
+      <button class="secondary" type="button" onclick="closeQrModal()">
         ปิด
       </button>
     </div>
   </div>
 </div>
+
+<!-- QR Code Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
   const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
@@ -632,6 +565,10 @@
     });
   }
 
+  // ==============================
+  // CUSTOMER QR CODE
+  // ==============================
+
   function loadCustomerLinks() {
     if (!canEdit) return;
 
@@ -668,6 +605,16 @@
           return;
         }
 
+        if (typeof QRCode !== 'function') {
+          showMessage(
+            'ไม่สามารถโหลด QR Code Library ได้ กรุณาตรวจสอบอินเทอร์เน็ต',
+            'error'
+          );
+          empty.textContent = 'ไม่สามารถสร้าง QR Code ได้';
+          empty.style.display = 'block';
+          return;
+        }
+
         items.forEach(function(item) {
           const card = document.createElement('article');
           card.className = 'qr-item';
@@ -676,6 +623,9 @@
           heading.textContent =
             (item.tableName || 'โต๊ะ') +
             ' (' + (item.tableCode || '-') + ')';
+
+          const qrWrap = document.createElement('div');
+          qrWrap.className = 'qr-image-wrap';
 
           const url = document.createElement('div');
           url.className = 'qr-url';
@@ -693,10 +643,41 @@
             copyCustomerLink(item.publicUrl, copy);
           });
 
+          const download = document.createElement('button');
+          download.type = 'button';
+          download.className = 'secondary';
+          download.textContent = 'ดาวน์โหลด QR PNG';
+
+          download.addEventListener('click', function() {
+            downloadCustomerQr(
+              qrWrap,
+              item.tableCode || 'table',
+              download
+            );
+          });
+
+          try {
+            new QRCode(qrWrap, {
+              text: item.publicUrl,
+              width: 220,
+              height: 220,
+              colorDark: '#000000',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.H
+            });
+          } catch (error) {
+            qrWrap.textContent = 'สร้าง QR Code ไม่สำเร็จ';
+            download.disabled = true;
+          }
+
           actions.appendChild(copy);
+          actions.appendChild(download);
+
           card.appendChild(heading);
+          card.appendChild(qrWrap);
           card.appendChild(url);
           card.appendChild(actions);
+
           list.appendChild(card);
         });
 
@@ -717,6 +698,50 @@
         handleError(error);
       })
       .getCustomerTableLinksForSession(currentToken);
+  }
+
+  function downloadCustomerQr(container, tableCode, button) {
+    const canvas = container.querySelector('canvas');
+    const image = container.querySelector('img');
+
+    let dataUrl = '';
+
+    try {
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (image && image.src) {
+        dataUrl = image.src;
+      }
+    } catch (error) {
+      showMessage('ไม่สามารถสร้างไฟล์ QR PNG ได้', 'error');
+      return;
+    }
+
+    if (!dataUrl) {
+      showMessage(
+        'QR Code ยังไม่พร้อมดาวน์โหลด กรุณาลองอีกครั้ง',
+        'error'
+      );
+      return;
+    }
+
+    const link = document.createElement('a');
+    link.href = dataUrl;
+
+    link.download = 'QR-' +
+      String(tableCode).replace(/[^A-Za-z0-9_-]/g, '_') +
+      '.png';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    const oldText = button.textContent;
+    button.textContent = 'ดาวน์โหลดแล้ว';
+
+    setTimeout(function() {
+      button.textContent = oldText;
+    }, 1800);
   }
 
   function copyCustomerLink(url, button) {
@@ -771,6 +796,10 @@
   function closeQrModal() {
     document.getElementById('qrModal').style.display = 'none';
   }
+
+  // ==============================
+  // TABLE MANAGEMENT
+  // ==============================
 
   function statusClass(status) {
     if (status === 'OCCUPIED') return 'occupied';
