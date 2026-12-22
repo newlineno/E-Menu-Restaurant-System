@@ -1,0 +1,729 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu — จัดการโต๊ะ</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 22px;
+      background: #f4f7fb;
+      color: #172b4d;
+      font-family: Arial, Tahoma, sans-serif;
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 15px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      color: white;
+      background: #2463eb;
+    }
+
+    .secondary {
+      color: #23395d;
+      background: #e8eef7;
+    }
+
+    .danger {
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid #e5eaf2;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(20,43,74,.04);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+
+    .toolbar h2 {
+      margin: 0 0 5px;
+      font-size: 18px;
+    }
+
+    .summary {
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .message {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 9px;
+      margin-bottom: 15px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .message.error {
+      display: block;
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .message.success {
+      display: block;
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .loading, .empty {
+      padding: 35px 15px;
+      text-align: center;
+      color: #64748b;
+    }
+
+    .table-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 13px;
+    }
+
+    .table-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 15px;
+      min-width: 0;
+    }
+
+    .table-card h3 {
+      margin: 0 0 7px;
+      font-size: 18px;
+      overflow-wrap: anywhere;
+    }
+
+    .table-code {
+      color: #64748b;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .table-info {
+      color: #475569;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .status {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      margin: 8px 0 12px;
+    }
+
+    .available {
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .occupied {
+      color: #1d4ed8;
+      background: #dbeafe;
+    }
+
+    .inactive {
+      color: #92400e;
+      background: #fef3c7;
+    }
+
+    .unavailable {
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .actions button {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: rgba(15,23,42,.5);
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .modal {
+      max-width: 480px;
+      width: 100%;
+      margin: 35px auto;
+      background: white;
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .modal h2 {
+      margin: 0 0 18px;
+      font-size: 20px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: white;
+    }
+
+    .field-hint {
+      margin-top: 5px;
+      color: #64748b;
+      font-size: 11px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 9px;
+      margin-top: 20px;
+    }
+
+    @media(max-width: 600px) {
+      body { padding: 13px; }
+      h1 { font-size: 21px; }
+      .panel { padding: 14px; }
+      .table-list {
+        grid-template-columns: 1fr;
+      }
+      .modal { margin: 12px auto; }
+    }
+  </style>
+</head>
+
+<body>
+<main class="page">
+
+  <header class="topbar">
+    <div>
+      <h1>จัดการโต๊ะ</h1>
+      <div id="branchName" class="subtitle">
+        กำลังโหลดข้อมูลสาขา...
+      </div>
+    </div>
+
+    <button class="secondary" type="button" onclick="goBack()">
+      กลับ Dashboard
+    </button>
+  </header>
+
+  <div id="message" class="message"></div>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div>
+        <h2>โต๊ะทั้งหมด</h2>
+        <div id="summary" class="summary">กำลังโหลด...</div>
+      </div>
+
+      <button
+        id="addButton"
+        class="primary"
+        type="button"
+        onclick="openAddModal()"
+        style="display:none">
+        + เพิ่มโต๊ะ
+      </button>
+    </div>
+
+    <div id="loading" class="loading">
+      กำลังโหลดข้อมูลโต๊ะ...
+    </div>
+
+    <div id="tableList" class="table-list" style="display:none"></div>
+
+    <div id="emptyState" class="empty" style="display:none">
+      ยังไม่มีโต๊ะ เริ่มต้นด้วยการเพิ่มโต๊ะแรก
+    </div>
+  </section>
+
+</main>
+
+<div id="tableModal" class="modal-backdrop">
+  <div class="modal">
+    <h2 id="modalTitle">เพิ่มโต๊ะ</h2>
+
+    <form id="tableForm" onsubmit="submitTable(event)">
+      <input type="hidden" id="tableId">
+
+      <div class="field">
+        <label for="tableCode">รหัสโต๊ะ *</label>
+        <input
+          id="tableCode"
+          type="text"
+          maxlength="30"
+          required
+          placeholder="เช่น T01">
+        <div class="field-hint">
+          ใช้ A-Z, 0-9, _ และ -
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="tableName">ชื่อโต๊ะ *</label>
+        <input
+          id="tableName"
+          type="text"
+          maxlength="100"
+          required
+          placeholder="เช่น โต๊ะ 1">
+      </div>
+
+      <div class="field">
+        <label for="tableCapacity">จำนวนที่นั่ง *</label>
+        <input
+          id="tableCapacity"
+          type="number"
+          min="1"
+          max="100"
+          step="1"
+          value="4"
+          required>
+      </div>
+
+      <div class="field">
+        <label for="tableZone">โซน</label>
+        <select id="tableZone">
+          <option value="">ไม่ระบุโซน</option>
+        </select>
+        <div class="field-hint">
+          เลือกโซนที่มีอยู่ในระบบ หากยังไม่มีสามารถเว้นว่างได้
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button
+          class="secondary"
+          type="button"
+          onclick="closeModal()">
+          ยกเลิก
+        </button>
+
+        <button
+          id="saveButton"
+          class="primary"
+          type="submit">
+          บันทึก
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+  const APP_URL = '<?= APP_URL ?>';
+
+  let currentToken = '';
+  let tables = [];
+  let zones = [];
+  let canEdit = false;
+
+  document.addEventListener('DOMContentLoaded', initializePage);
+
+  function initializePage() {
+    currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+    if (!currentToken) {
+      showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
+      setTimeout(goToLogin, 1200);
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (!result || !result.success) {
+          showMessage('ไม่สามารถตรวจสอบสิทธิ์ได้', 'error');
+          return;
+        }
+
+        const permissions = Array.isArray(result.permissions)
+          ? result.permissions : [];
+
+        const isOwner = permissions.indexOf('*') >= 0;
+
+        const canView = isOwner ||
+          permissions.indexOf('TABLE_VIEW') >= 0;
+
+        canEdit = isOwner ||
+          permissions.indexOf('TABLE_EDIT') >= 0;
+
+        if (!canView) {
+          showMessage('บัญชีนี้ไม่มีสิทธิ์ดูข้อมูลโต๊ะ', 'error');
+          return;
+        }
+
+        document.getElementById('addButton').style.display =
+          canEdit ? 'inline-block' : 'none';
+
+        loadTables();
+      })
+      .withFailureHandler(handleError)
+      .getAppBootstrap(currentToken);
+  }
+
+  function loadTables() {
+    setLoading(true);
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        setLoading(false);
+
+        if (!result || !result.success) {
+          showMessage('ไม่สามารถโหลดข้อมูลโต๊ะได้', 'error');
+          return;
+        }
+
+        tables = result.tables || [];
+        zones = result.zones || [];
+
+        document.getElementById('branchName').textContent =
+          'สาขา: ' + (result.branchName || '-');
+
+        renderTables();
+      })
+      .withFailureHandler(function(error) {
+        setLoading(false);
+        handleError(error);
+      })
+      .getTableManagementData(currentToken);
+  }
+
+  function renderTables() {
+    const list = document.getElementById('tableList');
+    const empty = document.getElementById('emptyState');
+
+    list.textContent = '';
+
+    const active = tables.filter(item => item.isActive).length;
+    const occupied = tables.filter(item => item.status === 'OCCUPIED').length;
+
+    document.getElementById('summary').textContent =
+      'ทั้งหมด ' + tables.length +
+      ' โต๊ะ · เปิดใช้งาน ' + active +
+      ' · มีลูกค้า ' + occupied;
+
+    if (!tables.length) {
+      list.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    empty.style.display = 'none';
+    list.style.display = 'grid';
+
+    tables.forEach(function(item) {
+      const card = document.createElement('article');
+      card.className = 'table-card';
+
+      const name = document.createElement('h3');
+      name.textContent = item.tableName;
+
+      const code = document.createElement('div');
+      code.className = 'table-code';
+      code.textContent = 'รหัสโต๊ะ: ' + item.tableCode;
+
+      const info = document.createElement('div');
+      info.className = 'table-info';
+
+      const zone = zones.find(z => z.zoneId === item.zoneId);
+
+      info.textContent =
+        'จำนวนที่นั่ง: ' + item.capacity +
+        ' คน · โซน: ' + (zone ? zone.zoneName : 'ไม่ระบุ');
+
+      const status = document.createElement('span');
+      status.className = 'status ' + statusClass(item.status);
+      status.textContent = statusLabel(item.status);
+
+      card.appendChild(name);
+      card.appendChild(code);
+      card.appendChild(info);
+      card.appendChild(status);
+
+      if (canEdit) {
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'secondary';
+        edit.textContent = 'แก้ไข';
+        edit.addEventListener('click', () => openEditModal(item));
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = item.isActive ? 'danger' : 'secondary';
+        toggle.textContent = item.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน';
+        toggle.addEventListener('click', () => toggleTable(item));
+
+        actions.appendChild(edit);
+        actions.appendChild(toggle);
+        card.appendChild(actions);
+      }
+
+      list.appendChild(card);
+    });
+  }
+
+  function statusClass(status) {
+    if (status === 'OCCUPIED') return 'occupied';
+    if (status === 'INACTIVE') return 'inactive';
+    if (status === 'UNAVAILABLE') return 'unavailable';
+    return 'available';
+  }
+
+  function statusLabel(status) {
+    const labels = {
+      AVAILABLE: 'ว่าง',
+      OCCUPIED: 'มีลูกค้าใช้งาน',
+      INACTIVE: 'ปิดใช้งาน',
+      UNAVAILABLE: 'ไม่พร้อมใช้งาน'
+    };
+
+    return labels[status] || status;
+  }
+
+  function fillZoneOptions(selectedId) {
+    const select = document.getElementById('tableZone');
+    select.textContent = '';
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = 'ไม่ระบุโซน';
+    select.appendChild(defaultOption);
+
+    zones.forEach(function(zone) {
+      const option = document.createElement('option');
+      option.value = zone.zoneId;
+      option.textContent = zone.zoneName;
+      select.appendChild(option);
+    });
+
+    select.value = selectedId || '';
+  }
+
+  function openAddModal() {
+    if (!canEdit) return;
+
+    document.getElementById('modalTitle').textContent = 'เพิ่มโต๊ะ';
+    document.getElementById('tableForm').reset();
+    document.getElementById('tableId').value = '';
+    document.getElementById('tableCapacity').value = 4;
+
+    fillZoneOptions('');
+
+    document.getElementById('tableModal').style.display = 'block';
+  }
+
+  function openEditModal(item) {
+    if (!canEdit) return;
+
+    document.getElementById('modalTitle').textContent = 'แก้ไขโต๊ะ';
+    document.getElementById('tableId').value = item.tableId;
+    document.getElementById('tableCode').value = item.tableCode;
+    document.getElementById('tableName').value = item.tableName;
+    document.getElementById('tableCapacity').value = item.capacity;
+
+    fillZoneOptions(item.zoneId);
+
+    document.getElementById('tableModal').style.display = 'block';
+  }
+
+  function closeModal() {
+    document.getElementById('tableModal').style.display = 'none';
+  }
+
+  function submitTable(event) {
+    event.preventDefault();
+
+    if (!canEdit) return;
+
+    const button = document.getElementById('saveButton');
+    button.disabled = true;
+    button.textContent = 'กำลังบันทึก...';
+
+    const formData = {
+      tableId: document.getElementById('tableId').value,
+      tableCode: document.getElementById('tableCode').value,
+      tableName: document.getElementById('tableName').value,
+      capacity: document.getElementById('tableCapacity').value,
+      zoneId: document.getElementById('tableZone').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+        button.textContent = 'บันทึก';
+        closeModal();
+
+        showMessage(
+          result && result.message
+            ? result.message
+            : 'บันทึกข้อมูลโต๊ะแล้ว',
+          'success'
+        );
+
+        loadTables();
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        button.textContent = 'บันทึก';
+        handleError(error);
+      })
+      .saveTableForSession(currentToken, formData);
+  }
+
+  function toggleTable(item) {
+    if (!canEdit) return;
+
+    const next = !item.isActive;
+
+    const question = next
+      ? 'ยืนยันเปิดใช้งานโต๊ะ ' + item.tableName + ' หรือไม่?'
+      : 'ยืนยันปิดใช้งานโต๊ะ ' + item.tableName + ' หรือไม่?';
+
+    if (!confirm(question)) return;
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        showMessage(
+          result && result.message
+            ? result.message
+            : 'เปลี่ยนสถานะโต๊ะแล้ว',
+          'success'
+        );
+
+        loadTables();
+      })
+      .withFailureHandler(handleError)
+      .setTableActiveForSession(
+        currentToken,
+        item.tableId,
+        next
+      );
+  }
+
+  function setLoading(value) {
+    document.getElementById('loading').style.display =
+      value ? 'block' : 'none';
+
+    if (value) {
+      document.getElementById('tableList').style.display = 'none';
+      document.getElementById('emptyState').style.display = 'none';
+    }
+  }
+
+  function showMessage(message, type) {
+    const box = document.getElementById('message');
+    box.textContent = message;
+    box.className = 'message ' + type;
+
+    if (type === 'success') {
+      setTimeout(function() {
+        box.className = 'message';
+        box.textContent = '';
+      }, 4500);
+    }
+  }
+
+  function handleError(error) {
+    const message = error && error.message
+      ? error.message
+      : 'เกิดข้อผิดพลาดในการติดต่อ Server';
+
+    showMessage(message, 'error');
+  }
+
+  function goBack() {
+    const baseUrl = APP_URL ||
+      window.location.href.split('?')[0];
+
+    window.top.location.href = baseUrl;
+  }
+
+  function goToLogin() {
+    const baseUrl = APP_URL ||
+      window.location.href.split('?')[0];
+
+    window.top.location.href = baseUrl;
+  }
+</script>
+</body>
+</html>
