@@ -7,7 +7,8 @@
  * - รองรับหน้า Order Management
  * - รองรับหน้า Kitchen Display
  * - รองรับหน้า Table Management
- * - ส่ง APP_URL ให้ HTML Template
+ * - รองรับหน้า Customer ผ่าน QR Code
+ * - ส่ง APP_URL และ CUSTOMER_TOKEN ให้ HTML Template
  */
 
 function doGet(e) {
@@ -61,11 +62,20 @@ function doGet(e) {
   } else if (page === 'tables') {
     fileName = 'TableManagementPage';
     title = 'E-Menu — จัดการโต๊ะ';
+
+  } else if (page === 'customer') {
+    fileName = 'CustomerPage';
+    title = 'E-Menu — ยินดีต้อนรับ';
   }
 
   const template = HtmlService.createTemplateFromFile(fileName);
 
   template.APP_URL = ScriptApp.getService().getUrl();
+
+  // ส่ง Token ให้หน้า Customer สำหรับตรวจสอบโต๊ะ
+  template.CUSTOMER_TOKEN = e && e.parameter
+    ? String(e.parameter.token || '').trim()
+    : '';
 
   return template
     .evaluate()

@@ -1,0 +1,268 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>E-Menu</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px;
+      font-family: Arial, Tahoma, sans-serif;
+      color: #243247;
+      background: #f4f6f9;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 430px;
+      margin: 30px auto;
+    }
+
+    .card {
+      padding: 30px 22px;
+      border: 1px solid #e5eaf0;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 8px 28px rgba(24, 49, 83, .07);
+      text-align: center;
+    }
+
+    .logo {
+      width: 90px;
+      height: 90px;
+      margin: 0 auto 18px;
+      border-radius: 18px;
+      object-fit: contain;
+      display: none;
+    }
+
+    .restaurant-name {
+      margin: 0;
+      color: #183153;
+      font-size: 25px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .branch-name {
+      margin: 8px 0 26px;
+      color: #7b8797;
+      font-size: 14px;
+    }
+
+    .divider {
+      height: 1px;
+      margin: 20px 0;
+      background: #edf0f4;
+    }
+
+    .table-label {
+      margin: 0 0 10px;
+      color: #7b8797;
+      font-size: 14px;
+    }
+
+    .table-code {
+      margin: 0;
+      color: #2878c8;
+      font-size: 48px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .table-name {
+      margin: 8px 0 0;
+      color: #536174;
+      font-size: 16px;
+    }
+
+    .welcome {
+      margin: 25px 0 0;
+      color: #536174;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .notice {
+      margin-top: 22px;
+      padding: 13px;
+      border-radius: 10px;
+      color: #45627f;
+      background: #f0f6fd;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .loading,
+    .error {
+      padding: 30px 15px;
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    .loading {
+      color: #64748b;
+    }
+
+    .error {
+      display: none;
+      color: #b42318;
+      background: #fff1f0;
+      border-radius: 12px;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      margin: 0 auto 14px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #2878c8;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .footer {
+      margin-top: 20px;
+      color: #a0a8b4;
+      font-size: 11px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <div id="loading" class="card loading">
+      <div class="spinner"></div>
+      กำลังโหลดข้อมูลร้านอาหาร...
+    </div>
+
+    <div id="error" class="error"></div>
+
+    <section id="customerContent" class="card" style="display:none">
+
+      <img id="restaurantLogo" class="logo" alt="โลโก้ร้าน">
+
+      <h1 id="restaurantName" class="restaurant-name"></h1>
+
+      <p id="branchName" class="branch-name"></p>
+
+      <div class="divider"></div>
+
+      <p class="table-label">คุณกำลังใช้บริการที่โต๊ะ</p>
+
+      <p id="tableCode" class="table-code"></p>
+
+      <p id="tableName" class="table-name"></p>
+
+      <p class="welcome">
+        ยินดีต้อนรับครับ<br>
+        ขอบคุณที่ใช้บริการ
+      </p>
+
+      <div class="notice">
+        หน้าร้านค้าสำหรับลูกค้า<br>
+        ระบบสั่งอาหารกำลังเตรียมให้บริการ
+      </div>
+
+    </section>
+
+    <div class="footer">E-MENU SYSTEM</div>
+
+  </main>
+
+  <script>
+    'use strict';
+
+    const CUSTOMER_TOKEN =
+      <?!= JSON.stringify(CUSTOMER_TOKEN) ?>;
+
+    document.addEventListener('DOMContentLoaded', loadCustomerPage);
+
+    function loadCustomerPage() {
+      if (!CUSTOMER_TOKEN) {
+        showError('ไม่พบรหัสโต๊ะ กรุณาสแกน QR Code ใหม่');
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (!result || result.success !== true) {
+            showError('ไม่สามารถโหลดข้อมูลโต๊ะได้');
+            return;
+          }
+
+          renderCustomerPage(result);
+        })
+        .withFailureHandler(function(error) {
+          showError(
+            error && error.message
+              ? error.message
+              : 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง'
+          );
+        })
+        .getCustomerPageData(CUSTOMER_TOKEN);
+    }
+
+    function renderCustomerPage(data) {
+      const restaurant = data.restaurant || {};
+      const branch = data.branch || {};
+      const table = data.table || {};
+
+      document.getElementById('restaurantName').textContent =
+        restaurant.name || 'ร้านอาหาร';
+
+      document.getElementById('branchName').textContent =
+        branch.name || '';
+
+      document.getElementById('tableCode').textContent =
+        table.code || '-';
+
+      document.getElementById('tableName').textContent =
+        table.name || '';
+
+      const logo = document.getElementById('restaurantLogo');
+      const logoUrl = restaurant.logoUrl || '';
+
+      if (/^https:\/\/\S+$/i.test(logoUrl)) {
+        logo.src = logoUrl;
+        logo.style.display = 'block';
+
+        logo.onerror = function() {
+          logo.style.display = 'none';
+        };
+      }
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('customerContent').style.display = 'block';
+    }
+
+    function showError(message) {
+      document.getElementById('loading').style.display = 'none';
+
+      const box = document.getElementById('error');
+      box.textContent = message;
+      box.style.display = 'block';
+    }
+  </script>
+
+</body>
+</html>
