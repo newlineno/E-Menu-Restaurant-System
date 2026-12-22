@@ -5,114 +5,180 @@
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
   <title>E-Menu</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      min-height: 100vh;
-      padding: 24px 16px;
+      background: #f5f6f8;
+      color: #263445;
       font-family: Arial, Tahoma, sans-serif;
-      color: #243247;
-      background: #f4f6f9;
     }
 
-    .container {
-      width: 100%;
-      max-width: 430px;
-      margin: 30px auto;
-    }
-
-    .card {
-      padding: 30px 22px;
-      border: 1px solid #e5eaf0;
-      border-radius: 18px;
+    .header {
+      padding: 22px 16px;
       background: #fff;
-      box-shadow: 0 8px 28px rgba(24, 49, 83, .07);
       text-align: center;
+      border-bottom: 1px solid #e9edf2;
     }
 
     .logo {
-      width: 90px;
-      height: 90px;
-      margin: 0 auto 18px;
-      border-radius: 18px;
+      width: 66px;
+      height: 66px;
       object-fit: contain;
+      border-radius: 12px;
       display: none;
+      margin: 0 auto 10px;
     }
 
     .restaurant-name {
       margin: 0;
-      color: #183153;
-      font-size: 25px;
+      font-size: 23px;
       font-weight: 800;
-      overflow-wrap: anywhere;
+      color: #183153;
     }
 
     .branch-name {
-      margin: 8px 0 26px;
+      margin: 6px 0 0;
+      font-size: 13px;
       color: #7b8797;
-      font-size: 14px;
     }
 
-    .divider {
-      height: 1px;
-      margin: 20px 0;
-      background: #edf0f4;
-    }
-
-    .table-label {
-      margin: 0 0 10px;
-      color: #7b8797;
-      font-size: 14px;
-    }
-
-    .table-code {
-      margin: 0;
+    .table-info {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 7px 15px;
+      background: #edf5ff;
       color: #2878c8;
-      font-size: 48px;
-      font-weight: 800;
-      overflow-wrap: anywhere;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
     }
 
-    .table-name {
-      margin: 8px 0 0;
-      color: #536174;
-      font-size: 16px;
+    .container {
+      max-width: 650px;
+      margin: auto;
+      padding: 16px 14px 35px;
     }
 
     .welcome {
-      margin: 25px 0 0;
-      color: #536174;
+      margin: 2px 0 17px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .category-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0 14px;
+      scrollbar-width: thin;
+    }
+
+    .category-button {
+      flex: 0 0 auto;
+      border: 1px solid #dce3eb;
+      background: #fff;
+      color: #526174;
+      border-radius: 22px;
+      padding: 9px 16px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .category-button.active {
+      color: #fff;
+      background: #2878c8;
+      border-color: #2878c8;
+    }
+
+    .section-title {
+      margin: 8px 0 13px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .menu-card {
+      min-width: 0;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid #e8edf2;
+      border-radius: 13px;
+    }
+
+    .menu-image {
+      width: 100%;
+      aspect-ratio: 1.25 / 1;
+      object-fit: cover;
+      display: block;
+      background: #edf0f3;
+    }
+
+    .image-placeholder {
+      width: 100%;
+      aspect-ratio: 1.25 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #edf0f3;
+      color: #9aa5b1;
+      font-size: 12px;
+    }
+
+    .menu-detail {
+      padding: 11px;
+    }
+
+    .menu-name {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .menu-description {
+      min-height: 18px;
+      margin: 5px 0 8px;
+      color: #84909e;
+      font-size: 11px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .menu-price {
+      color: #2878c8;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .empty {
+      padding: 35px 15px;
+      background: #fff;
+      border-radius: 12px;
+      color: #8290a0;
+      text-align: center;
       font-size: 14px;
       line-height: 1.7;
     }
 
-    .notice {
-      margin-top: 22px;
-      padding: 13px;
-      border-radius: 10px;
-      color: #45627f;
-      background: #f0f6fd;
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .loading,
-    .error {
-      padding: 30px 15px;
+    .loading, .error {
+      max-width: 430px;
+      margin: 45px auto;
+      padding: 25px 18px;
       text-align: center;
       line-height: 1.7;
     }
 
-    .loading {
-      color: #64748b;
-    }
+    .loading { color: #64748b; }
 
     .error {
       display: none;
@@ -122,9 +188,9 @@
     }
 
     .spinner {
-      width: 32px;
-      height: 32px;
-      margin: 0 auto 14px;
+      width: 30px;
+      height: 30px;
+      margin: 0 auto 12px;
       border: 3px solid #e2e8f0;
       border-top-color: #2878c8;
       border-radius: 50%;
@@ -132,62 +198,59 @@
     }
 
     @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
+      to { transform: rotate(360deg); }
     }
 
     .footer {
-      margin-top: 20px;
+      padding: 18px;
       color: #a0a8b4;
       font-size: 11px;
       text-align: center;
+    }
+
+    @media (max-width: 360px) {
+      .menu-grid { gap: 8px; }
+      .menu-detail { padding: 9px; }
+      .menu-name { font-size: 13px; }
     }
   </style>
 </head>
 
 <body>
 
-  <main class="container">
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    กำลังโหลดรายการอาหาร...
+  </div>
 
-    <div id="loading" class="card loading">
-      <div class="spinner"></div>
-      กำลังโหลดข้อมูลร้านอาหาร...
-    </div>
+  <div id="error" class="error"></div>
 
-    <div id="error" class="error"></div>
+  <div id="customerContent" style="display:none">
 
-    <section id="customerContent" class="card" style="display:none">
-
+    <header class="header">
       <img id="restaurantLogo" class="logo" alt="โลโก้ร้าน">
 
       <h1 id="restaurantName" class="restaurant-name"></h1>
-
       <p id="branchName" class="branch-name"></p>
+      <div id="tableInfo" class="table-info"></div>
+    </header>
 
-      <div class="divider"></div>
+    <main class="container">
+      <p class="welcome">ยินดีต้อนรับครับ เลือกชมรายการอาหารได้เลย</p>
 
-      <p class="table-label">คุณกำลังใช้บริการที่โต๊ะ</p>
+      <nav id="categoryList" class="category-list"></nav>
 
-      <p id="tableCode" class="table-code"></p>
+      <h2 id="sectionTitle" class="section-title">รายการอาหาร</h2>
 
-      <p id="tableName" class="table-name"></p>
+      <div id="menuGrid" class="menu-grid"></div>
 
-      <p class="welcome">
-        ยินดีต้อนรับครับ<br>
-        ขอบคุณที่ใช้บริการ
-      </p>
-
-      <div class="notice">
-        หน้าร้านค้าสำหรับลูกค้า<br>
-        ระบบสั่งอาหารกำลังเตรียมให้บริการ
+      <div id="emptyMessage" class="empty" style="display:none">
+        ยังไม่มีรายการอาหารในหมวดหมู่นี้
       </div>
+    </main>
 
-    </section>
-
-    <div class="footer">E-MENU SYSTEM</div>
-
-  </main>
+    <footer class="footer">E-MENU SYSTEM</footer>
+  </div>
 
   <script>
     'use strict';
@@ -195,9 +258,12 @@
     const CUSTOMER_TOKEN =
       <?!= JSON.stringify(CUSTOMER_TOKEN) ?>;
 
-    document.addEventListener('DOMContentLoaded', loadCustomerPage);
+    let customerData = null;
+    let selectedCategoryId = 'ALL';
 
-    function loadCustomerPage() {
+    document.addEventListener('DOMContentLoaded', loadCustomerMenu);
+
+    function loadCustomerMenu() {
       if (!CUSTOMER_TOKEN) {
         showError('ไม่พบรหัสโต๊ะ กรุณาสแกน QR Code ใหม่');
         return;
@@ -206,11 +272,17 @@
       google.script.run
         .withSuccessHandler(function(result) {
           if (!result || result.success !== true) {
-            showError('ไม่สามารถโหลดข้อมูลโต๊ะได้');
+            showError('ไม่สามารถโหลดรายการอาหารได้');
             return;
           }
 
-          renderCustomerPage(result);
+          customerData = result;
+          renderCustomerHeader(result);
+          renderCategories(result.categories || []);
+          renderMenus();
+          
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('customerContent').style.display = 'block';
         })
         .withFailureHandler(function(error) {
           showError(
@@ -219,10 +291,10 @@
               : 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง'
           );
         })
-        .getCustomerPageData(CUSTOMER_TOKEN);
+        .getCustomerMenuData(CUSTOMER_TOKEN);
     }
 
-    function renderCustomerPage(data) {
+    function renderCustomerHeader(data) {
       const restaurant = data.restaurant || {};
       const branch = data.branch || {};
       const table = data.table || {};
@@ -233,26 +305,153 @@
       document.getElementById('branchName').textContent =
         branch.name || '';
 
-      document.getElementById('tableCode').textContent =
-        table.code || '-';
-
-      document.getElementById('tableName').textContent =
-        table.name || '';
+      document.getElementById('tableInfo').textContent =
+        'โต๊ะ ' + (table.code || '-') +
+        (table.name ? ' · ' + table.name : '');
 
       const logo = document.getElementById('restaurantLogo');
-      const logoUrl = restaurant.logoUrl || '';
 
-      if (/^https:\/\/\S+$/i.test(logoUrl)) {
-        logo.src = logoUrl;
+      if (restaurant.logoUrl) {
+        logo.src = restaurant.logoUrl;
         logo.style.display = 'block';
 
         logo.onerror = function() {
           logo.style.display = 'none';
         };
       }
+    }
 
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('customerContent').style.display = 'block';
+    function renderCategories(categories) {
+      const container = document.getElementById('categoryList');
+      container.innerHTML = '';
+
+      const allButton = createCategoryButton('ALL', 'ทั้งหมด');
+      container.appendChild(allButton);
+
+      categories.forEach(function(category) {
+        container.appendChild(
+          createCategoryButton(
+            category.categoryId,
+            category.categoryName
+          )
+        );
+      });
+
+      updateCategoryButtons();
+    }
+
+    function createCategoryButton(id, name) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'category-button';
+      button.textContent = name;
+      button.dataset.categoryId = id;
+
+      button.addEventListener('click', function() {
+        selectedCategoryId = id;
+        updateCategoryButtons();
+        renderMenus();
+      });
+
+      return button;
+    }
+
+    function updateCategoryButtons() {
+      document.querySelectorAll('.category-button').forEach(function(button) {
+        button.classList.toggle(
+          'active',
+          button.dataset.categoryId === selectedCategoryId
+        );
+      });
+    }
+
+    function renderMenus() {
+      if (!customerData) return;
+
+      const grid = document.getElementById('menuGrid');
+      const empty = document.getElementById('emptyMessage');
+
+      grid.innerHTML = '';
+
+      const menus = (customerData.menus || []).filter(function(menu) {
+        return selectedCategoryId === 'ALL' ||
+          menu.categoryId === selectedCategoryId;
+      });
+
+      document.getElementById('sectionTitle').textContent =
+        selectedCategoryId === 'ALL'
+          ? 'รายการอาหารทั้งหมด'
+          : (menus[0] ? menus[0].categoryName : 'รายการอาหาร');
+
+      if (menus.length === 0) {
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+
+      menus.forEach(function(menu) {
+        grid.appendChild(createMenuCard(menu));
+      });
+    }
+
+    function createMenuCard(menu) {
+      const card = document.createElement('article');
+      card.className = 'menu-card';
+
+      if (menu.imageUrl) {
+        const image = document.createElement('img');
+        image.className = 'menu-image';
+        image.alt = menu.menuName || 'รายการอาหาร';
+        image.loading = 'lazy';
+        image.src = menu.imageUrl;
+
+        image.onerror = function() {
+          const placeholder = document.createElement('div');
+          placeholder.className = 'image-placeholder';
+          placeholder.textContent = 'ไม่มีรูปภาพ';
+          image.replaceWith(placeholder);
+        };
+
+        card.appendChild(image);
+      } else {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'image-placeholder';
+        placeholder.textContent = 'ไม่มีรูปภาพ';
+        card.appendChild(placeholder);
+      }
+
+      const detail = document.createElement('div');
+      detail.className = 'menu-detail';
+
+      const name = document.createElement('h3');
+      name.className = 'menu-name';
+      name.textContent = menu.menuName || 'ไม่มีชื่อเมนู';
+
+      const description = document.createElement('p');
+      description.className = 'menu-description';
+      description.textContent = menu.description || '';
+
+      const price = document.createElement('div');
+      price.className = 'menu-price';
+      price.textContent = formatPrice(menu.price) + ' บาท';
+
+      detail.appendChild(name);
+      detail.appendChild(description);
+      detail.appendChild(price);
+
+      card.appendChild(detail);
+
+      return card;
+    }
+
+    function formatPrice(value) {
+      const number = Number(value || 0);
+
+      return number.toLocaleString('th-TH', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
     }
 
     function showError(message) {
