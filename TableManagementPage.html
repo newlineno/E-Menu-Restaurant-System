@@ -198,6 +198,54 @@
       font-size: 12px;
     }
 
+    .qr-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .qr-item {
+      padding: 13px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      min-width: 0;
+    }
+
+    .qr-item h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .qr-url {
+      display: block;
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #dbe3ee;
+      border-radius: 7px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      margin-bottom: 9px;
+    }
+
+    .qr-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .qr-actions button {
+      flex: 1;
+    }
+
+    .modal-description {
+      color: #64748b;
+      font-size: 13px;
+      line-height: 1.6;
+      margin: -8px 0 15px;
+    }
+
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -259,9 +307,7 @@
       body { padding: 13px; }
       h1 { font-size: 21px; }
       .panel { padding: 14px; }
-      .table-list {
-        grid-template-columns: 1fr;
-      }
+      .table-list { grid-template-columns: 1fr; }
       .modal { margin: 12px auto; }
     }
   </style>
@@ -292,14 +338,25 @@
         <div id="summary" class="summary">กำลังโหลด...</div>
       </div>
 
-      <button
-        id="addButton"
-        class="primary"
-        type="button"
-        onclick="openAddModal()"
-        style="display:none">
-        + เพิ่มโต๊ะ
-      </button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button
+          id="qrButton"
+          class="secondary"
+          type="button"
+          onclick="loadCustomerLinks()"
+          style="display:none">
+          ลิงก์ลูกค้า / QR
+        </button>
+
+        <button
+          id="addButton"
+          class="primary"
+          type="button"
+          onclick="openAddModal()"
+          style="display:none">
+          + เพิ่มโต๊ะ
+        </button>
+      </div>
     </div>
 
     <div id="loading" class="loading">
@@ -386,6 +443,36 @@
   </div>
 </div>
 
+<div id="qrModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>ลิงก์สำหรับลูกค้าแต่ละโต๊ะ</h2>
+
+    <p class="modal-description">
+      ลิงก์นี้ใช้เปิดหน้าต้อนรับของโต๊ะนั้นโดยตรง
+      สามารถคัดลอกไปสร้าง QR Code หรือส่งให้ลูกค้าได้
+    </p>
+
+    <div id="qrLoading" class="loading" style="display:none">
+      กำลังเตรียมลิงก์ลูกค้า...
+    </div>
+
+    <div id="qrList" class="qr-list"></div>
+
+    <div id="qrEmpty" class="empty" style="display:none">
+      ยังไม่มีโต๊ะที่เปิดใช้งาน
+    </div>
+
+    <div class="modal-actions">
+      <button
+        class="secondary"
+        type="button"
+        onclick="closeQrModal()">
+        ปิด
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
   const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
   const APP_URL = '<?= APP_URL ?>';
@@ -430,6 +517,9 @@
         }
 
         document.getElementById('addButton').style.display =
+          canEdit ? 'inline-block' : 'none';
+
+        document.getElementById('qrButton').style.display =
           canEdit ? 'inline-block' : 'none';
 
         loadTables();
@@ -540,6 +630,146 @@
 
       list.appendChild(card);
     });
+  }
+
+  function loadCustomerLinks() {
+    if (!canEdit) return;
+
+    const modal = document.getElementById('qrModal');
+    const loading = document.getElementById('qrLoading');
+    const list = document.getElementById('qrList');
+    const empty = document.getElementById('qrEmpty');
+
+    list.textContent = '';
+    empty.style.display = 'none';
+    loading.style.display = 'block';
+    modal.style.display = 'block';
+
+    const button = document.getElementById('qrButton');
+    button.disabled = true;
+    button.textContent = 'กำลังเตรียม...';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        loading.style.display = 'none';
+        button.disabled = false;
+        button.textContent = 'ลิงก์ลูกค้า / QR';
+
+        if (!result || !result.success) {
+          closeQrModal();
+          showMessage('ไม่สามารถเตรียมลิงก์ลูกค้าได้', 'error');
+          return;
+        }
+
+        const items = result.tables || [];
+
+        if (!items.length) {
+          empty.style.display = 'block';
+          return;
+        }
+
+        items.forEach(function(item) {
+          const card = document.createElement('article');
+          card.className = 'qr-item';
+
+          const heading = document.createElement('h3');
+          heading.textContent =
+            (item.tableName || 'โต๊ะ') +
+            ' (' + (item.tableCode || '-') + ')';
+
+          const url = document.createElement('div');
+          url.className = 'qr-url';
+          url.textContent = item.publicUrl || '';
+
+          const actions = document.createElement('div');
+          actions.className = 'qr-actions';
+
+          const copy = document.createElement('button');
+          copy.type = 'button';
+          copy.className = 'primary';
+          copy.textContent = 'คัดลอกลิงก์';
+
+          copy.addEventListener('click', function() {
+            copyCustomerLink(item.publicUrl, copy);
+          });
+
+          actions.appendChild(copy);
+          card.appendChild(heading);
+          card.appendChild(url);
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+
+        if (result.createdCount > 0) {
+          showMessage(
+            'สร้างรหัสสำหรับโต๊ะใหม่ ' +
+            result.createdCount +
+            ' โต๊ะแล้ว',
+            'success'
+          );
+        }
+      })
+      .withFailureHandler(function(error) {
+        loading.style.display = 'none';
+        button.disabled = false;
+        button.textContent = 'ลิงก์ลูกค้า / QR';
+        closeQrModal();
+        handleError(error);
+      })
+      .getCustomerTableLinksForSession(currentToken);
+  }
+
+  function copyCustomerLink(url, button) {
+    if (!url) {
+      showMessage('ไม่พบลิงก์สำหรับคัดลอก', 'error');
+      return;
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url)
+        .then(function() {
+          button.textContent = 'คัดลอกแล้ว';
+
+          setTimeout(function() {
+            button.textContent = 'คัดลอกลิงก์';
+          }, 1800);
+        })
+        .catch(function() {
+          copyCustomerLinkFallback(url, button);
+        });
+    } else {
+      copyCustomerLinkFallback(url, button);
+    }
+  }
+
+  function copyCustomerLinkFallback(url, button) {
+    const input = document.createElement('textarea');
+    input.value = url;
+    input.style.position = 'fixed';
+    input.style.opacity = '0';
+
+    document.body.appendChild(input);
+    input.select();
+
+    try {
+      document.execCommand('copy');
+      button.textContent = 'คัดลอกแล้ว';
+    } catch (error) {
+      showMessage(
+        'คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกลิงก์ด้วยตนเอง',
+        'error'
+      );
+    }
+
+    document.body.removeChild(input);
+
+    setTimeout(function() {
+      button.textContent = 'คัดลอกลิงก์';
+    }, 1800);
+  }
+
+  function closeQrModal() {
+    document.getElementById('qrModal').style.display = 'none';
   }
 
   function statusClass(status) {
