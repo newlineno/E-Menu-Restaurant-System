@@ -2,466 +2,605 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <base target="_top">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>E-Menu</title>
+<meta charset="UTF-8">
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Menu</title>
 
-  <style>
-    * { box-sizing: border-box; }
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f5f6f8;color:#263445;
+ font-family:Arial,Tahoma,sans-serif
+}
+.header{
+ background:white;text-align:center;padding:20px 15px;
+ border-bottom:1px solid #e9edf2
+}
+.restaurant-name{margin:0;font-size:23px;color:#183153}
+.branch-name{font-size:13px;color:#7b8797}
+.table-info{
+ display:inline-block;padding:7px 15px;border-radius:20px;
+ background:#edf5ff;color:#2878c8;font-size:13px
+}
+.logo{width:65px;height:65px;object-fit:contain;display:none;margin:auto}
+.container{max-width:650px;margin:auto;padding:16px 14px 40px}
+.category-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:15px}
+.category-button{
+ flex-shrink:0;border:1px solid #dce3eb;background:white;
+ padding:9px 16px;border-radius:22px;color:#526174
+}
+.category-button.active{background:#2878c8;color:white}
+.section-title{font-size:17px}
+.menu-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px
+}
+.menu-card{
+ background:white;border:1px solid #e8edf2;border-radius:13px;
+ overflow:hidden;cursor:pointer
+}
+.menu-image,.image-placeholder{
+ width:100%;aspect-ratio:1.25;object-fit:cover;display:block;
+ background:#edf0f3
+}
+.image-placeholder{
+ display:flex;align-items:center;justify-content:center;color:#9aa5b1
+}
+.menu-detail{padding:11px}
+.menu-name{font-size:14px;margin:0;line-height:1.5}
+.menu-description{font-size:11px;color:#84909e;min-height:18px}
+.menu-price{color:#2878c8;font-weight:bold;font-size:16px}
+.loading,.error{text-align:center;padding:30px}
+.error{color:#b42318;display:none}
+.empty{
+ background:white;padding:30px;text-align:center;color:#84909e;
+ border-radius:12px
+}
 
-    body {
-      margin: 0;
-      background: #f5f6f8;
-      color: #263445;
-      font-family: Arial, Tahoma, sans-serif;
-    }
-
-    .header {
-      padding: 22px 16px;
-      background: #fff;
-      text-align: center;
-      border-bottom: 1px solid #e9edf2;
-    }
-
-    .logo {
-      width: 66px;
-      height: 66px;
-      object-fit: contain;
-      border-radius: 12px;
-      display: none;
-      margin: 0 auto 10px;
-    }
-
-    .restaurant-name {
-      margin: 0;
-      font-size: 23px;
-      font-weight: 800;
-      color: #183153;
-    }
-
-    .branch-name {
-      margin: 6px 0 0;
-      font-size: 13px;
-      color: #7b8797;
-    }
-
-    .table-info {
-      display: inline-block;
-      margin-top: 12px;
-      padding: 7px 15px;
-      background: #edf5ff;
-      color: #2878c8;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .container {
-      max-width: 650px;
-      margin: auto;
-      padding: 16px 14px 35px;
-    }
-
-    .welcome {
-      margin: 2px 0 17px;
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .category-list {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding: 2px 0 14px;
-      scrollbar-width: thin;
-    }
-
-    .category-button {
-      flex: 0 0 auto;
-      border: 1px solid #dce3eb;
-      background: #fff;
-      color: #526174;
-      border-radius: 22px;
-      padding: 9px 16px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    .category-button.active {
-      color: #fff;
-      background: #2878c8;
-      border-color: #2878c8;
-    }
-
-    .section-title {
-      margin: 8px 0 13px;
-      font-size: 17px;
-      font-weight: 800;
-    }
-
-    .menu-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .menu-card {
-      min-width: 0;
-      overflow: hidden;
-      background: #fff;
-      border: 1px solid #e8edf2;
-      border-radius: 13px;
-    }
-
-    .menu-image {
-      width: 100%;
-      aspect-ratio: 1.25 / 1;
-      object-fit: cover;
-      display: block;
-      background: #edf0f3;
-    }
-
-    .image-placeholder {
-      width: 100%;
-      aspect-ratio: 1.25 / 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #edf0f3;
-      color: #9aa5b1;
-      font-size: 12px;
-    }
-
-    .menu-detail {
-      padding: 11px;
-    }
-
-    .menu-name {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.45;
-      font-weight: 700;
-      overflow-wrap: anywhere;
-    }
-
-    .menu-description {
-      min-height: 18px;
-      margin: 5px 0 8px;
-      color: #84909e;
-      font-size: 11px;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-    }
-
-    .menu-price {
-      color: #2878c8;
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .empty {
-      padding: 35px 15px;
-      background: #fff;
-      border-radius: 12px;
-      color: #8290a0;
-      text-align: center;
-      font-size: 14px;
-      line-height: 1.7;
-    }
-
-    .loading, .error {
-      max-width: 430px;
-      margin: 45px auto;
-      padding: 25px 18px;
-      text-align: center;
-      line-height: 1.7;
-    }
-
-    .loading { color: #64748b; }
-
-    .error {
-      display: none;
-      color: #b42318;
-      background: #fff1f0;
-      border-radius: 12px;
-    }
-
-    .spinner {
-      width: 30px;
-      height: 30px;
-      margin: 0 auto 12px;
-      border: 3px solid #e2e8f0;
-      border-top-color: #2878c8;
-      border-radius: 50%;
-      animation: spin .8s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .footer {
-      padding: 18px;
-      color: #a0a8b4;
-      font-size: 11px;
-      text-align: center;
-    }
-
-    @media (max-width: 360px) {
-      .menu-grid { gap: 8px; }
-      .menu-detail { padding: 9px; }
-      .menu-name { font-size: 13px; }
-    }
-  </style>
+/* Selection dialog */
+.modal-backdrop{
+ position:fixed;inset:0;background:rgba(0,0,0,.55);
+ display:none;align-items:flex-end;justify-content:center;
+ z-index:1000;padding:0
+}
+.modal-backdrop.open{display:flex}
+.modal{
+ width:100%;max-width:560px;max-height:92vh;overflow-y:auto;
+ background:#fff;border-radius:18px 18px 0 0;
+ padding:20px 17px 25px
+}
+.modal-header{
+ display:flex;justify-content:space-between;align-items:center;
+ position:sticky;top:-20px;background:white;padding:4px 0 12px;
+ z-index:2
+}
+.modal-title{font-size:19px;margin:0}
+.close-button{
+ border:0;background:#edf0f3;border-radius:50%;
+ width:35px;height:35px;font-size:20px
+}
+.modal-description{font-size:13px;color:#84909e}
+.modifier-group{
+ border-top:1px solid #edf0f3;padding:15px 0
+}
+.modifier-title{font-size:15px;font-weight:bold;margin-bottom:5px}
+.required-label{font-size:11px;color:#d97706}
+.option-row{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:10px;padding:11px 0;border-bottom:1px solid #f1f3f5;
+ cursor:pointer
+}
+.option-left{display:flex;align-items:center;gap:10px;min-width:0}
+.option-left input{width:19px;height:19px;accent-color:#2878c8}
+.option-name{font-size:14px}
+.option-price{font-size:13px;color:#2878c8;white-space:nowrap}
+.quantity-area{padding:15px 0}
+.quantity-controls{display:flex;align-items:center;gap:17px}
+.quantity-controls button{
+ width:36px;height:36px;border:1px solid #dce3eb;
+ background:white;border-radius:9px;font-size:20px
+}
+.quantity-number{font-weight:bold}
+.note-input{
+ width:100%;padding:12px;border:1px solid #dce3eb;
+ border-radius:9px;font-size:14px;margin-top:8px
+}
+.total-row{
+ display:flex;justify-content:space-between;
+ font-size:17px;font-weight:bold;padding:15px 0
+}
+.add-button{
+ width:100%;padding:15px;background:#2878c8;color:white;
+ border:0;border-radius:11px;font-size:16px;font-weight:bold
+}
+.add-button:disabled{opacity:.5}
+.validation-error{color:#b42318;font-size:13px;margin:8px 0}
+@media(min-width:600px){
+ .modal-backdrop{align-items:center;padding:20px}
+ .modal{border-radius:18px}
+}
+</style>
 </head>
 
 <body>
 
-  <div id="loading" class="loading">
-    <div class="spinner"></div>
-    กำลังโหลดรายการอาหาร...
+<div id="loading" class="loading">กำลังโหลดรายการอาหาร...</div>
+<div id="error" class="error"></div>
+
+<div id="customerContent" style="display:none">
+<header class="header">
+<img id="restaurantLogo" class="logo" alt="โลโก้ร้าน">
+<h1 id="restaurantName" class="restaurant-name"></h1>
+<p id="branchName" class="branch-name"></p>
+<div id="tableInfo" class="table-info"></div>
+</header>
+
+<main class="container">
+<p><b>ยินดีต้อนรับครับ เลือกอาหารที่ต้องการได้เลย</b></p>
+<nav id="categoryList" class="category-list"></nav>
+<h2 id="sectionTitle" class="section-title">รายการอาหารทั้งหมด</h2>
+<div id="menuGrid" class="menu-grid"></div>
+<div id="emptyMessage" class="empty" style="display:none">
+ยังไม่มีรายการอาหารในหมวดหมู่นี้
+</div>
+</main>
+</div>
+
+<!-- Menu selection modal -->
+<div id="modalBackdrop" class="modal-backdrop"
+ onclick="backdropClick(event)">
+ <section class="modal">
+  <div class="modal-header">
+   <h2 id="modalTitle" class="modal-title">เลือกอาหาร</h2>
+   <button class="close-button" onclick="closeModal()">×</button>
   </div>
 
-  <div id="error" class="error"></div>
+  <p id="modalDescription" class="modal-description"></p>
 
-  <div id="customerContent" style="display:none">
+  <div id="modifierContainer"></div>
 
-    <header class="header">
-      <img id="restaurantLogo" class="logo" alt="โลโก้ร้าน">
-
-      <h1 id="restaurantName" class="restaurant-name"></h1>
-      <p id="branchName" class="branch-name"></p>
-      <div id="tableInfo" class="table-info"></div>
-    </header>
-
-    <main class="container">
-      <p class="welcome">ยินดีต้อนรับครับ เลือกชมรายการอาหารได้เลย</p>
-
-      <nav id="categoryList" class="category-list"></nav>
-
-      <h2 id="sectionTitle" class="section-title">รายการอาหาร</h2>
-
-      <div id="menuGrid" class="menu-grid"></div>
-
-      <div id="emptyMessage" class="empty" style="display:none">
-        ยังไม่มีรายการอาหารในหมวดหมู่นี้
-      </div>
-    </main>
-
-    <footer class="footer">E-MENU SYSTEM</footer>
+  <div class="quantity-area">
+   <b>จำนวน</b>
+   <div class="quantity-controls" style="margin-top:10px">
+    <button onclick="changeQuantity(-1)">−</button>
+    <span id="quantityNumber" class="quantity-number">1</span>
+    <button onclick="changeQuantity(1)">+</button>
+   </div>
   </div>
 
-  <script>
-    'use strict';
+  <div>
+   <b>หมายเหตุเพิ่มเติม</b>
+   <textarea id="itemNote" class="note-input"
+    rows="2" placeholder="เช่น ไม่ใส่ผัก ไม่ใส่พริก"></textarea>
+  </div>
 
-    const CUSTOMER_TOKEN =
-      <?!= JSON.stringify(CUSTOMER_TOKEN) ?>;
+  <div id="validationError" class="validation-error"></div>
 
-    let customerData = null;
-    let selectedCategoryId = 'ALL';
+  <div class="total-row">
+   <span>รวม</span>
+   <span id="totalPrice">0 บาท</span>
+  </div>
 
-    document.addEventListener('DOMContentLoaded', loadCustomerMenu);
+  <button class="add-button" onclick="addSelection()">
+   เพิ่มรายการ (เตรียมตะกร้า)
+  </button>
+ </section>
+</div>
 
-    function loadCustomerMenu() {
-      if (!CUSTOMER_TOKEN) {
-        showError('ไม่พบรหัสโต๊ะ กรุณาสแกน QR Code ใหม่');
-        return;
-      }
+<script>
+'use strict';
 
-      google.script.run
-        .withSuccessHandler(function(result) {
-          if (!result || result.success !== true) {
-            showError('ไม่สามารถโหลดรายการอาหารได้');
-            return;
-          }
+const CUSTOMER_TOKEN =
+ <?!= JSON.stringify(CUSTOMER_TOKEN) ?>;
 
-          customerData = result;
-          renderCustomerHeader(result);
-          renderCategories(result.categories || []);
-          renderMenus();
-          
-          document.getElementById('loading').style.display = 'none';
-          document.getElementById('customerContent').style.display = 'block';
-        })
-        .withFailureHandler(function(error) {
-          showError(
-            error && error.message
-              ? error.message
-              : 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง'
-          );
-        })
-        .getCustomerMenuData(CUSTOMER_TOKEN);
-    }
+let customerData=null;
+let modifierData={};
+let selectedCategoryId='ALL';
+let currentMenu=null;
+let quantity=1;
+let selectedOptions={};
 
-    function renderCustomerHeader(data) {
-      const restaurant = data.restaurant || {};
-      const branch = data.branch || {};
-      const table = data.table || {};
+document.addEventListener('DOMContentLoaded',loadCustomerMenu);
 
-      document.getElementById('restaurantName').textContent =
-        restaurant.name || 'ร้านอาหาร';
+function loadCustomerMenu(){
+ if(!CUSTOMER_TOKEN){
+  showError('ไม่พบรหัสโต๊ะ กรุณาสแกน QR Code ใหม่');
+  return;
+ }
 
-      document.getElementById('branchName').textContent =
-        branch.name || '';
+ google.script.run
+ .withSuccessHandler(function(data){
+  if(!data||!data.success){
+   showError('ไม่สามารถโหลดเมนูได้');
+   return;
+  }
 
-      document.getElementById('tableInfo').textContent =
-        'โต๊ะ ' + (table.code || '-') +
-        (table.name ? ' · ' + table.name : '');
+  customerData=data;
+  renderHeader(data);
+  renderCategories(data.categories||[]);
+  renderMenus();
 
-      const logo = document.getElementById('restaurantLogo');
+  document.getElementById('loading').style.display='none';
+  document.getElementById('customerContent').style.display='block';
 
-      if (restaurant.logoUrl) {
-        logo.src = restaurant.logoUrl;
-        logo.style.display = 'block';
+  loadModifiers();
+ })
+ .withFailureHandler(function(e){
+  showError(e.message||'เกิดข้อผิดพลาด');
+ })
+ .getCustomerMenuData(CUSTOMER_TOKEN);
+}
 
-        logo.onerror = function() {
-          logo.style.display = 'none';
-        };
-      }
-    }
+function loadModifiers(){
+ google.script.run
+ .withSuccessHandler(function(result){
+  if(result&&result.success){
+   modifierData=result.menuModifiers||{};
+  }
+ })
+ .withFailureHandler(function(e){
+  console.error('Modifier loading error:',e);
+ })
+ .getCustomerMenuModifiers(CUSTOMER_TOKEN);
+}
 
-    function renderCategories(categories) {
-      const container = document.getElementById('categoryList');
-      container.innerHTML = '';
+function renderHeader(data){
+ const r=data.restaurant||{};
+ const b=data.branch||{};
+ const t=data.table||{};
 
-      const allButton = createCategoryButton('ALL', 'ทั้งหมด');
-      container.appendChild(allButton);
+ document.getElementById('restaurantName').textContent=
+  r.name||'ร้านอาหาร';
 
-      categories.forEach(function(category) {
-        container.appendChild(
-          createCategoryButton(
-            category.categoryId,
-            category.categoryName
-          )
-        );
-      });
+ document.getElementById('branchName').textContent=b.name||'';
 
-      updateCategoryButtons();
-    }
+ document.getElementById('tableInfo').textContent=
+  'โต๊ะ '+(t.code||'-')+(t.name?' · '+t.name:'');
 
-    function createCategoryButton(id, name) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'category-button';
-      button.textContent = name;
-      button.dataset.categoryId = id;
+ if(r.logoUrl){
+  const logo=document.getElementById('restaurantLogo');
+  logo.src=r.logoUrl;
+  logo.style.display='block';
+  logo.onerror=function(){logo.style.display='none'};
+ }
+}
 
-      button.addEventListener('click', function() {
-        selectedCategoryId = id;
-        updateCategoryButtons();
-        renderMenus();
-      });
+function renderCategories(categories){
+ const nav=document.getElementById('categoryList');
+ nav.innerHTML='';
 
-      return button;
-    }
+ const all=createCategoryButton('ALL','ทั้งหมด');
+ nav.appendChild(all);
 
-    function updateCategoryButtons() {
-      document.querySelectorAll('.category-button').forEach(function(button) {
-        button.classList.toggle(
-          'active',
-          button.dataset.categoryId === selectedCategoryId
-        );
-      });
-    }
+ categories.forEach(function(c){
+  nav.appendChild(
+   createCategoryButton(c.categoryId,c.categoryName)
+  );
+ });
+ updateCategoryButtons();
+}
 
-    function renderMenus() {
-      if (!customerData) return;
+function createCategoryButton(id,name){
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='category-button';
+ button.textContent=name;
+ button.dataset.categoryId=id;
 
-      const grid = document.getElementById('menuGrid');
-      const empty = document.getElementById('emptyMessage');
+ button.onclick=function(){
+  selectedCategoryId=id;
+  updateCategoryButtons();
+  renderMenus();
+ };
 
-      grid.innerHTML = '';
+ return button;
+}
 
-      const menus = (customerData.menus || []).filter(function(menu) {
-        return selectedCategoryId === 'ALL' ||
-          menu.categoryId === selectedCategoryId;
-      });
+function updateCategoryButtons(){
+ document.querySelectorAll('.category-button').forEach(function(b){
+  b.classList.toggle(
+   'active',b.dataset.categoryId===selectedCategoryId
+  );
+ });
+}
 
-      document.getElementById('sectionTitle').textContent =
-        selectedCategoryId === 'ALL'
-          ? 'รายการอาหารทั้งหมด'
-          : (menus[0] ? menus[0].categoryName : 'รายการอาหาร');
+function renderMenus(){
+ const grid=document.getElementById('menuGrid');
+ const empty=document.getElementById('emptyMessage');
+ grid.innerHTML='';
 
-      if (menus.length === 0) {
-        empty.style.display = 'block';
-        return;
-      }
+ const menus=(customerData.menus||[]).filter(function(m){
+  return selectedCategoryId==='ALL'||
+   m.categoryId===selectedCategoryId;
+ });
 
-      empty.style.display = 'none';
+ document.getElementById('sectionTitle').textContent=
+  selectedCategoryId==='ALL'?'รายการอาหารทั้งหมด':
+  (menus[0]?menus[0].categoryName:'รายการอาหาร');
 
-      menus.forEach(function(menu) {
-        grid.appendChild(createMenuCard(menu));
-      });
-    }
+ empty.style.display=menus.length?'none':'block';
 
-    function createMenuCard(menu) {
-      const card = document.createElement('article');
-      card.className = 'menu-card';
+ menus.forEach(function(menu){
+  const card=document.createElement('article');
+  card.className='menu-card';
+  card.onclick=function(){openMenu(menu)};
 
-      if (menu.imageUrl) {
-        const image = document.createElement('img');
-        image.className = 'menu-image';
-        image.alt = menu.menuName || 'รายการอาหาร';
-        image.loading = 'lazy';
-        image.src = menu.imageUrl;
+  if(menu.imageUrl){
+   const image=document.createElement('img');
+   image.className='menu-image';
+   image.src=menu.imageUrl;
+   image.alt=menu.menuName;
+   image.loading='lazy';
+   image.onerror=function(){
+    const p=document.createElement('div');
+    p.className='image-placeholder';
+    p.textContent='ไม่มีรูปภาพ';
+    image.replaceWith(p);
+   };
+   card.appendChild(image);
+  }else{
+   const p=document.createElement('div');
+   p.className='image-placeholder';
+   p.textContent='ไม่มีรูปภาพ';
+   card.appendChild(p);
+  }
 
-        image.onerror = function() {
-          const placeholder = document.createElement('div');
-          placeholder.className = 'image-placeholder';
-          placeholder.textContent = 'ไม่มีรูปภาพ';
-          image.replaceWith(placeholder);
-        };
+  const detail=document.createElement('div');
+  detail.className='menu-detail';
 
-        card.appendChild(image);
-      } else {
-        const placeholder = document.createElement('div');
-        placeholder.className = 'image-placeholder';
-        placeholder.textContent = 'ไม่มีรูปภาพ';
-        card.appendChild(placeholder);
-      }
+  const name=document.createElement('h3');
+  name.className='menu-name';
+  name.textContent=menu.menuName;
 
-      const detail = document.createElement('div');
-      detail.className = 'menu-detail';
+  const desc=document.createElement('p');
+  desc.className='menu-description';
+  desc.textContent=menu.description||'';
 
-      const name = document.createElement('h3');
-      name.className = 'menu-name';
-      name.textContent = menu.menuName || 'ไม่มีชื่อเมนู';
+  const price=document.createElement('div');
+  price.className='menu-price';
+  price.textContent=formatMoney(menu.price)+' บาท';
 
-      const description = document.createElement('p');
-      description.className = 'menu-description';
-      description.textContent = menu.description || '';
+  detail.append(name,desc,price);
+  card.appendChild(detail);
+  grid.appendChild(card);
+ });
+}
 
-      const price = document.createElement('div');
-      price.className = 'menu-price';
-      price.textContent = formatPrice(menu.price) + ' บาท';
+function openMenu(menu){
+ currentMenu=menu;
+ quantity=1;
+ selectedOptions={};
 
-      detail.appendChild(name);
-      detail.appendChild(description);
-      detail.appendChild(price);
+ document.getElementById('modalTitle').textContent=menu.menuName;
+ document.getElementById('modalDescription').textContent=
+  menu.description||'';
 
-      card.appendChild(detail);
+ document.getElementById('quantityNumber').textContent='1';
+ document.getElementById('itemNote').value='';
+ document.getElementById('validationError').textContent='';
 
-      return card;
-    }
+ renderModifiers();
+ updateTotal();
 
-    function formatPrice(value) {
-      const number = Number(value || 0);
+ document.getElementById('modalBackdrop').classList.add('open');
+}
 
-      return number.toLocaleString('th-TH', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2
-      });
-    }
+function renderModifiers(){
+ const container=document.getElementById('modifierContainer');
+ container.innerHTML='';
 
-    function showError(message) {
-      document.getElementById('loading').style.display = 'none';
+ const groups=modifierData[currentMenu.menuId]||[];
 
-      const box = document.getElementById('error');
-      box.textContent = message;
-      box.style.display = 'block';
-    }
-  </script>
+ if(!groups.length){
+  const p=document.createElement('p');
+  p.className='modal-description';
+  p.textContent='เมนูนี้ไม่มีตัวเลือกเพิ่มเติม';
+  container.appendChild(p);
+  return;
+ }
 
+ groups.forEach(function(group){
+  const section=document.createElement('section');
+  section.className='modifier-group';
+
+  const title=document.createElement('div');
+  title.className='modifier-title';
+  title.textContent=group.modifierName;
+
+  const hint=document.createElement('div');
+  hint.className='required-label';
+  hint.textContent=group.isRequired
+   ? 'จำเป็นต้องเลือก'
+   : 'เลือกได้ตามต้องการ';
+
+  section.append(title,hint);
+
+  (group.options||[]).forEach(function(option){
+   const row=document.createElement('label');
+   row.className='option-row';
+
+   const left=document.createElement('span');
+   left.className='option-left';
+
+   const input=document.createElement('input');
+   input.type=group.selectionType==='MULTIPLE'?'checkbox':'radio';
+   input.name='modifier_'+group.modifierId;
+   input.value=option.optionId;
+
+   input.onchange=function(){
+    selectOption(group,option,input.checked);
+   };
+
+   const name=document.createElement('span');
+   name.className='option-name';
+   name.textContent=option.optionName;
+
+   left.append(input,name);
+
+   const price=document.createElement('span');
+   price.className='option-price';
+   price.textContent=Number(option.priceDelta)>0
+    ? '+'+formatMoney(option.priceDelta)+' บาท'
+    : Number(option.priceDelta)<0
+      ? formatMoney(option.priceDelta)+' บาท'
+      : 'ไม่เพิ่มราคา';
+
+   row.append(left,price);
+   section.appendChild(row);
+  });
+
+  container.appendChild(section);
+ });
+}
+
+function selectOption(group,option,checked){
+ const id=group.modifierId;
+
+ if(!selectedOptions[id])selectedOptions[id]=[];
+
+ if(group.selectionType==='SINGLE'){
+  selectedOptions[id]=checked?[option]:[];
+ }else{
+  if(checked){
+   if(selectedOptions[id].length>=group.maxSelect){
+    document.getElementById('validationError').textContent=
+     'เลือก '+group.modifierName+' ได้ไม่เกิน '+group.maxSelect+' รายการ';
+    renderModifiers();
+    restoreSelections();
+    return;
+   }
+   selectedOptions[id].push(option);
+  }else{
+   selectedOptions[id]=selectedOptions[id].filter(function(x){
+    return x.optionId!==option.optionId;
+   });
+  }
+ }
+
+ document.getElementById('validationError').textContent='';
+ updateTotal();
+}
+
+function restoreSelections(){
+ const groups=modifierData[currentMenu.menuId]||[];
+
+ groups.forEach(function(group){
+  (selectedOptions[group.modifierId]||[]).forEach(function(option){
+   const input=document.querySelector(
+    'input[name="modifier_'+group.modifierId+'"][value="'+
+    option.optionId+'"]'
+   );
+   if(input)input.checked=true;
+  });
+ });
+}
+
+function changeQuantity(amount){
+ quantity=Math.max(1,Math.min(99,quantity+amount));
+ document.getElementById('quantityNumber').textContent=quantity;
+ updateTotal();
+}
+
+function calculateUnitPrice(){
+ let total=Number(currentMenu.price||0);
+
+ Object.keys(selectedOptions).forEach(function(id){
+  selectedOptions[id].forEach(function(option){
+   total+=Number(option.priceDelta||0);
+  });
+ });
+
+ return total;
+}
+
+function updateTotal(){
+ if(!currentMenu)return;
+ document.getElementById('totalPrice').textContent=
+  formatMoney(calculateUnitPrice()*quantity)+' บาท';
+}
+
+function addSelection(){
+ if(!currentMenu)return;
+
+ const groups=modifierData[currentMenu.menuId]||[];
+
+ for(const group of groups){
+  const count=(selectedOptions[group.modifierId]||[]).length;
+  const min=group.isRequired?Math.max(1,group.minSelect):group.minSelect;
+
+  if(count<min){
+   document.getElementById('validationError').textContent=
+    'กรุณาเลือก '+group.modifierName+' อย่างน้อย '+min+' รายการ';
+   return;
+  }
+
+  if(count>group.maxSelect){
+   document.getElementById('validationError').textContent=
+    'เลือก '+group.modifierName+' ได้ไม่เกิน '+group.maxSelect+' รายการ';
+   return;
+  }
+ }
+
+ const choices=[];
+
+ Object.keys(selectedOptions).forEach(function(id){
+  selectedOptions[id].forEach(function(option){
+   choices.push({
+    modifierId:id,
+    optionId:option.optionId,
+    optionName:option.optionName,
+    priceDelta:Number(option.priceDelta||0)
+   });
+  });
+ });
+
+ const cartItem={
+  menuId:currentMenu.menuId,
+  menuName:currentMenu.menuName,
+  basePrice:Number(currentMenu.price||0),
+  quantity:quantity,
+  note:document.getElementById('itemNote').value.trim(),
+  modifiers:choices,
+  unitPrice:calculateUnitPrice(),
+  totalPrice:calculateUnitPrice()*quantity
+ };
+
+ // เก็บรายการชั่วคราวในหน่วยความจำของหน้าเว็บ
+ // ยังไม่ส่งข้อมูลไป Server หรือสร้าง Order
+ if(!window.customerDraftCart)window.customerDraftCart=[];
+ window.customerDraftCart.push(cartItem);
+
+ closeModal();
+
+ alert(
+  'เพิ่ม '+cartItem.menuName+' จำนวน '+quantity+
+  ' รายการในรายการเตรียมสั่งแล้ว'
+ );
+}
+
+function closeModal(){
+ document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+function backdropClick(event){
+ if(event.target===document.getElementById('modalBackdrop')){
+  closeModal();
+ }
+}
+
+function formatMoney(value){
+ return Number(value||0).toLocaleString('th-TH',{
+  minimumFractionDigits:0,
+  maximumFractionDigits:2
+ });
+}
+
+function showError(message){
+ document.getElementById('loading').style.display='none';
+ const box=document.getElementById('error');
+ box.textContent=message;
+ box.style.display='block';
+}
+</script>
 </body>
 </html>
