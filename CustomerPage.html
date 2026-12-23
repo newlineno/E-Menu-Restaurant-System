@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -97,7 +96,7 @@ body{margin:0;background:#f5f6f8;color:#263445;font-family:Arial,Tahoma,sans-ser
 .cart-note label{font-weight:bold;font-size:14px}
 .cart-grand-total{border-top:1px solid #e8edf2;margin-top:15px;padding-top:15px;display:flex;justify-content:space-between;font-size:19px;font-weight:bold}
 .checkout-placeholder{width:100%;margin-top:16px;padding:15px;background:#2878c8;color:white;border:0;border-radius:11px;font-weight:bold;font-size:15px}
-.checkout-placeholder:disabled{background:#aab5c2}
+.checkout-placeholder:disabled{background:#aab5c2;cursor:not-allowed}
 
 @media(min-width:600px){
  .modal-backdrop{align-items:center;padding:20px}
@@ -185,10 +184,10 @@ body{margin:0;background:#f5f6f8;color:#263445;font-family:Arial,Tahoma,sans-ser
 </div>
 
 <button class="checkout-placeholder" id="checkoutButton" disabled onclick="showCheckoutNotice()">
-ขั้นตอนถัดไป: ยืนยันรายการ
+ยืนยันคำสั่งซื้อ
 </button>
 <p style="font-size:11px;color:#84909e;text-align:center">
-ขั้นตอนยืนยันและส่งออเดอร์จะเปิดใช้งานในขั้นตอนถัดไป
+เมื่อยืนยันแล้ว รายการจะถูกส่งไปยังระบบของร้าน
 </p>
 </section>
 </div>
@@ -503,7 +502,8 @@ function addSelection(){
  Object.keys(selectedOptions).forEach(function(id){
   selectedOptions[id].forEach(function(option){
    choices.push({
-    modifierId:id,optionId:option.optionId,
+    modifierId:id,
+    optionId:option.optionId,
     optionName:option.optionName,
     priceDelta:Number(option.priceDelta||0)
    });
@@ -580,6 +580,7 @@ function renderCart(){
   detail.textContent=
    (modifierText?modifierText+' | ':'')+
    (item.note?'หมายเหตุ: '+item.note:'');
+
   info.append(name,detail);
 
   const price=document.createElement('div');
@@ -641,8 +642,98 @@ function removeCartItem(index){
  renderCart();
 }
 
+/**
+ * ยืนยันคำสั่งซื้อและส่งข้อมูลไปบันทึกใน Google Sheets
+ */
 function showCheckoutNotice(){
- alert('ระบบยืนยันคำสั่งซื้อจะเปิดใช้งานในขั้นตอนถัดไปครับ');
+ if(!cartItems.length){
+  alert('กรุณาเพิ่มอาหารก่อนยืนยัน');
+  return;
+ }
+
+ const button=document.getElementById('checkoutButton');
+
+ if(button.disabled)return;
+
+ const total=cartItems.reduce(function(sum,item){
+  return sum+Number(item.totalPrice||0);
+ },0);
+
+ const payload={
+  note:document.getElementById('orderNote').value.trim(),
+  items:cartItems.map(function(item){
+   return {
+    menuId:item.menuId,
+    quantity:item.quantity,
+    note:item.note||'',
+    modifiers:(item.modifiers||[]).map(function(option){
+     return {
+      modifierId:option.modifierId,
+      optionId:option.optionId,
+      quantity:1
+     };
+    })
+   };
+  })
+ };
+
+ const itemCount=cartItems.reduce(function(sum,item){
+  return sum+Number(item.quantity||0);
+ },0);
+
+ const confirmed=confirm(
+  'ยืนยันสั่งอาหารหรือไม่?\n\n'+
+  'จำนวน '+itemCount+' รายการ\n'+
+  'ยอดรวม '+formatMoney(total)+' บาท'
+ );
+
+ if(!confirmed)return;
+
+ button.disabled=true;
+ button.textContent='กำลังส่งคำสั่งซื้อ...';
+
+ google.script.run
+  .withSuccessHandler(function(result){
+   if(!result||!result.success){
+    button.disabled=false;
+    button.textContent='ยืนยันคำสั่งซื้อ';
+    alert(
+     result&&result.message
+      ?result.message
+      :'ไม่สามารถบันทึกคำสั่งซื้อได้'
+    );
+    return;
+   }
+
+   cartItems=[];
+   document.getElementById('orderNote').value='';
+
+   renderCart();
+   renderCartBar();
+   closeCart();
+
+   alert(
+    'สั่งอาหารเรียบร้อยแล้ว\n\n'+
+    'เลขที่ออเดอร์: '+(result.orderNumber||'-')+'\n'+
+    'ยอดรวม: '+formatMoney(result.grandTotal)+' บาท\n\n'+
+    'กรุณารอสักครู่ พนักงานจะรับรายการของคุณ'
+   );
+
+   button.disabled=true;
+   button.textContent='ส่งคำสั่งซื้อแล้ว';
+  })
+  .withFailureHandler(function(error){
+   button.disabled=false;
+   button.textContent='ยืนยันคำสั่งซื้อ';
+
+   alert(
+    'ไม่สามารถส่งคำสั่งซื้อได้\n\n'+
+    (error&&error.message
+     ?error.message
+     :'กรุณาลองใหม่อีกครั้ง')
+   );
+  })
+  .submitCustomerOrder(CUSTOMER_TOKEN,payload);
 }
 
 function closeModal(){
@@ -663,14 +754,16 @@ function backdropClick(event,id){
 
 function formatMoney(value){
  return Number(value||0).toLocaleString('th-TH',{
-  minimumFractionDigits:0,maximumFractionDigits:2
+  minimumFractionDigits:0,
+  maximumFractionDigits:2
  });
 }
 
 function showError(message){
  document.getElementById('loading').style.display='none';
  const box=document.getElementById('error');
- box.textContent=message;box.style.display='block';
+ box.textContent=message;
+ box.style.display='block';
 }
 </script>
 </body>
