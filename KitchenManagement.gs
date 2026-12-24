@@ -82,18 +82,6 @@ const KITCHEN_CONFIG = Object.freeze({
    KITCHEN DISPLAY DATA
 ========================================================= */
 
-/**
- * โหลดรายการอาหารสำหรับหน้าครัว
- *
- * เรียกจากหน้า Kitchen Display:
- * google.script.run.getKitchenDisplayData(token)
- *
- * เพิ่ม stockAlerts:
- * โหลดการแจ้งเตือนวัตถุดิบของสาขาปัจจุบัน
- *
- * การแจ้งเตือนเป็นแบบอ่านข้อมูลเท่านั้น
- * ไม่มีการตัดหรือแก้ไขสต็อก
- */
 function getKitchenDisplayData(token) {
 
   const session = requireUserPermission(
@@ -120,8 +108,13 @@ function getKitchenDisplayData(token) {
     'KitchenTickets'
   ).filter(function(row) {
 
+    const status = String(
+      row.ticket_status || ''
+    ).toUpperCase();
+
     return String(row.branch_id) === branchId &&
-      String(row.ticket_status || '').toUpperCase() !== 'SERVED';
+      status !== 'SERVED' &&
+      status !== 'CANCELLED';
 
   });
 
@@ -246,8 +239,6 @@ function getKitchenDisplayData(token) {
 
   });
 
-  // แจ้งเตือนวัตถุดิบของสาขาปัจจุบัน
-  // เป็นการอ่านข้อมูลเท่านั้น ไม่ตัดสต็อก
   const stockAlerts = kitchenGetStockAlerts_(
     ss,
     restaurantId,
@@ -267,16 +258,6 @@ function getKitchenDisplayData(token) {
    UPDATE KITCHEN TICKET STATUS
 ========================================================= */
 
-/**
- * เปลี่ยนสถานะรายการอาหารในครัว
- *
- * NEW        -> RECEIVED
- * RECEIVED   -> PREPARING
- * PREPARING  -> READY
- * READY      -> SERVED
- *
- * การตัด Stock เกิดเฉพาะ NEW -> RECEIVED
- */
 function updateKitchenTicketStatus(
   token,
   ticketId,
@@ -353,8 +334,6 @@ function updateKitchenTicketStatus(
       ticket.ticket_status || 'NEW'
     ).toUpperCase();
 
-    // หากกด SERVED ซ้ำ ให้ซิงก์ OrderItems อีกครั้งได้
-    // เพื่อรองรับกรณี Ticket เปลี่ยนสถานะแล้ว แต่การซิงก์ครั้งก่อนขัดข้อง
     if (currentStatus === newStatus) {
       if (newStatus === 'SERVED') {
         kitchenSyncServedStatusToOrder_(ss, ticket, new Date());
@@ -385,7 +364,6 @@ function updateKitchenTicketStatus(
 
     const now = new Date();
 
-    // ตัดวัตถุดิบเฉพาะตอนครัวรับออเดอร์
     if (
       currentStatus === 'NEW' &&
       newStatus === 'RECEIVED'
@@ -430,8 +408,6 @@ function updateKitchenTicketStatus(
       ).setValue(now);
     }
 
-    // เมื่อรายการถูกเสิร์ฟ ให้ซิงก์สถานะไปยัง OrderItems
-    // และตรวจสอบว่าอาหารทุกชิ้นในออเดอร์เสิร์ฟครบแล้วหรือไม่
     if (newStatus === 'SERVED') {
       kitchenSyncServedStatusToOrder_(ss, ticket, now);
     }
@@ -460,17 +436,6 @@ function updateKitchenTicketStatus(
    SYNC SERVED TICKET TO ORDER
 ========================================================= */
 
-/**
- * ซิงก์สถานะรายการที่เสิร์ฟแล้วกลับไปยัง OrderItems
- *
- * - KitchenTickets.ticket_status = SERVED
- * - OrderItems.item_status = SERVED
- * - เมื่อ OrderItems ทุกแถวของ order_id นั้นเป็น SERVED
- *   จึงเปลี่ยน Orders.order_status เป็น READY_FOR_PAYMENT
- *
- * ไม่เปลี่ยนสถานะ PAID / CLOSED / CANCELLED
- * ฟังก์ชันทำงานซ้ำได้
- */
 function kitchenSyncServedStatusToOrder_(ss, ticket, now) {
 
   const orderId = String(ticket.order_id || '');
@@ -517,8 +482,6 @@ function kitchenSyncServedStatusToOrder_(ss, ticket, now) {
 
   SpreadsheetApp.flush();
 
-  // ตรวจทุกรายการของออเดอร์ รวมถึงรายการที่ส่งเข้าครัวคนละรอบ
-  // หากมี PENDING / SENT / RECEIVED / PREPARING / READY จะยังไม่จบออเดอร์
   const orderItems = kitchenReadRows_(ss, 'OrderItems')
     .filter(function(row) {
       return String(row.order_id) === orderId;
@@ -596,14 +559,6 @@ function kitchenSyncServedStatusToOrder_(ss, ticket, now) {
    RECIPE STOCK DEDUCTION
 ========================================================= */
 
-/**
- * คำนวณสูตรและตัดสต็อกของ Ticket
- *
- * หากไม่มีสูตรหรือวัตถุดิบไม่พอ:
- * - ไม่ยกเลิกการรับออเดอร์
- * - ตัดเฉพาะจำนวนที่มีจริง
- * - บันทึกยอดขาดใน KitchenTicketIngredients
- */
 function kitchenDeductRecipeForTicket_(
   ss,
   ticket,
@@ -704,7 +659,6 @@ function kitchenDeductRecipeForTicket_(
     return;
   }
 
-  // ตรวจตัวเลือกที่ลูกค้าเลือก เช่น ขนาดอาหาร
   const selectedModifiers = kitchenReadRows_(
     ss,
     'OrderItemModifiers'
@@ -724,7 +678,6 @@ function kitchenDeductRecipeForTicket_(
 
   });
 
-  // เลือกสูตรตามขนาดก่อน หากไม่มีจึงใช้สูตรพื้นฐาน
   let recipe = recipes.find(function(row) {
 
     const modifierId = String(
@@ -908,7 +861,6 @@ function kitchenDeductRecipeForTicket_(
       return;
     }
 
-    // ป้องกันบันทึกซ้ำสำหรับ Ticket + วัตถุดิบ
     const alreadyRecorded = ticketIngredientRows.some(function(row) {
 
       return String(row.ticket_id) === ticketId &&
@@ -983,12 +935,10 @@ function kitchenDeductRecipeForTicket_(
       return;
     }
 
-    // แปลงเป็นหน่วยหลักของวัตถุดิบ
     const conversionFactor =
       Number(selectedUnit.conversion_factor) /
       Number(baseUnit.conversion_factor);
 
-    // สูตรเป็นปริมาณสำหรับ yield_quantity หน่วย
     const requiredBase =
       requiredInput *
       conversionFactor *
@@ -1000,7 +950,6 @@ function kitchenDeductRecipeForTicket_(
       return;
     }
 
-    // ตรวจยอดที่เคยตัดจาก Ticket นี้แล้ว
     const existingOut = movementRows
       .filter(function(row) {
 
@@ -1032,7 +981,6 @@ function kitchenDeductRecipeForTicket_(
         return Object.assign({}, row);
       });
 
-    // FIFO: Lot ที่รับเข้าก่อนถูกตัดก่อน
     lots.sort(function(a, b) {
 
       const dateA = kitchenDateMillis_(a.received_date);
@@ -1097,7 +1045,6 @@ function kitchenDeductRecipeForTicket_(
         currentBalance - take
       );
 
-      // บันทึกยอด Lot ก่อน และย้อนกลับหากบันทึก Movement ไม่สำเร็จ
       const movementId = kitchenCreateId_('MOV');
 
       lotSheet.getRange(
@@ -1126,7 +1073,7 @@ function kitchenDeductRecipeForTicket_(
           }
         );
       } catch (error) {
-        // คืนยอด Lot หากบันทึก Movement ไม่สำเร็จ
+
         lotSheet.getRange(
           lot._row,
           quantityColumn
@@ -1136,7 +1083,6 @@ function kitchenDeductRecipeForTicket_(
         throw error;
       }
 
-      // เก็บข้อมูล Movement ที่สร้างแล้วไว้ในรอบนี้
       movementRows.push({
         movement_id: movementId,
         branch_id: branchId,
