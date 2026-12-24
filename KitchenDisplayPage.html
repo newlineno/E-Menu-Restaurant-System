@@ -987,6 +987,19 @@
 
         });
 
+      container.querySelectorAll('[data-order-cancel]')
+        .forEach(function(button) {
+
+          button.addEventListener('click', function() {
+            requestOrderCancellation(
+              button.dataset.orderCancel,
+              button.dataset.orderNumber,
+              button
+            );
+          });
+
+        });
+
     }
 
 
@@ -1094,7 +1107,13 @@
           ' data-ticket-id="' + escapeAttribute(ticket.ticketId) + '"' +
           ' data-ticket-action="' + action.next + '">' +
           action.label +
-          '</button></div>'
+          '</button>' +
+          '<button class="action-btn" style="background:#c62828"' +
+          ' data-order-cancel="' + escapeAttribute(ticket.orderId) + '"' +
+          ' data-order-number="' + escapeAttribute(ticket.orderNumber || ticket.orderId) + '">' +
+          'ขอยกเลิกออเดอร์นี้' +
+          '</button>' +
+          '</div>'
         : '';
 
       return (
@@ -1208,6 +1227,77 @@
           nextStatus
         );
 
+    }
+
+
+    /* ================================================
+       KITCHEN ORDER CANCELLATION
+    ================================================ */
+
+    function requestOrderCancellation(orderId, orderNumber, button) {
+
+      if (isUpdating) return;
+
+      const reason = window.prompt(
+        'ระบุเหตุผลที่ต้องการยกเลิกออเดอร์ ' + orderNumber
+      );
+
+      if (reason === null) return;
+
+      if (!String(reason).trim()) {
+        showMessage('กรุณาระบุเหตุผลก่อนยกเลิก', 'error');
+        return;
+      }
+
+      if (!window.confirm(
+        'ยืนยันส่งคำขอยกเลิกออเดอร์ ' + orderNumber +
+        ' ใช่หรือไม่?\n\nระบบจะตรวจสอบสถานะรายการในครัวก่อนดำเนินการ'
+      )) {
+        return;
+      }
+
+      isUpdating = true;
+
+      const originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = 'กำลังส่งคำขอ...';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+
+          isUpdating = false;
+
+          button.disabled = false;
+          button.textContent = originalText;
+
+          if (!result || result.success !== true) {
+            showMessage('ไม่สามารถส่งคำขอยกเลิกได้', 'error');
+            return;
+          }
+
+          showMessage(
+            result.message || 'ส่งคำขอยกเลิกเรียบร้อยแล้ว',
+            'success'
+          );
+
+          loadTickets();
+
+        })
+        .withFailureHandler(function(error) {
+
+          isUpdating = false;
+
+          button.disabled = false;
+          button.textContent = originalText;
+
+          showMessage(getErrorMessage(error), 'error');
+
+        })
+        .requestKitchenOrderCancellation(
+          currentToken,
+          orderId,
+          reason.trim()
+        );
     }
 
 
