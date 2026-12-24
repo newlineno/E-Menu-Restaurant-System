@@ -6,21 +6,13 @@
  * 1. NEW: ครัวยกเลิกได้ทันที
  * 2. RECEIVED: ต้องส่งคำขอให้พนักงานอนุมัติ
  *    หากอนุมัติ จะคืนวัตถุดิบที่ตัดไปแล้ว
- * 3. PREPARING / READY: ต้องให้พนักงานอนุมัติ
- *    ไม่คืนวัตถุดิบ ถือเป็นของเสีย
- * 4. SERVED: ไม่อนุญาตให้ยกเลิกผ่านระบบนี้
+ * 3. PREPARING: ไม่อนุญาตให้ยกเลิก
+ * 4. READY: ไม่อนุญาตให้ยกเลิก
+ * 5. SERVED: ไม่อนุญาตให้ยกเลิก
  *
  * Permission:
  * - Kitchen request: KITCHEN_UPDATE
  * - Staff approval: ORDER_CANCEL
- *
- * ใช้ชีตเดิม:
- * Orders, OrderItems, KitchenTickets,
- * StockMovements, IngredientLots
- *
- * สร้างชีต:
- * KitchenCancellationRequests
- * KitchenCancellationLogs
  */
 
 const KITCHEN_CANCEL_CONFIG = Object.freeze({
@@ -79,21 +71,6 @@ const KITCHEN_CANCEL_CONFIG = Object.freeze({
    1. KITCHEN REQUEST CANCELLATION
 ========================================================= */
 
-/**
- * เรียกจากหน้าครัว
- *
- * requestKitchenOrderCancellation(
- *   token,
- *   orderId,
- *   reason
- * )
- *
- * ถ้าทุก Ticket ยัง NEW:
- * - ยกเลิกทันที
- *
- * ถ้ามี Ticket RECEIVED / PREPARING / READY:
- * - สร้างคำขอรอพนักงานอนุมัติ
- */
 function requestKitchenOrderCancellation(
   token,
   orderId,
@@ -166,29 +143,8 @@ function requestKitchenOrderCancellation(
       ).toUpperCase();
     });
 
-    if (statuses.some(function(status) {
-      return status === 'SERVED';
-    })) {
-      throw new Error(
-        'ออเดอร์นี้มีรายการที่เสิร์ฟแล้ว ไม่สามารถยกเลิกทั้งออเดอร์ได้'
-      );
-    }
-
-    const invalidStatuses = statuses.filter(function(status) {
-      return [
-        'NEW',
-        'RECEIVED',
-        'PREPARING',
-        'READY'
-      ].indexOf(status) < 0;
-    });
-
-    if (invalidStatuses.length) {
-      throw new Error(
-        'พบสถานะรายการครัวที่ไม่รองรับ: ' +
-        invalidStatuses.join(', ')
-      );
-    }
+    // อนุญาตเฉพาะ NEW และ RECEIVED
+    kitchenCancelValidateCancellableStatuses_(statuses);
 
     const requestSheet = kitchenCancelEnsureSheet_(
       ss,
@@ -212,13 +168,13 @@ function requestKitchenOrderCancellation(
     }
 
     const now = new Date();
-
     const requestId = kitchenCancelCreateId_('KCR');
 
     const allNew = statuses.every(function(status) {
       return status === 'NEW';
     });
 
+    // ทุก Ticket ยังเป็น NEW สามารถยกเลิกทันที
     if (allNew) {
 
       kitchenCancelApplyOrder_(
@@ -267,6 +223,7 @@ function requestKitchenOrderCancellation(
 
     }
 
+    // RECEIVED ต้องส่งคำขอให้พนักงานอนุมัติ
     kitchenCancelAppendObject_(
       requestSheet,
       {
@@ -305,20 +262,6 @@ function requestKitchenOrderCancellation(
    2. STAFF APPROVE / REJECT
 ========================================================= */
 
-/**
- * พนักงานอนุมัติหรือปฏิเสธคำขอ
- *
- * reviewKitchenOrderCancellation(
- *   token,
- *   requestId,
- *   decision,
- *   reviewReason
- * )
- *
- * decision:
- * - APPROVE
- * - REJECT
- */
 function reviewKitchenOrderCancellation(
   token,
   requestId,
@@ -333,6 +276,7 @@ function reviewKitchenOrderCancellation(
 
   requestId = String(requestId || '').trim();
   decision = String(decision || '').trim().toUpperCase();
+
   reviewReason = kitchenCancelCleanText_(
     reviewReason,
     500
@@ -450,29 +394,9 @@ function reviewKitchenOrderCancellation(
       ).toUpperCase();
     });
 
-    if (statuses.some(function(status) {
-      return status === 'SERVED';
-    })) {
-      throw new Error(
-        'มีรายการถูกเสิร์ฟแล้ว ไม่สามารถอนุมัติยกเลิกทั้งออเดอร์ได้'
-      );
-    }
-
-    const invalidStatuses = statuses.filter(function(status) {
-      return [
-        'NEW',
-        'RECEIVED',
-        'PREPARING',
-        'READY'
-      ].indexOf(status) < 0;
-    });
-
-    if (invalidStatuses.length) {
-      throw new Error(
-        'พบสถานะรายการครัวที่ไม่รองรับ: ' +
-        invalidStatuses.join(', ')
-      );
-    }
+    // ตรวจสอบสถานะซ้ำก่อนอนุมัติทุกครั้ง
+    // หากเปลี่ยนเป็น PREPARING / READY / SERVED แล้ว จะยกเลิกไม่ได้
+    kitchenCancelValidateCancellableStatuses_(statuses);
 
     kitchenCancelApplyOrder_(
       ss,
@@ -519,7 +443,44 @@ function reviewKitchenOrderCancellation(
 
 
 /* =========================================================
-   3. APPLY CANCELLATION
+   3. VALIDATE CANCELLABLE STATUSES
+========================================================= */
+
+function kitchenCancelValidateCancellableStatuses_(statuses) {
+
+  const blockedStatuses = statuses.filter(function(status) {
+    return [
+      'PREPARING',
+      'READY',
+      'SERVED'
+    ].indexOf(status) >= 0;
+  });
+
+  if (blockedStatuses.length) {
+    throw new Error(
+      'ไม่สามารถยกเลิกออเดอร์ได้ เนื่องจากมีรายการเข้าสู่ขั้นตอนกำลังทำอาหารหรือพร้อมเสิร์ฟแล้ว'
+    );
+  }
+
+  const invalidStatuses = statuses.filter(function(status) {
+    return [
+      'NEW',
+      'RECEIVED'
+    ].indexOf(status) < 0;
+  });
+
+  if (invalidStatuses.length) {
+    throw new Error(
+      'พบสถานะรายการครัวที่ไม่รองรับ: ' +
+      invalidStatuses.join(', ')
+    );
+  }
+
+}
+
+
+/* =========================================================
+   4. APPLY CANCELLATION
 ========================================================= */
 
 function kitchenCancelApplyOrder_(
@@ -561,7 +522,6 @@ function kitchenCancelApplyOrder_(
   }
 
   // คืนสต็อกเฉพาะ Ticket ที่ยังเป็น RECEIVED
-  // PREPARING / READY ถือเป็นวัตถุดิบสูญเสีย
   tickets.forEach(function(ticket) {
 
     const status = String(
@@ -579,13 +539,6 @@ function kitchenCancelApplyOrder_(
       );
 
       stockAction = 'RETURNED_TO_STOCK';
-
-    } else if (
-      status === 'PREPARING' ||
-      status === 'READY'
-    ) {
-
-      stockAction = 'WASTE_NO_RETURN';
 
     }
 
@@ -679,20 +632,9 @@ function kitchenCancelApplyOrder_(
 
 
 /* =========================================================
-   4. RETURN STOCK FOR RECEIVED TICKETS
+   5. RETURN STOCK FOR RECEIVED TICKETS
 ========================================================= */
 
-/**
- * คืนวัตถุดิบจาก Ticket ที่สถานะ RECEIVED
- *
- * ใช้ StockMovements เดิม:
- * - อ่าน RECIPE_OUT ของ KITCHEN_TICKET
- * - เพิ่ม quantity_remaining กลับเข้า Lot เดิม
- * - เพิ่ม Movement ใหม่เป็น CANCELLATION_RETURN
- * - ใช้ idempotency_key ป้องกันคืนซ้ำ
- *
- * ไม่คืนยอด shortage เพราะไม่เคยถูกตัดจริง
- */
 function kitchenCancelReturnTicketStock_(
   ss,
   ticket,
@@ -824,7 +766,6 @@ function kitchenCancelReturnTicketStock_(
 
     }
 
-    // ป้องกันการประมวลผลซ้ำภายในคำสั่งเดียวกัน
     movementRows.push({
       idempotency_key: idempotencyKey
     });
@@ -839,7 +780,7 @@ function kitchenCancelReturnTicketStock_(
 
 
 /* =========================================================
-   5. ORDER / TICKET HELPERS
+   6. ORDER / TICKET HELPERS
 ========================================================= */
 
 function kitchenCancelFindOrder_(
@@ -898,7 +839,7 @@ function kitchenCancelValidateOrder_(order) {
 
 
 /* =========================================================
-   6. CANCELLATION LOG
+   7. CANCELLATION LOG
 ========================================================= */
 
 function kitchenCancelAppendLog_(
@@ -926,7 +867,7 @@ function kitchenCancelAppendLog_(
 
 
 /* =========================================================
-   7. SHEET HELPERS
+   8. SHEET HELPERS
 ========================================================= */
 
 function kitchenCancelEnsureSheet_(
@@ -1155,7 +1096,7 @@ function kitchenCancelUpdateByKey_(
 
 
 /* =========================================================
-   8. COMMON HELPERS
+   9. COMMON HELPERS
 ========================================================= */
 
 function kitchenCancelUserId_(session) {
