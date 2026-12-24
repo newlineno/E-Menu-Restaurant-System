@@ -12,6 +12,10 @@
  * 5. สร้าง OrderRound และ KitchenTickets ทันที
  * 6. ไม่ตัด Stock ตอนลูกค้าสั่ง
  * 7. ตัด Stock เมื่อครัวกดรับ NEW -> RECEIVED
+ *
+ * ORDER NUMBER:
+ * ใช้เลขกลาง A001, A002, A003
+ * เริ่มใหม่เมื่อเปลี่ยนวัน
  */
 
 function submitCustomerOrder(publicToken, data) {
@@ -354,14 +358,13 @@ function submitCustomerOrder(publicToken, data) {
     // สร้าง Order
     const orderId = orderId_('ORD');
 
-    const orderNumber =
-      Utilities.formatDate(
-        now,
-        'Asia/Bangkok',
-        'yyyyMMdd'
-      ) +
-      '-' +
-      Utilities.getUuid().substring(0, 6).toUpperCase();
+    // สร้างเลขออเดอร์แบบ A001, A002
+    // ใช้ร่วมกับออเดอร์ที่พนักงานสร้าง
+    // เริ่มใหม่เมื่อเปลี่ยนวัน
+    const orderNumber = generateDailyOrderNumber_(
+      ss,
+      now
+    );
 
     orderAppend_(orderSheet, {
 
