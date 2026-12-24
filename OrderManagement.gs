@@ -12,10 +12,14 @@
  * TableSessionOrders
  * Menus
  * BranchMenuSettings
+ * KitchenTickets
  *
  * IMPORTANT:
+ * - ออเดอร์หน้าร้านส่งเข้าครัวทันทีเมื่อสร้าง
+ * - ใช้เลขออเดอร์ร่วมกับ QR: A001, A002, A003...
+ * - เลขเริ่มใหม่ทุกวันตาม Asia/Bangkok
  * - สร้างออเดอร์แล้วไม่ตัด Stock
- * - ส่งเข้าครัวแยกเป็นรอบ
+ * - ตัด Stock เมื่อครัวกดรับออเดอร์เท่านั้น
  * - ตรวจสิทธิ์ทุก API
  * - ตรวจร้านและสาขาทุกครั้ง
  */
@@ -79,6 +83,19 @@ const ORDER_MANAGEMENT_CONFIG = Object.freeze({
     'price_delta_snapshot',
     'cost_delta_snapshot',
     'quantity'
+  ],
+
+  KITCHEN_TICKET_HEADERS: [
+    'ticket_id',
+    'branch_id',
+    'order_id',
+    'order_item_id',
+    'station_id',
+    'ticket_status',
+    'received_at',
+    'started_at',
+    'ready_at',
+    'completed_at'
   ]
 });
 
@@ -194,7 +211,6 @@ function getOrderManagementData(token) {
   });
 
   // แสดงเฉพาะออเดอร์ที่ยังอยู่ระหว่างดำเนินการ
-  // ออเดอร์ที่เสิร์ฟครบแล้วจะไปอยู่ในขั้นตอนชำระเงิน
   const orders = orderRead_(ss, 'Orders')
     .filter(function(r) {
       const status = String(r.order_status || '').toUpperCase();
@@ -251,7 +267,7 @@ function getOrderManagementData(token) {
 
 
 /**
- * สร้างออเดอร์ใหม่
+ * สร้างออเดอร์ใหม่จากหน้าบริการหน้าร้าน
  *
  * data = {
  *   orderType: 'DINE_IN' หรือ 'TAKEAWAY',
@@ -266,7 +282,8 @@ function getOrderManagementData(token) {
  *   ]
  * }
  *
- * ยังไม่ส่งเข้าครัวและไม่ตัดสต็อก
+ * หลังสร้างจะส่งเข้าครัวทันที
+ * ยังไม่ตัด Stock จนกว่าครัวกดรับ
  */
 function createOrderForSession(token, data) {
 
@@ -436,14 +453,12 @@ function createOrderForSession(token, data) {
 
     const orderId = orderId_('ORD');
 
-    const orderNumber =
-      Utilities.formatDate(
-        now,
-        'Asia/Bangkok',
-        'yyyyMMdd'
-      ) +
-      '-' +
-      Utilities.getUuid().substring(0, 6).toUpperCase();
+    // ใช้เลขชุดเดียวกับออเดอร์ QR
+    // ต้องทำงานภายใต้ ScriptLock
+    const orderNumber = generateDailyOrderNumber_(
+      ss,
+      now
+    );
 
     const orderSheet = orderSheet_(
       ss,
@@ -468,6 +483,7 @@ function createOrderForSession(token, data) {
       ]
     );
 
+    // 1. บันทึก Order
     orderAppend_(orderSheet, {
       order_id: orderId,
       order_number: orderNumber,
@@ -490,6 +506,7 @@ function createOrderForSession(token, data) {
       closed_at: ''
     });
 
+    // 2. บันทึกรายการอาหาร
     preparedItems.forEach(function(item) {
 
       orderAppend_(itemSheet, {
@@ -511,6 +528,7 @@ function createOrderForSession(token, data) {
 
     });
 
+    // 3. ผูกกับโต๊ะ กรณีทานที่ร้าน
     if (orderType === 'DINE_IN') {
 
       orderAppend_(sessionOrderSheet, {
@@ -522,6 +540,15 @@ function createOrderForSession(token, data) {
 
     }
 
+    // 4. ส่งเข้าครัวทันทีภายใน Lock เดียวกัน
+    const kitchenResult = orderDispatchPendingItemsToKitchen_(
+      ss,
+      orderId,
+      branchId,
+      userId,
+      now
+    );
+
     SpreadsheetApp.flush();
 
     return {
@@ -529,7 +556,11 @@ function createOrderForSession(token, data) {
       orderId: orderId,
       orderNumber: orderNumber,
       grandTotal: subtotal,
-      message: 'สร้างออเดอร์เรียบร้อยแล้ว'
+      kitchenSent: true,
+      kitchenRoundId: kitchenResult.roundId,
+      kitchenRoundNumber: kitchenResult.roundNumber,
+      kitchenItemCount: kitchenResult.itemCount,
+      message: 'สร้างออเดอร์และส่งเข้าครัวเรียบร้อยแล้ว'
     };
 
   } finally {
@@ -539,8 +570,134 @@ function createOrderForSession(token, data) {
 
 
 /**
- * ส่งออเดอร์เข้าครัว
- * สร้าง OrderRound และ KitchenTickets
+ * ส่งรายการ PENDING ของออเดอร์เข้าครัว
+ *
+ * ใช้ภายใน ScriptLock ที่ผู้เรียกถืออยู่แล้ว
+ * สร้าง OrderRound + KitchenTickets
+ * เปลี่ยน OrderItems เป็น SENT
+ *
+ * ไม่ตัด Stock
+ */
+function orderDispatchPendingItemsToKitchen_(
+  ss,
+  orderId,
+  branchId,
+  userId,
+  now
+) {
+
+  const roundSheet = orderSheet_(
+    ss,
+    'OrderRounds',
+    ORDER_MANAGEMENT_CONFIG.ROUND_HEADERS
+  );
+
+  const itemSheet = orderSheet_(
+    ss,
+    'OrderItems',
+    ORDER_MANAGEMENT_CONFIG.ITEM_HEADERS
+  );
+
+  const ticketSheet = orderSheet_(
+    ss,
+    'KitchenTickets',
+    ORDER_MANAGEMENT_CONFIG.KITCHEN_TICKET_HEADERS
+  );
+
+  const rounds = orderRead_(ss, 'OrderRounds')
+    .filter(function(r) {
+      return String(r.order_id) === String(orderId);
+    });
+
+  const nextRound = rounds.reduce(function(max, r) {
+    return Math.max(max, Number(r.round_number || 0));
+  }, 0) + 1;
+
+  const pendingItems = orderRead_(ss, 'OrderItems')
+    .filter(function(r) {
+      return (
+        String(r.order_id) === String(orderId) &&
+        String(r.item_status).toUpperCase() === 'PENDING' &&
+        !String(r.round_id || '')
+      );
+    });
+
+  if (!pendingItems.length) {
+    throw new Error('ไม่มีรายการอาหารที่รอส่งเข้าครัว');
+  }
+
+  const roundId = orderId_('ROUND');
+
+  // สร้างรอบส่งครัว
+  orderAppend_(roundSheet, {
+    round_id: roundId,
+    order_id: orderId,
+    round_number: nextRound,
+    sent_to_kitchen_at: now,
+    sent_by: userId,
+    round_status: 'SENT'
+  });
+
+  // สร้าง Kitchen Ticket ให้ทุกรายการ
+  pendingItems.forEach(function(item) {
+
+    const itemId = String(item.order_item_id);
+
+    orderUpdateCell_(
+      itemSheet,
+      'order_item_id',
+      itemId,
+      'round_id',
+      roundId
+    );
+
+    orderUpdateCell_(
+      itemSheet,
+      'order_item_id',
+      itemId,
+      'item_status',
+      'SENT'
+    );
+
+    orderUpdateCell_(
+      itemSheet,
+      'order_item_id',
+      itemId,
+      'updated_at',
+      now
+    );
+
+    orderAppend_(ticketSheet, {
+      ticket_id: orderId_('TICKET'),
+      branch_id: branchId,
+      order_id: orderId,
+      order_item_id: itemId,
+      station_id: '',
+      ticket_status: 'NEW',
+      received_at: now,
+      started_at: '',
+      ready_at: '',
+      completed_at: ''
+    });
+
+  });
+
+  SpreadsheetApp.flush();
+
+  return {
+    success: true,
+    roundId: roundId,
+    roundNumber: nextRound,
+    itemCount: pendingItems.length
+  };
+}
+
+
+/**
+ * ส่งออเดอร์เข้าครัวด้วยตนเอง
+ *
+ * ใช้สำหรับกรณีมีรายการเพิ่มในรอบถัดไป
+ * ออเดอร์ที่สร้างใหม่จากหน้าร้านจะส่งอัตโนมัติแล้ว
  *
  * ยังไม่มีการตัด Stock ในฟังก์ชันนี้
  */
@@ -600,119 +757,21 @@ function sendOrderRoundToKitchen(token, orderId) {
       throw new Error('ออเดอร์นี้ไม่สามารถส่งเข้าครัวได้');
     }
 
-    const roundSheet = orderSheet_(
+    const result = orderDispatchPendingItemsToKitchen_(
       ss,
-      'OrderRounds',
-      ORDER_MANAGEMENT_CONFIG.ROUND_HEADERS
+      orderId,
+      branchId,
+      userId,
+      new Date()
     );
-
-    const itemSheet = orderSheet_(
-      ss,
-      'OrderItems',
-      ORDER_MANAGEMENT_CONFIG.ITEM_HEADERS
-    );
-
-    const ticketSheet = orderSheet_(
-      ss,
-      'KitchenTickets',
-      [
-        'ticket_id',
-        'branch_id',
-        'order_id',
-        'order_item_id',
-        'station_id',
-        'ticket_status',
-        'received_at',
-        'started_at',
-        'ready_at',
-        'completed_at'
-      ]
-    );
-
-    const rounds = orderRead_(ss, 'OrderRounds')
-      .filter(function(r) {
-        return String(r.order_id) === orderId;
-      });
-
-    const nextRound = rounds.reduce(function(max, r) {
-      return Math.max(max, Number(r.round_number || 0));
-    }, 0) + 1;
-
-    const pendingItems = orderRead_(ss, 'OrderItems')
-      .filter(function(r) {
-        return (
-          String(r.order_id) === orderId &&
-          String(r.item_status).toUpperCase() === 'PENDING' &&
-          !String(r.round_id || '')
-        );
-      });
-
-    if (!pendingItems.length) {
-      throw new Error('ไม่มีรายการใหม่ที่รอส่งเข้าครัว');
-    }
-
-    const roundId = orderId_('ROUND');
-    const now = new Date();
-
-    orderAppend_(roundSheet, {
-      round_id: roundId,
-      order_id: orderId,
-      round_number: nextRound,
-      sent_to_kitchen_at: now,
-      sent_by: userId,
-      round_status: 'SENT'
-    });
-
-    pendingItems.forEach(function(item) {
-
-      const itemId = String(item.order_item_id);
-
-      orderUpdateCell_(
-        itemSheet,
-        'order_item_id',
-        itemId,
-        'round_id',
-        roundId
-      );
-
-      orderUpdateCell_(
-        itemSheet,
-        'order_item_id',
-        itemId,
-        'item_status',
-        'SENT'
-      );
-
-      orderUpdateCell_(
-        itemSheet,
-        'order_item_id',
-        itemId,
-        'updated_at',
-        now
-      );
-
-      orderAppend_(ticketSheet, {
-        ticket_id: orderId_('TICKET'),
-        branch_id: branchId,
-        order_id: orderId,
-        order_item_id: itemId,
-        station_id: '',
-        ticket_status: 'NEW',
-        received_at: now,
-        started_at: '',
-        ready_at: '',
-        completed_at: ''
-      });
-
-    });
 
     SpreadsheetApp.flush();
 
     return {
       success: true,
-      roundId: roundId,
-      roundNumber: nextRound,
-      itemCount: pendingItems.length,
+      roundId: result.roundId,
+      roundNumber: result.roundNumber,
+      itemCount: result.itemCount,
       message: 'ส่งรายการเข้าครัวเรียบร้อยแล้ว'
     };
 
@@ -726,7 +785,6 @@ function sendOrderRoundToKitchen(token, orderId) {
  * ยกเลิกออเดอร์
  *
  * ใช้ได้เฉพาะเมื่อยังไม่มีรายการที่ส่งเข้าครัว
- * ป้องกันการยกเลิกแล้วเกิดปัญหากับการคืนสต็อกในอนาคต
  */
 function cancelOrderForSession(token, orderId, reason) {
 
