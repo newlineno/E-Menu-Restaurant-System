@@ -59,6 +59,10 @@ function doGet(e) {
     fileName = 'KitchenDisplayPage';
     title = 'E-Menu — ระบบหน้าครัว';
 
+  } else if (page === 'cancel-requests') {
+    fileName = 'KitchenCancellationReviewPage';
+    title = 'E-Menu — อนุมัติยกเลิกออเดอร์';
+
   } else if (page === 'tables') {
     fileName = 'TableManagementPage';
     title = 'E-Menu — จัดการโต๊ะ';

@@ -1,0 +1,543 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>E-Menu — อนุมัติยกเลิกออเดอร์</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Tahoma, sans-serif;
+      color: #202124;
+      background: #f3f6fa;
+    }
+
+    button, textarea { font: inherit; }
+
+    .topbar {
+      padding: 16px 20px;
+      background: #183153;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .topbar h1 {
+      font-size: 19px;
+      margin: 0;
+    }
+
+    .topbar button {
+      border: 1px solid rgba(255,255,255,.4);
+      border-radius: 8px;
+      background: transparent;
+      color: white;
+      padding: 9px 13px;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 900px;
+      width: calc(100% - 24px);
+      margin: 22px auto;
+    }
+
+    .intro {
+      margin-bottom: 16px;
+    }
+
+    .intro h2 {
+      margin: 0 0 7px;
+      font-size: 21px;
+    }
+
+    .muted {
+      color: #6b7280;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px;
+      border: 1px solid #e5e7eb;
+      border-radius: 11px;
+      background: white;
+      margin-bottom: 14px;
+    }
+
+    .summary strong {
+      color: #c62828;
+      font-size: 27px;
+    }
+
+    .card {
+      padding: 17px;
+      margin-bottom: 13px;
+      border: 1px solid #e5e7eb;
+      border-left: 5px solid #d97706;
+      border-radius: 11px;
+      background: white;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .order-number {
+      color: #183153;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .pending {
+      padding: 5px 9px;
+      border-radius: 20px;
+      color: #92400e;
+      background: #fef3c7;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .details {
+      margin-top: 13px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 13px;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .reason {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #fff7ed;
+      color: #9a3412;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 65px;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      resize: vertical;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 13px;
+    }
+
+    .actions button {
+      min-height: 43px;
+      padding: 10px;
+      border: 0;
+      border-radius: 8px;
+      color: white;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .approve { background: #16834a; }
+    .reject { background: #c62828; }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .empty, .loading {
+      padding: 40px 15px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 11px;
+      background: white;
+      text-align: center;
+      color: #6b7280;
+      line-height: 1.8;
+    }
+
+    .message {
+      display: none;
+      padding: 12px;
+      margin-bottom: 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .message.success {
+      display: block;
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .message.error {
+      display: block;
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .refresh {
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 8px;
+      background: #2878c8;
+      color: white;
+      cursor: pointer;
+    }
+
+    @media(max-width:500px) {
+      .container { margin-top: 14px; }
+      .card { padding: 12px; }
+      .actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <h1>📋 ตรวจสอบคำขอยกเลิกออเดอร์</h1>
+    <button onclick="goBack()">กลับหน้าหลัก</button>
+  </header>
+
+  <main class="container">
+
+    <div class="intro">
+      <h2>คำขอรออนุมัติ</h2>
+      <div class="muted">
+        ตรวจสอบเหตุผลก่อนอนุมัติหรือปฏิเสธ
+        การอนุมัติจะดำเนินการยกเลิกออเดอร์ตามกฎของระบบ
+      </div>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <section class="summary">
+      <div>
+        <div class="muted">จำนวนคำขอที่รออนุมัติ</div>
+        <div class="muted">อัปเดตตามข้อมูลล่าสุด</div>
+      </div>
+      <strong id="requestCount">0</strong>
+    </section>
+
+    <div style="text-align:right;margin-bottom:12px">
+      <button class="refresh" onclick="loadRequests()">
+        ↻ รีเฟรชรายการ
+      </button>
+    </div>
+
+    <section id="requestList">
+      <div class="loading">กำลังโหลดคำขอ...</div>
+    </section>
+
+  </main>
+
+  <script>
+    'use strict';
+
+    const APP_URL = '<?= APP_URL ?>';
+    const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+    let token = '';
+    let requests = [];
+    let busy = false;
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+      token = sessionStorage.getItem(SESSION_KEY) || '';
+
+      if (!token) {
+        showMessage(
+          'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่',
+          'error'
+        );
+
+        $('requestList').innerHTML =
+          '<div class="empty">กรุณาเข้าสู่ระบบใหม่</div>';
+
+        return;
+      }
+
+      loadRequests();
+
+    });
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function goBack() {
+      window.top.location.href = APP_URL;
+    }
+
+    function showMessage(message, type) {
+      const box = $('message');
+      box.textContent = message;
+      box.className = 'message ' + type;
+    }
+
+    function hideMessage() {
+      $('message').textContent = '';
+      $('message').className = 'message';
+    }
+
+    function loadRequests() {
+
+      if (busy) return;
+
+      busy = true;
+      hideMessage();
+
+      $('requestList').innerHTML =
+        '<div class="loading">กำลังโหลดคำขอ...</div>';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+
+          busy = false;
+
+          if (!result || result.success !== true) {
+            showMessage('โหลดคำขอไม่สำเร็จ', 'error');
+            return;
+          }
+
+          requests = Array.isArray(result.requests)
+            ? result.requests
+            : [];
+
+          renderRequests();
+
+        })
+        .withFailureHandler(function(error) {
+
+          busy = false;
+
+          $('requestList').innerHTML =
+            '<div class="empty">ไม่สามารถโหลดข้อมูลได้</div>';
+
+          showMessage(
+            error && error.message
+              ? error.message
+              : 'เกิดข้อผิดพลาด',
+            'error'
+          );
+
+        })
+        .getKitchenCancellationRequests(token);
+
+    }
+
+    function renderRequests() {
+
+      $('requestCount').textContent = requests.length;
+
+      if (!requests.length) {
+
+        $('requestList').innerHTML =
+          '<div class="empty">' +
+          '<strong>ไม่มีคำขอรออนุมัติ</strong><br>' +
+          'เมื่อครัวส่งคำขอยกเลิก รายการจะแสดงที่นี่' +
+          '</div>';
+
+        return;
+      }
+
+      $('requestList').innerHTML = requests.map(function(r) {
+
+        return (
+          '<article class="card">' +
+
+            '<div class="card-head">' +
+              '<div class="order-number">' +
+                'ออเดอร์ ' +
+                escapeHtml(r.orderNumber || r.orderId) +
+              '</div>' +
+              '<span class="pending">รออนุมัติ</span>' +
+            '</div>' +
+
+            '<div class="details">' +
+              '<div><strong>ผู้ส่งคำขอ:</strong> ' +
+                escapeHtml(r.requestedBy || '-') +
+              '</div>' +
+              '<div><strong>วันที่:</strong> ' +
+                escapeHtml(r.createdAt || '-') +
+              '</div>' +
+              '<div><strong>รหัสคำขอ:</strong> ' +
+                escapeHtml(r.requestId) +
+              '</div>' +
+            '</div>' +
+
+            '<div class="reason">' +
+              '<strong>เหตุผลที่ขอยกเลิก</strong><br>' +
+              escapeHtml(r.reason) +
+            '</div>' +
+
+            '<label for="review_' + escapeHtml(r.requestId) + '">' +
+              'หมายเหตุการพิจารณา (จำเป็นเมื่อปฏิเสธ)' +
+            '</label>' +
+
+            '<textarea id="review_' +
+              escapeHtml(r.requestId) +
+              '" maxlength="500" ' +
+              'placeholder="ระบุเหตุผลเพิ่มเติม (ถ้ามี)"></textarea>' +
+
+            '<div class="actions">' +
+
+              '<button class="approve" ' +
+                'data-id="' + escapeHtml(r.requestId) + '"' +
+                ' data-decision="APPROVE">' +
+                '✓ อนุมัติยกเลิก' +
+              '</button>' +
+
+              '<button class="reject" ' +
+                'data-id="' + escapeHtml(r.requestId) + '"' +
+                ' data-decision="REJECT">' +
+                '✕ ปฏิเสธคำขอ' +
+              '</button>' +
+
+            '</div>' +
+
+          '</article>'
+        );
+
+      }).join('');
+
+      $('requestList').querySelectorAll('[data-decision]')
+        .forEach(function(button) {
+
+          button.addEventListener('click', function() {
+
+            reviewRequest(
+              button.dataset.id,
+              button.dataset.decision,
+              button
+            );
+
+          });
+
+        });
+
+    }
+
+    function reviewRequest(requestId, decision, button) {
+
+      if (busy) return;
+
+      const field = $('review_' + requestId);
+      const reviewReason = field
+        ? field.value.trim()
+        : '';
+
+      const isApprove = decision === 'APPROVE';
+
+      if (!isApprove && !reviewReason) {
+        showMessage(
+          'กรุณาระบุเหตุผลก่อนปฏิเสธคำขอ',
+          'error'
+        );
+        return;
+      }
+
+      const message = isApprove
+        ? 'ยืนยันอนุมัติยกเลิกออเดอร์นี้หรือไม่?\n\nระบบจะยกเลิกออเดอร์และจัดการสต็อกตามสถานะครัว'
+        : 'ยืนยันปฏิเสธคำขอยกเลิกนี้หรือไม่?';
+
+      if (!confirm(message)) return;
+
+      busy = true;
+
+      button.disabled = true;
+      button.textContent = 'กำลังบันทึก...';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+
+          busy = false;
+
+          if (!result || result.success !== true) {
+
+            button.disabled = false;
+
+            showMessage(
+              'ดำเนินการไม่สำเร็จ',
+              'error'
+            );
+
+            return;
+          }
+
+          showMessage(
+            result.message || 'บันทึกผลการพิจารณาแล้ว',
+            'success'
+          );
+
+          loadRequests();
+
+        })
+        .withFailureHandler(function(error) {
+
+          busy = false;
+          button.disabled = false;
+
+          showMessage(
+            error && error.message
+              ? error.message
+              : 'ไม่สามารถบันทึกผลได้',
+            'error'
+          );
+
+        })
+        .reviewKitchenOrderCancellation(
+          token,
+          requestId,
+          decision,
+          reviewReason
+        );
+
+    }
+
+  </script>
+
+</body>
+</html>
