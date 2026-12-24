@@ -176,39 +176,44 @@ function getOrderManagementData(token) {
     return menu.isAvailable;
   });
 
-  const sessions = orderRead_(
-    ss,
-    'TableSessions'
-  )
+  // แสดงโต๊ะที่เปิดใช้งานทั้งหมด ไม่จำกัดเฉพาะโต๊ะที่มี Session เปิดอยู่
+  const openSessions = orderRead_(ss, 'TableSessions')
     .filter(function(r) {
       return (
         String(r.branch_id) === branchId &&
         String(r.session_status).toUpperCase() === 'OPEN'
       );
-    })
-    .map(function(r) {
-      return {
-        tableSessionId: String(r.table_session_id),
-        tableId: String(r.table_id),
-        guestCount: Number(r.guest_count || 0)
-      };
     });
 
   const tables = orderRead_(ss, 'Tables');
 
-  const tableMap = {};
+  const sessions = tables
+    .filter(function(table) {
+      return (
+        String(table.branch_id) === branchId &&
+        orderActive_(table.is_active) &&
+        String(table.table_status || '').toUpperCase() !== 'UNAVAILABLE'
+      );
+    })
+    .map(function(table) {
+      const tableId = String(table.table_id || '');
+      const openSession = openSessions.find(function(item) {
+        return String(item.table_id) === tableId;
+      });
 
-  tables.forEach(function(r) {
-    tableMap[String(r.table_id)] = r;
-  });
-
-  sessions.forEach(function(s) {
-    const table = tableMap[s.tableId];
-
-    s.tableName = table
-      ? String(table.table_name || table.table_code || '')
-      : s.tableId;
-  });
+      return {
+        tableSessionId: openSession
+          ? String(openSession.table_session_id)
+          : tableId,
+        tableId: tableId,
+        tableName: String(table.table_name || table.table_code || tableId),
+        guestCount: openSession ? Number(openSession.guest_count || 0) : 1,
+        isOccupied: !!openSession
+      };
+    })
+    .sort(function(a, b) {
+      return a.tableName.localeCompare(b.tableName, 'th');
+    });
 
   // แสดงเฉพาะออเดอร์ที่ยังอยู่ระหว่างดำเนินการ
   const orders = orderRead_(ss, 'Orders')
@@ -318,7 +323,7 @@ function createOrderForSession(token, data) {
     throw new Error('ประเภทออเดอร์ไม่ถูกต้อง');
   }
 
-  const tableSessionId = String(
+  let tableSessionId = String(
     data.tableSessionId || ''
   );
 
@@ -343,10 +348,26 @@ function createOrderForSession(token, data) {
 
     if (orderType === 'DINE_IN') {
 
-      const tableSession = orderRead_(
+      const sessionSheet = orderSheet_(
         ss,
-        'TableSessions'
-      ).find(function(r) {
+        'TableSessions',
+        [
+          'table_session_id',
+          'branch_id',
+          'table_id',
+          'session_status',
+          'guest_count',
+          'opened_at',
+          'closed_at',
+          'opened_by'
+        ]
+      );
+
+      const tableRows = orderRead_(ss, 'Tables');
+      const sessionRows = orderRead_(ss, 'TableSessions');
+
+      // รองรับทั้งค่าที่เป็น table_session_id เดิม และ table_id ชั่วคราว
+      let tableSession = sessionRows.find(function(r) {
         return (
           String(r.table_session_id) === tableSessionId &&
           String(r.branch_id) === branchId &&
@@ -354,10 +375,51 @@ function createOrderForSession(token, data) {
         );
       });
 
-      if (!tableSession) {
-        throw new Error('โต๊ะนี้ไม่มี Session ที่เปิดใช้งาน');
-      }
+      if (tableSession) {
+        tableSessionId = String(tableSession.table_session_id);
+      } else {
+        const selectedTable = tableRows.find(function(r) {
+          return (
+            String(r.table_id) === tableSessionId &&
+            String(r.branch_id) === branchId &&
+            orderActive_(r.is_active) &&
+            String(r.table_status || '').toUpperCase() !== 'UNAVAILABLE'
+          );
+        });
 
+        if (!selectedTable) {
+          throw new Error('ไม่พบโต๊ะที่เลือก หรือโต๊ะถูกปิดใช้งาน');
+        }
+
+        // ตรวจซ้ำว่ามี Session เปิดอยู่แล้วหรือไม่ เพื่อป้องกันสร้างซ้ำ
+        tableSession = sessionRows.find(function(r) {
+          return (
+            String(r.table_id) === String(selectedTable.table_id) &&
+            String(r.branch_id) === branchId &&
+            String(r.session_status).toUpperCase() === 'OPEN'
+          );
+        });
+
+        if (tableSession) {
+          tableSessionId = String(tableSession.table_session_id);
+        } else {
+          const newSessionId = orderId_('TSES');
+          const openedAt = new Date();
+
+          orderAppend_(sessionSheet, {
+            table_session_id: newSessionId,
+            branch_id: branchId,
+            table_id: String(selectedTable.table_id),
+            session_status: 'OPEN',
+            guest_count: 1,
+            opened_at: openedAt,
+            closed_at: '',
+            opened_by: userId
+          });
+
+          tableSessionId = newSessionId;
+        }
+      }
     }
 
     const menus = orderRead_(ss, 'Menus');
