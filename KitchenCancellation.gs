@@ -4,15 +4,14 @@
  *
  * กติกา:
  * 1. NEW: ครัวยกเลิกได้ทันที
- * 2. RECEIVED: ต้องส่งคำขอให้พนักงานอนุมัติ
- *    หากอนุมัติ จะคืนวัตถุดิบที่ตัดไปแล้ว
+ * 2. RECEIVED: ครัวยกเลิกได้ทันที และคืนวัตถุดิบที่ตัดไปแล้ว
  * 3. PREPARING: ไม่อนุญาตให้ยกเลิก
  * 4. READY: ไม่อนุญาตให้ยกเลิก
  * 5. SERVED: ไม่อนุญาตให้ยกเลิก
  *
  * Permission:
- * - Kitchen request: KITCHEN_UPDATE
- * - Staff approval: ORDER_CANCEL
+ * - Kitchen cancellation: KITCHEN_UPDATE
+ * - Staff approval: ORDER_CANCEL (สำหรับคำขอเก่าที่ยังค้าง)
  */
 
 const KITCHEN_CANCEL_CONFIG = Object.freeze({
@@ -68,8 +67,9 @@ const KITCHEN_CANCEL_CONFIG = Object.freeze({
 
 
 /* =========================================================
-   1. KITCHEN REQUEST CANCELLATION
+   1. KITCHEN DIRECT CANCELLATION
 ========================================================= */
+
 
 function requestKitchenOrderCancellation(
   token,
@@ -144,6 +144,7 @@ function requestKitchenOrderCancellation(
     });
 
     // อนุญาตเฉพาะ NEW และ RECEIVED
+    // PREPARING, READY, SERVED ยกเลิกไม่ได้
     kitchenCancelValidateCancellableStatuses_(statuses);
 
     const requestSheet = kitchenCancelEnsureSheet_(
@@ -157,73 +158,51 @@ function requestKitchenOrderCancellation(
       'KitchenCancellationRequests'
     );
 
-    const pending = existingRequests.some(function(row) {
+    // ค้นหาคำขอเก่าที่ยังค้างอยู่
+    const pendingRequests = existingRequests.filter(function(row) {
       return String(row.order_id) === orderId &&
         String(row.branch_id) === branchId &&
         String(row.request_status).toUpperCase() === 'PENDING';
     });
 
-    if (pending) {
-      throw new Error('ออเดอร์นี้มีคำขอยกเลิกที่รออนุมัติอยู่แล้ว');
-    }
-
     const now = new Date();
     const requestId = kitchenCancelCreateId_('KCR');
 
-    const allNew = statuses.every(function(status) {
-      return status === 'NEW';
-    });
+    // ยกเลิกทันทีทั้ง NEW และ RECEIVED
+    // หากเป็น RECEIVED จะคืนวัตถุดิบผ่านฟังก์ชันเดิม
+    kitchenCancelApplyOrder_(
+      ss,
+      order,
+      tickets,
+      {
+        requestId: requestId,
+        restaurantId: restaurantId,
+        branchId: branchId,
+        orderId: orderId,
+        orderNumber: String(order.order_number || ''),
+        requestedBy: userId,
+        reviewedBy: userId,
+        reason: reason,
+        now: now,
+        direct: true
+      }
+    );
 
-    // ทุก Ticket ยังเป็น NEW สามารถยกเลิกทันที
-    if (allNew) {
-
-      kitchenCancelApplyOrder_(
-        ss,
-        order,
-        tickets,
-        {
-          requestId: requestId,
-          restaurantId: restaurantId,
-          branchId: branchId,
-          orderId: orderId,
-          orderNumber: String(order.order_number || ''),
-          requestedBy: userId,
-          reviewedBy: userId,
-          reason: reason,
-          now: now,
-          direct: true
-        }
-      );
-
-      kitchenCancelAppendObject_(
+    // ปิดคำขอเก่าที่ยังค้างอยู่
+    pendingRequests.forEach(function(row) {
+      kitchenCancelUpdateRow_(
         requestSheet,
+        row._row,
         {
-          request_id: requestId,
-          restaurant_id: restaurantId,
-          branch_id: branchId,
-          order_id: orderId,
-          order_number: String(order.order_number || ''),
-          requested_by: userId,
-          reason: reason,
           request_status: 'CANCELLED_DIRECT',
-          created_at: now,
           reviewed_by: userId,
-          review_reason: 'ยกเลิกโดยครัวก่อนรับออเดอร์',
+          review_reason: 'ยกเลิกทันทีโดยครัว',
           reviewed_at: now
         }
       );
+    });
 
-      SpreadsheetApp.flush();
-
-      return {
-        success: true,
-        status: 'CANCELLED',
-        message: 'ยกเลิกออเดอร์เรียบร้อยแล้ว'
-      };
-
-    }
-
-    // RECEIVED ต้องส่งคำขอให้พนักงานอนุมัติ
+    // บันทึกประวัติการยกเลิกครั้งนี้
     kitchenCancelAppendObject_(
       requestSheet,
       {
@@ -234,11 +213,11 @@ function requestKitchenOrderCancellation(
         order_number: String(order.order_number || ''),
         requested_by: userId,
         reason: reason,
-        request_status: 'PENDING',
+        request_status: 'CANCELLED_DIRECT',
         created_at: now,
-        reviewed_by: '',
-        review_reason: '',
-        reviewed_at: ''
+        reviewed_by: userId,
+        review_reason: 'ยกเลิกทันทีโดยครัว',
+        reviewed_at: now
       }
     );
 
@@ -246,9 +225,8 @@ function requestKitchenOrderCancellation(
 
     return {
       success: true,
-      status: 'PENDING',
-      requestId: requestId,
-      message: 'ส่งคำขอยกเลิกให้พนักงานอนุมัติแล้ว'
+      status: 'CANCELLED',
+      message: 'ยกเลิกออเดอร์เรียบร้อยแล้ว'
     };
 
   } finally {
@@ -258,8 +236,10 @@ function requestKitchenOrderCancellation(
 }
 
 
+
 /* =========================================================
    2. STAFF APPROVE / REJECT
+   รองรับคำขอเก่าที่ยังค้างอยู่
 ========================================================= */
 
 function reviewKitchenOrderCancellation(
@@ -394,8 +374,6 @@ function reviewKitchenOrderCancellation(
       ).toUpperCase();
     });
 
-    // ตรวจสอบสถานะซ้ำก่อนอนุมัติทุกครั้ง
-    // หากเปลี่ยนเป็น PREPARING / READY / SERVED แล้ว จะยกเลิกไม่ได้
     kitchenCancelValidateCancellableStatuses_(statuses);
 
     kitchenCancelApplyOrder_(
