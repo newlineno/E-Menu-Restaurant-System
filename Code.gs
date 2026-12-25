@@ -642,6 +642,28 @@ const APP_CONFIG = Object.freeze({
     },
 
     {
+      name: 'Expenses',
+      headers: [
+        'expense_id',
+        'restaurant_id',
+        'branch_id',
+        'expense_date',
+        'category',
+        'description',
+        'amount',
+        'payment_method',
+        'vendor_name',
+        'reference_no',
+        'expense_status',
+        'note',
+        'created_at',
+        'created_by',
+        'updated_at',
+        'updated_by'
+      ]
+    },
+
+    {
       name: 'StockCountItems',
       headers: [
         'id',
