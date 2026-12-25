@@ -1,0 +1,1251 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu - จัดการค่าใช้จ่าย</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Tahoma, sans-serif;
+      background: #f4f6f9;
+      color: #202124;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .page {
+      width: min(1200px, calc(100% - 24px));
+      margin: 20px auto 40px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 23px;
+      margin: 0 0 6px;
+    }
+
+    h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+
+    .muted {
+      color: #6b7280;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .panel, .summary-card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 15px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-label {
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .primary {
+      background: #1769aa;
+      color: white;
+    }
+
+    .secondary {
+      background: #e5e7eb;
+      color: #222;
+    }
+
+    .danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px;
+      background: white;
+      min-width: 0;
+    }
+
+    .field input, .field select {
+      height: 42px;
+    }
+
+    .field textarea {
+      min-height: 75px;
+      resize: vertical;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 15px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 850px;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #475569;
+      white-space: nowrap;
+    }
+
+    td.amount {
+      text-align: right;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status.active {
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .status.void {
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .small-button {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .empty {
+      padding: 35px 12px;
+      text-align: center;
+      color: #6b7280;
+    }
+
+    .message {
+      display: none;
+      padding: 12px 14px;
+      margin-top: 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .message.error {
+      display: block;
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .message.success {
+      display: block;
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .message.info {
+      display: block;
+      color: #1e40af;
+      background: #dbeafe;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, .55);
+      padding: 15px;
+      overflow-y: auto;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.show { display: flex; }
+
+    .modal-content {
+      background: white;
+      border-radius: 14px;
+      width: min(600px, 100%);
+      padding: 20px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .category-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .category-item {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 9px;
+      padding: 12px;
+    }
+
+    .category-name {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .category-amount {
+      font-weight: 800;
+      margin-top: 5px;
+      overflow-wrap: anywhere;
+    }
+
+    @media(max-width: 760px) {
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+      .filters { grid-template-columns: 1fr 1fr; }
+      .category-list { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media(max-width: 480px) {
+      .page { width: calc(100% - 16px); margin-top: 12px; }
+      .summary-value { font-size: 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .full { grid-column: auto; }
+      .filters { grid-template-columns: 1fr; }
+      .category-list { grid-template-columns: 1fr 1fr; }
+      .header h1 { font-size: 20px; }
+      .header .actions { width: 100%; }
+      .header .actions button { flex: 1; }
+    }
+  </style>
+</head>
+
+<body>
+
+<main class="page">
+
+  <header class="header">
+    <div>
+      <h1>จัดการค่าใช้จ่าย</h1>
+      <div class="muted" id="branchName">
+        ระบบบันทึกค่าใช้จ่ายร้านอาหาร
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" onclick="goBack()">
+        กลับ Dashboard
+      </button>
+
+      <button class="primary" id="addButton"
+        onclick="openCreateModal()">
+        + เพิ่มค่าใช้จ่าย
+      </button>
+    </div>
+  </header>
+
+  <div id="message" class="message"></div>
+
+  <!-- SUMMARY -->
+
+  <section class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-label">
+        ค่าใช้จ่ายรวม
+      </div>
+      <div class="summary-value" id="totalAmount">
+        ฿0.00
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">
+        จำนวนรายการ
+      </div>
+      <div class="summary-value" id="totalCount">
+        0
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">
+        รายการที่ยกเลิก
+      </div>
+      <div class="summary-value" id="voidCount">
+        0
+      </div>
+    </div>
+
+  </section>
+
+  <!-- FILTERS -->
+
+  <section class="panel">
+
+    <h2>ค้นหาและกรองรายการ</h2>
+
+    <div class="filters">
+
+      <div class="field">
+        <label>วันที่เริ่มต้น</label>
+        <input type="date" id="dateFrom">
+      </div>
+
+      <div class="field">
+        <label>วันที่สิ้นสุด</label>
+        <input type="date" id="dateTo">
+      </div>
+
+      <div class="field">
+        <label>หมวดหมู่</label>
+        <select id="categoryFilter">
+          <option value="">ทุกหมวดหมู่</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>สถานะ</label>
+        <select id="statusFilter">
+          <option value="ACTIVE">รายการปกติ</option>
+          <option value="VOID">รายการยกเลิก</option>
+          <option value="ALL">ทั้งหมด</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="actions" style="margin-top:14px">
+      <button class="primary" onclick="loadExpenses()">
+        ค้นหา
+      </button>
+
+      <button class="secondary" onclick="resetFilters()">
+        ล้างตัวกรอง
+      </button>
+
+      <button class="secondary" id="reloadButton"
+        onclick="loadExpenses()">
+        รีเฟรช
+      </button>
+    </div>
+
+  </section>
+
+  <!-- CATEGORY SUMMARY -->
+
+  <section class="panel">
+
+    <h2>สรุปค่าใช้จ่ายตามหมวดหมู่</h2>
+
+    <div class="category-list" id="categorySummary">
+      <div class="empty">กำลังโหลดข้อมูล...</div>
+    </div>
+
+  </section>
+
+  <!-- EXPENSE TABLE -->
+
+  <section class="panel">
+
+    <div class="header">
+      <h2>รายการค่าใช้จ่าย</h2>
+      <span class="muted" id="resultInfo"></span>
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+      <div class="empty">กำลังโหลดข้อมูล...</div>
+    </div>
+
+  </section>
+
+</main>
+
+
+<!-- CREATE / EDIT MODAL -->
+
+<div class="modal" id="expenseModal">
+
+  <div class="modal-content">
+
+    <div class="modal-header">
+      <h2 id="modalTitle">เพิ่มค่าใช้จ่าย</h2>
+
+      <button class="secondary"
+        onclick="closeModal()">
+        ✕
+      </button>
+    </div>
+
+    <form id="expenseForm" onsubmit="submitExpense(event)">
+
+      <input type="hidden" id="expenseId">
+
+      <div class="form-grid">
+
+        <div class="field">
+          <label>วันที่ *</label>
+          <input type="date" id="expenseDate" required>
+        </div>
+
+        <div class="field">
+          <label>หมวดหมู่ *</label>
+          <select id="expenseCategory" required>
+            <option value="">เลือกหมวดหมู่</option>
+          </select>
+        </div>
+
+        <div class="field full">
+          <label>รายละเอียดค่าใช้จ่าย *</label>
+          <input type="text" id="description"
+            maxlength="250"
+            placeholder="เช่น ค่าไฟฟ้าประจำเดือน"
+            required>
+        </div>
+
+        <div class="field">
+          <label>จำนวนเงิน (THB) *</label>
+          <input type="number" id="amount"
+            min="0.01"
+            max="100000000000"
+            step="0.01"
+            placeholder="0.00"
+            required>
+        </div>
+
+        <div class="field">
+          <label>วิธีชำระเงิน *</label>
+          <select id="paymentMethod" required>
+            <option value="">เลือกวิธีชำระเงิน</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>ผู้รับเงิน / ร้านค้า</label>
+          <input type="text" id="vendorName"
+            maxlength="150">
+        </div>
+
+        <div class="field">
+          <label>เลขที่เอกสาร</label>
+          <input type="text" id="referenceNo"
+            maxlength="100">
+        </div>
+
+        <div class="field full">
+          <label>หมายเหตุ</label>
+          <textarea id="note" maxlength="1000"></textarea>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button type="button"
+          class="secondary"
+          onclick="closeModal()">
+          ยกเลิก
+        </button>
+
+        <button type="submit"
+          class="primary"
+          id="saveButton">
+          บันทึกค่าใช้จ่าย
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>
+
+
+<script>
+
+'use strict';
+
+const APP_URL = '<?= APP_URL ?>';
+
+const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+let currentToken = '';
+let allExpenses = [];
+let canEdit = false;
+let isSaving = false;
+
+const CATEGORY_NAMES = {
+  RENT: 'ค่าเช่าร้าน',
+  ELECTRICITY: 'ค่าไฟฟ้า',
+  WATER: 'ค่าน้ำ',
+  WAGES: 'ค่าแรงพนักงาน',
+  TRANSPORTATION: 'ค่าขนส่ง',
+  SUPPLIES: 'วัสดุและอุปกรณ์',
+  MAINTENANCE: 'ค่าซ่อมบำรุง',
+  MARKETING: 'ค่าโฆษณาและการตลาด',
+  OTHER: 'ค่าใช้จ่ายอื่น ๆ'
+};
+
+const PAYMENT_NAMES = {
+  CASH: 'เงินสด',
+  BANK_TRANSFER: 'โอนเงิน',
+  CARD: 'บัตร',
+  OTHER: 'อื่น ๆ'
+};
+
+
+/* =====================================================
+   INITIALIZE
+===================================================== */
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  currentToken =
+    sessionStorage.getItem(SESSION_KEY) || '';
+
+  if (!currentToken) {
+    showMessage(
+      'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่',
+      'error'
+    );
+
+    document.getElementById('tableWrap').innerHTML =
+      '<div class="empty">กรุณาเข้าสู่ระบบใหม่</div>';
+
+    document.getElementById('addButton').disabled = true;
+    return;
+  }
+
+  populateCategories();
+  populatePaymentMethods();
+  setDefaultDates();
+
+  loadExpenses();
+
+});
+
+
+/* =====================================================
+   NAVIGATION
+===================================================== */
+
+function goBack() {
+
+  window.top.location.href =
+    APP_URL ||
+    window.location.href.split('?')[0];
+
+}
+
+
+/* =====================================================
+   DATE
+===================================================== */
+
+function localDateString(date) {
+
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+
+  return y + '-' + m + '-' + d;
+}
+
+
+function setDefaultDates() {
+
+  const today = localDateString(new Date());
+
+  document.getElementById('dateFrom').value = today;
+  document.getElementById('dateTo').value = today;
+
+}
+
+
+function resetFilters() {
+
+  setDefaultDates();
+
+  document.getElementById('categoryFilter').value = '';
+  document.getElementById('statusFilter').value = 'ACTIVE';
+
+  loadExpenses();
+
+}
+
+
+/* =====================================================
+   SELECT OPTIONS
+===================================================== */
+
+function populateCategories() {
+
+  const filter = document.getElementById('categoryFilter');
+  const form = document.getElementById('expenseCategory');
+
+  Object.keys(CATEGORY_NAMES).forEach(function(code) {
+
+    const name = CATEGORY_NAMES[code];
+
+    const option1 = document.createElement('option');
+    option1.value = code;
+    option1.textContent = name;
+    filter.appendChild(option1);
+
+    const option2 = document.createElement('option');
+    option2.value = code;
+    option2.textContent = name;
+    form.appendChild(option2);
+
+  });
+
+}
+
+
+function populatePaymentMethods() {
+
+  const select = document.getElementById('paymentMethod');
+
+  Object.keys(PAYMENT_NAMES).forEach(function(code) {
+
+    const option = document.createElement('option');
+
+    option.value = code;
+    option.textContent = PAYMENT_NAMES[code];
+
+    select.appendChild(option);
+
+  });
+
+}
+
+
+/* =====================================================
+   LOAD EXPENSES
+===================================================== */
+
+function loadExpenses() {
+
+  if (!currentToken) return;
+
+  const button = document.getElementById('reloadButton');
+
+  button.disabled = true;
+  button.textContent = 'กำลังโหลด...';
+
+  clearMessage();
+
+  const filters = {
+    dateFrom: document.getElementById('dateFrom').value,
+    dateTo: document.getElementById('dateTo').value,
+    category: document.getElementById('categoryFilter').value,
+    status: document.getElementById('statusFilter').value
+  };
+
+  google.script.run
+
+    .withSuccessHandler(function(result) {
+
+      button.disabled = false;
+      button.textContent = 'รีเฟรช';
+
+      if (!result || result.success !== true) {
+        showMessage('ไม่สามารถโหลดข้อมูลค่าใช้จ่ายได้', 'error');
+        return;
+      }
+
+      allExpenses = Array.isArray(result.expenses)
+        ? result.expenses
+        : [];
+
+      canEdit = result.canEdit === true;
+
+      document.getElementById('addButton').style.display =
+        canEdit ? '' : 'none';
+
+      renderSummary(result.summary || {});
+      renderCategorySummary(
+        result.summary ? result.summary.categorySummary : {}
+      );
+
+      renderTable();
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+      button.textContent = 'รีเฟรช';
+
+      showMessage(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการโหลดข้อมูล',
+        'error'
+      );
+
+    })
+
+    .getExpenseManagementData(currentToken, filters);
+
+}
+
+
+/* =====================================================
+   SUMMARY
+===================================================== */
+
+function money(value) {
+
+  return Number(value || 0).toLocaleString('th-TH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+
+function renderSummary(summary) {
+
+  document.getElementById('totalAmount').textContent =
+    '฿' + money(summary.totalAmount);
+
+  document.getElementById('totalCount').textContent =
+    Number(summary.totalCount || 0).toLocaleString('th-TH');
+
+  document.getElementById('voidCount').textContent =
+    Number(summary.voidCount || 0).toLocaleString('th-TH');
+
+}
+
+
+function renderCategorySummary(summary) {
+
+  const container =
+    document.getElementById('categorySummary');
+
+  const entries = Object.keys(CATEGORY_NAMES);
+
+  container.innerHTML = '';
+
+  entries.forEach(function(code) {
+
+    const item = document.createElement('div');
+
+    item.className = 'category-item';
+
+    const name = document.createElement('div');
+    name.className = 'category-name';
+    name.textContent = CATEGORY_NAMES[code];
+
+    const amount = document.createElement('div');
+    amount.className = 'category-amount';
+    amount.textContent = '฿' + money(summary ? summary[code] : 0);
+
+    item.appendChild(name);
+    item.appendChild(amount);
+
+    container.appendChild(item);
+
+  });
+
+}
+
+
+/* =====================================================
+   TABLE
+===================================================== */
+
+function renderTable() {
+
+  const container = document.getElementById('tableWrap');
+
+  document.getElementById('resultInfo').textContent =
+    'ทั้งหมด ' + allExpenses.length + ' รายการ';
+
+  if (!allExpenses.length) {
+
+    container.innerHTML =
+      '<div class="empty">ไม่พบรายการค่าใช้จ่าย</div>';
+
+    return;
+  }
+
+  const table = document.createElement('table');
+
+  const thead = document.createElement('thead');
+
+  thead.innerHTML = `
+    <tr>
+      <th>วันที่</th>
+      <th>รายละเอียด</th>
+      <th>หมวดหมู่</th>
+      <th>ผู้รับเงิน</th>
+      <th style="text-align:right">จำนวนเงิน</th>
+      <th>วิธีชำระ</th>
+      <th>สถานะ</th>
+      <th>จัดการ</th>
+    </tr>
+  `;
+
+  const tbody = document.createElement('tbody');
+
+  allExpenses.forEach(function(item) {
+
+    const tr = document.createElement('tr');
+
+    appendCell(tr, item.expenseDate);
+    appendCell(tr, item.description);
+    appendCell(tr, CATEGORY_NAMES[item.category] || item.category);
+    appendCell(tr, item.vendorName || '-');
+
+    const amountCell = document.createElement('td');
+    amountCell.className = 'amount';
+    amountCell.textContent = '฿' + money(item.amount);
+    tr.appendChild(amountCell);
+
+    appendCell(
+      tr,
+      PAYMENT_NAMES[item.paymentMethod] || item.paymentMethod
+    );
+
+    const statusCell = document.createElement('td');
+
+    const badge = document.createElement('span');
+
+    badge.className =
+      item.status === 'VOID'
+        ? 'status void'
+        : 'status active';
+
+    badge.textContent =
+      item.status === 'VOID'
+        ? 'ยกเลิก'
+        : 'ปกติ';
+
+    statusCell.appendChild(badge);
+    tr.appendChild(statusCell);
+
+    const actionCell = document.createElement('td');
+
+    if (canEdit && item.status === 'ACTIVE') {
+
+      const editButton = document.createElement('button');
+
+      editButton.className = 'secondary small-button';
+      editButton.textContent = 'แก้ไข';
+
+      editButton.onclick = function() {
+        openEditModal(item.expenseId);
+      };
+
+      actionCell.appendChild(editButton);
+
+      const voidButton = document.createElement('button');
+
+      voidButton.className = 'danger small-button';
+      voidButton.style.marginLeft = '5px';
+      voidButton.textContent = 'ยกเลิก';
+
+      voidButton.onclick = function() {
+        cancelExpense(item.expenseId);
+      };
+
+      actionCell.appendChild(voidButton);
+
+    } else {
+      actionCell.textContent = '-';
+    }
+
+    tr.appendChild(actionCell);
+    tbody.appendChild(tr);
+
+  });
+
+  table.appendChild(thead);
+  table.appendChild(tbody);
+
+  container.innerHTML = '';
+  container.appendChild(table);
+
+}
+
+
+function appendCell(row, value) {
+
+  const td = document.createElement('td');
+
+  td.textContent = value || '-';
+
+  row.appendChild(td);
+
+}
+
+
+/* =====================================================
+   CREATE / EDIT MODAL
+===================================================== */
+
+function openCreateModal() {
+
+  if (!canEdit) {
+    showMessage('คุณไม่มีสิทธิ์เพิ่มค่าใช้จ่าย', 'error');
+    return;
+  }
+
+  document.getElementById('expenseForm').reset();
+
+  document.getElementById('expenseId').value = '';
+
+  document.getElementById('expenseDate').value =
+    localDateString(new Date());
+
+  document.getElementById('modalTitle').textContent =
+    'เพิ่มค่าใช้จ่าย';
+
+  document.getElementById('saveButton').textContent =
+    'บันทึกค่าใช้จ่าย';
+
+  document.getElementById('expenseModal').classList.add('show');
+
+}
+
+
+function openEditModal(expenseId) {
+
+  if (!canEdit) return;
+
+  const item = allExpenses.find(function(row) {
+    return row.expenseId === expenseId;
+  });
+
+  if (!item) {
+    showMessage('ไม่พบรายการที่ต้องการแก้ไข', 'error');
+    return;
+  }
+
+  if (item.status !== 'ACTIVE') {
+    showMessage('ไม่สามารถแก้ไขรายการที่ยกเลิกแล้ว', 'error');
+    return;
+  }
+
+  document.getElementById('expenseId').value = item.expenseId;
+  document.getElementById('expenseDate').value = item.expenseDate;
+  document.getElementById('expenseCategory').value = item.category;
+  document.getElementById('description').value = item.description;
+  document.getElementById('amount').value = item.amount;
+  document.getElementById('paymentMethod').value = item.paymentMethod;
+  document.getElementById('vendorName').value = item.vendorName;
+  document.getElementById('referenceNo').value = item.referenceNo;
+  document.getElementById('note').value = item.note;
+
+  document.getElementById('modalTitle').textContent =
+    'แก้ไขค่าใช้จ่าย';
+
+  document.getElementById('saveButton').textContent =
+    'บันทึกการแก้ไข';
+
+  document.getElementById('expenseModal').classList.add('show');
+
+}
+
+
+function closeModal() {
+
+  if (isSaving) return;
+
+  document.getElementById('expenseModal')
+    .classList.remove('show');
+
+}
+
+
+/* =====================================================
+   SAVE
+===================================================== */
+
+function submitExpense(event) {
+
+  event.preventDefault();
+
+  if (isSaving || !canEdit) return;
+
+  const data = {
+
+    expenseId: document.getElementById('expenseId').value,
+
+    expenseDate: document.getElementById('expenseDate').value,
+
+    category: document.getElementById('expenseCategory').value,
+
+    description: document.getElementById('description').value.trim(),
+
+    amount: Number(document.getElementById('amount').value),
+
+    paymentMethod: document.getElementById('paymentMethod').value,
+
+    vendorName: document.getElementById('vendorName').value.trim(),
+
+    referenceNo: document.getElementById('referenceNo').value.trim(),
+
+    note: document.getElementById('note').value.trim()
+
+  };
+
+  if (!data.expenseDate || !data.category ||
+      !data.description || !data.paymentMethod ||
+      !Number.isFinite(data.amount) || data.amount <= 0) {
+
+    showMessage('กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน', 'error');
+    return;
+
+  }
+
+  isSaving = true;
+
+  const button = document.getElementById('saveButton');
+
+  button.disabled = true;
+  button.textContent = 'กำลังบันทึก...';
+
+  google.script.run
+
+    .withSuccessHandler(function(result) {
+
+      isSaving = false;
+      button.disabled = false;
+
+      button.textContent = data.expenseId
+        ? 'บันทึกการแก้ไข'
+        : 'บันทึกค่าใช้จ่าย';
+
+      if (!result || result.success !== true) {
+
+        showMessage('ไม่สามารถบันทึกค่าใช้จ่ายได้', 'error');
+        return;
+
+      }
+
+      document.getElementById('expenseModal')
+        .classList.remove('show');
+
+      showMessage(result.message || 'บันทึกเรียบร้อยแล้ว', 'success');
+
+      loadExpenses();
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      isSaving = false;
+      button.disabled = false;
+
+      button.textContent = 'บันทึกค่าใช้จ่าย';
+
+      showMessage(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการบันทึก',
+        'error'
+      );
+
+    })
+
+    .saveExpenseForSession(currentToken, data);
+
+}
+
+
+/* =====================================================
+   VOID
+===================================================== */
+
+function cancelExpense(expenseId) {
+
+  if (!canEdit) return;
+
+  const reason = prompt(
+    'กรุณาระบุเหตุผลในการยกเลิกรายการนี้'
+  );
+
+  if (reason === null) return;
+
+  if (!reason.trim()) {
+
+    showMessage('กรุณาระบุเหตุผลในการยกเลิก', 'error');
+    return;
+
+  }
+
+  if (!confirm('ยืนยันยกเลิกรายการค่าใช้จ่ายนี้หรือไม่?')) {
+    return;
+  }
+
+  clearMessage();
+
+  google.script.run
+
+    .withSuccessHandler(function(result) {
+
+      if (!result || result.success !== true) {
+        showMessage('ไม่สามารถยกเลิกรายการได้', 'error');
+        return;
+      }
+
+      showMessage(
+        result.message || 'ยกเลิกรายการเรียบร้อยแล้ว',
+        'success'
+      );
+
+      loadExpenses();
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      showMessage(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการยกเลิก',
+        'error'
+      );
+
+    })
+
+    .voidExpenseForSession(
+      currentToken,
+      expenseId,
+      reason.trim()
+    );
+
+}
+
+
+/* =====================================================
+   MESSAGES
+===================================================== */
+
+function showMessage(message, type) {
+
+  const element = document.getElementById('message');
+
+  element.className = 'message ' + type;
+  element.textContent = message;
+
+}
+
+
+function clearMessage() {
+
+  const element = document.getElementById('message');
+
+  element.className = 'message';
+  element.textContent = '';
+
+}
+
+</script>
+
+</body>
+</html>
