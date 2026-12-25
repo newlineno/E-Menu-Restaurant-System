@@ -6,421 +6,95 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>E-Menu - แคชเชียร์</title>
-
   <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: Arial, Tahoma, sans-serif;
-      background: #f4f6f9;
-      color: #202124;
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Tahoma,sans-serif;background:#f4f6f9;color:#202124}
+    button,input,select{font:inherit}
+    button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:700}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .primary{background:#1769aa;color:white}
+    .secondary{background:#e5e7eb;color:#222}
+    .page{width:min(1200px,calc(100% - 24px));margin:20px auto 40px}
+    .header,.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    h1{font-size:24px;margin:0 0 5px}
+    h2{font-size:18px;margin:0}
+    .muted{color:#6b7280;font-size:13px;line-height:1.5}
+    .panel{background:white;border:1px solid #e5e7eb;border-radius:13px;padding:16px;margin-top:16px}
+    .summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+    .summary-card{background:white;border:1px solid #e5e7eb;border-radius:12px;padding:14px;min-width:0}
+    .summary-label{color:#6b7280;font-size:12px}
+    .summary-value{font-size:22px;font-weight:800;margin-top:7px;overflow-wrap:anywhere}
+    .search{width:min(280px,100%);padding:10px 12px;border:1px solid #d1d5db;border-radius:9px}
+    .table-grid,.takeaway-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:16px}
+    .table-card{background:white;border:1px solid #e5e7eb;border-radius:12px;padding:14px;text-align:left;width:100%;min-width:0}
+    .table-card:hover{border-color:#1769aa;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+    .table-card.selected{border:2px solid #1769aa;padding:13px}
+    .table-card.available{background:#f9fafb}
+    .table-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .table-name{font-size:17px;font-weight:800;overflow-wrap:anywhere}
+    .table-status{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;white-space:nowrap;background:#e5e7eb;color:#374151}
+    .occupied{background:#fef3c7;color:#92400e}
+    .available-status{background:#dcfce7;color:#166534}
+    .table-total{font-size:21px;font-weight:800;margin-top:13px;color:#1769aa}
+    .table-meta{color:#6b7280;font-size:12px;margin-top:6px;line-height:1.6}
+    .detail-title{font-size:19px;font-weight:800}
+    .order-box,.takeaway-card{border:1px solid #e5e7eb;border-radius:10px;padding:13px;margin-top:12px;background:white}
+    .order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+    .order-number{font-weight:800;font-size:16px}
+    .order-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+    .order-item:last-child{border-bottom:0}
+    .item-info{min-width:0;overflow-wrap:anywhere}
+    .item-name{font-weight:700}
+    .item-note{color:#6b7280;font-size:12px;margin-top:4px}
+    .item-price{font-weight:700;white-space:nowrap}
+    .status{display:inline-block;border-radius:20px;padding:4px 9px;background:#e5e7eb;font-size:11px;white-space:nowrap}
+    .status-sent{background:#dbeafe;color:#1d4ed8}
+    .status-cancelled{background:#fee2e2;color:#991b1b}
+    .totals{margin-top:15px;border-top:1px solid #e5e7eb;padding-top:12px}
+    .total-row{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:14px}
+    .total-row.grand{font-size:18px;font-weight:800;color:#1769aa;margin-top:14px}
+    .total-row.balance{font-size:21px;font-weight:800;color:#b45309;margin-top:12px}
+    .payment-panel{margin-top:18px;padding:16px;border:2px solid #dbeafe;border-radius:12px;background:#f8fbff}
+    .payment-panel h2{margin-bottom:6px}
+    .payment-balance{font-size:25px;font-weight:800;color:#b45309;margin:12px 0 16px}
+    .field{margin-top:13px}
+    .field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+    .field input,.field select{width:100%;min-height:43px;border:1px solid #d1d5db;border-radius:9px;padding:10px 12px;background:white}
+    .payment-hint{color:#6b7280;font-size:12px;margin-top:5px;line-height:1.5}
+    .payment-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+    .payment-actions button{min-height:44px}
+    .payment-closed{margin-top:15px;padding:15px;border-radius:10px;background:#dcfce7;color:#166534;font-weight:700;line-height:1.6}
+    .message{display:none;padding:12px;border-radius:9px;margin-top:14px;font-size:13px;white-space:pre-wrap}
+    .message.error{display:block;background:#fee2e2;color:#991b1b}
+    .message.success{display:block;background:#dcfce7;color:#166534}
+    .empty,.loading{text-align:center;color:#6b7280;padding:28px 10px;font-size:13px}
+    .hidden{display:none!important}
+    .takeaway-card{min-width:0}
+    .takeaway-card .order-number{font-size:18px}
+    .takeaway-summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .takeaway-balance{font-size:20px;font-weight:800;color:#b45309}
+    @media(max-width:700px){
+      .page{width:calc(100% - 16px);margin-top:12px}
+      .panel{padding:12px}
+      .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .summary-card{padding:11px}
+      .summary-value{font-size:19px}
+      .table-grid,.takeaway-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .table-card{padding:10px}
+      .table-card.selected{padding:9px}
+      .table-name{font-size:15px}
+      .table-total{font-size:18px}
+      .search{width:100%}
+      h1{font-size:21px}
+      .payment-panel{padding:12px}
+      .payment-actions button{flex:1}
     }
-
-    button, input, select { font: inherit; }
-
-    button {
-      border: 0;
-      border-radius: 9px;
-      padding: 10px 14px;
-      cursor: pointer;
-      font-weight: 700;
-    }
-
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
-    .primary { background: #1769aa; color: white; }
-    .secondary { background: #e5e7eb; color: #222; }
-
-    .page {
-      width: min(1200px, calc(100% - 24px));
-      margin: 20px auto 40px;
-    }
-
-    .header, .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    h1 { font-size: 24px; margin: 0 0 5px; }
-    h2 { font-size: 18px; margin: 0; }
-
-    .muted {
-      color: #6b7280;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    .panel {
-      background: white;
-      border: 1px solid #e5e7eb;
-      border-radius: 13px;
-      padding: 16px;
-      margin-top: 16px;
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 16px;
-    }
-
-    .summary-card {
-      background: white;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      padding: 14px;
-      min-width: 0;
-    }
-
-    .summary-label {
-      color: #6b7280;
-      font-size: 12px;
-    }
-
-    .summary-value {
-      font-size: 22px;
-      font-weight: 800;
-      margin-top: 7px;
-      overflow-wrap: anywhere;
-    }
-
-    .search {
-      width: min(280px, 100%);
-      padding: 10px 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 9px;
-    }
-
-    .table-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 12px;
-      margin-top: 16px;
-    }
-
-    .table-card {
-      background: white;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      padding: 14px;
-      text-align: left;
-      width: 100%;
-      min-width: 0;
-      transition: border-color .15s, box-shadow .15s;
-    }
-
-    .table-card:hover {
-      border-color: #1769aa;
-      box-shadow: 0 2px 8px rgba(0,0,0,.07);
-    }
-
-    .table-card.selected {
-      border: 2px solid #1769aa;
-      padding: 13px;
-    }
-
-    .table-card.available { background: #f9fafb; }
-
-    .table-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .table-name {
-      font-size: 17px;
-      font-weight: 800;
-      overflow-wrap: anywhere;
-    }
-
-    .table-status {
-      display: inline-block;
-      border-radius: 20px;
-      padding: 4px 8px;
-      font-size: 11px;
-      white-space: nowrap;
-      background: #e5e7eb;
-      color: #374151;
-    }
-
-    .occupied {
-      background: #fef3c7;
-      color: #92400e;
-    }
-
-    .available-status {
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .table-total {
-      font-size: 21px;
-      font-weight: 800;
-      margin-top: 13px;
-      color: #1769aa;
-    }
-
-    .table-meta {
-      color: #6b7280;
-      font-size: 12px;
-      margin-top: 6px;
-      line-height: 1.6;
-    }
-
-    .detail-title {
-      font-size: 19px;
-      font-weight: 800;
-    }
-
-    .order-box {
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 13px;
-      margin-top: 12px;
-    }
-
-    .order-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .order-number {
-      font-weight: 800;
-      font-size: 16px;
-    }
-
-    .order-item {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 0;
-      border-bottom: 1px solid #f0f0f0;
-      font-size: 13px;
-    }
-
-    .order-item:last-child { border-bottom: 0; }
-
-    .item-info {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    .item-name { font-weight: 700; }
-
-    .item-note {
-      color: #6b7280;
-      font-size: 12px;
-      margin-top: 4px;
-    }
-
-    .item-price {
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .status {
-      display: inline-block;
-      border-radius: 20px;
-      padding: 4px 9px;
-      background: #e5e7eb;
-      font-size: 11px;
-      white-space: nowrap;
-    }
-
-    .status-sent {
-      background: #dbeafe;
-      color: #1d4ed8;
-    }
-
-    .status-cancelled {
-      background: #fee2e2;
-      color: #991b1b;
-    }
-
-    .totals {
-      margin-top: 15px;
-      border-top: 1px solid #e5e7eb;
-      padding-top: 12px;
-    }
-
-    .total-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 9px;
-      font-size: 14px;
-    }
-
-    .total-row.grand {
-      font-size: 18px;
-      font-weight: 800;
-      color: #1769aa;
-      margin-top: 14px;
-    }
-
-    .total-row.balance {
-      font-size: 21px;
-      font-weight: 800;
-      color: #b45309;
-      margin-top: 12px;
-    }
-
-    .payment-panel {
-      margin-top: 18px;
-      padding: 16px;
-      border: 2px solid #dbeafe;
-      border-radius: 12px;
-      background: #f8fbff;
-    }
-
-    .payment-panel h2 { margin-bottom: 6px; }
-
-    .payment-balance {
-      font-size: 25px;
-      font-weight: 800;
-      color: #b45309;
-      margin: 12px 0 16px;
-    }
-
-    .field {
-      margin-top: 13px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .field input, .field select {
-      width: 100%;
-      min-height: 43px;
-      border: 1px solid #d1d5db;
-      border-radius: 9px;
-      padding: 10px 12px;
-      background: white;
-    }
-
-    .payment-hint {
-      color: #6b7280;
-      font-size: 12px;
-      margin-top: 5px;
-      line-height: 1.5;
-    }
-
-    .payment-actions {
-      display: flex;
-      gap: 9px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-    }
-
-    .payment-actions button {
-      min-height: 44px;
-    }
-
-    .payment-success {
-      margin-top: 15px;
-      padding: 13px;
-      border-radius: 9px;
-      background: #dcfce7;
-      color: #166534;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .payment-closed {
-      margin-top: 15px;
-      padding: 15px;
-      border-radius: 10px;
-      background: #dcfce7;
-      color: #166534;
-      font-weight: 700;
-      line-height: 1.6;
-    }
-
-    .message {
-      display: none;
-      padding: 12px;
-      border-radius: 9px;
-      margin-top: 14px;
-      font-size: 13px;
-      white-space: pre-wrap;
-    }
-
-    .message.error {
-      display: block;
-      background: #fee2e2;
-      color: #991b1b;
-    }
-
-    .message.success {
-      display: block;
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .empty, .loading {
-      text-align: center;
-      color: #6b7280;
-      padding: 28px 10px;
-      font-size: 13px;
-    }
-
-    .hidden { display: none !important; }
-
-    @media(max-width: 700px) {
-      .page {
-        width: calc(100% - 16px);
-        margin-top: 12px;
-      }
-
-      .panel { padding: 12px; }
-
-      .summary-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
-
-      .summary-card { padding: 11px; }
-      .summary-value { font-size: 19px; }
-
-      .table-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
-
-      .table-card { padding: 10px; }
-      .table-card.selected { padding: 9px; }
-      .table-name { font-size: 15px; }
-      .table-total { font-size: 18px; }
-      .search { width: 100%; }
-      h1 { font-size: 21px; }
-
-      .payment-panel { padding: 12px; }
-      .payment-actions button { flex: 1; }
-    }
-
-    @media(max-width: 360px) {
-      .table-grid { grid-template-columns: 1fr 1fr; }
-      .table-status { font-size: 10px; }
+    @media(max-width:360px){
+      .table-grid,.takeaway-grid{grid-template-columns:1fr 1fr}
+      .table-status{font-size:10px}
     }
   </style>
 </head>
-
 <body>
 <div class="page">
 
@@ -429,10 +103,7 @@
       <h1>แคชเชียร์ / คิดเงิน</h1>
       <div class="muted">ดูโต๊ะ รายการอาหาร และรับชำระเงิน</div>
     </div>
-
-    <button class="secondary" onclick="goBack()">
-      กลับหน้าหลัก
-    </button>
+    <button class="secondary" onclick="goBack()">กลับหน้าหลัก</button>
   </div>
 
   <div id="message" class="message"></div>
@@ -442,19 +113,16 @@
       <div class="summary-label">โต๊ะทั้งหมด</div>
       <div class="summary-value" id="totalTables">0</div>
     </div>
-
     <div class="summary-card">
       <div class="summary-label">โต๊ะว่าง</div>
       <div class="summary-value" id="availableTables">0</div>
     </div>
-
     <div class="summary-card">
       <div class="summary-label">โต๊ะที่กำลังใช้บริการ</div>
       <div class="summary-value" id="occupiedTables">0</div>
     </div>
-
     <div class="summary-card">
-      <div class="summary-label">ยอดค้างชำระรวม</div>
+      <div class="summary-label">ยอดค้างชำระรวม (โต๊ะ)</div>
       <div class="summary-value" id="totalBalance">฿0.00</div>
     </div>
   </div>
@@ -465,24 +133,13 @@
         <h2>สถานะโต๊ะอาหาร</h2>
         <div class="muted">เลือกโต๊ะเพื่อดูรายการอาหารและยอดบิล</div>
       </div>
-
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input
-          id="search"
-          class="search"
-          type="search"
-          placeholder="ค้นหาเลขโต๊ะ..."
-          oninput="renderTables()">
-
-        <button class="secondary" onclick="loadData()">
-          รีเฟรช
-        </button>
+        <input id="search" class="search" type="search"
+          placeholder="ค้นหาเลขโต๊ะ..." oninput="renderTables()">
+        <button class="secondary" onclick="loadData()">รีเฟรช</button>
       </div>
     </div>
-
-    <div id="tableList" class="loading">
-      กำลังโหลดข้อมูลโต๊ะ...
-    </div>
+    <div id="tableList" class="loading">กำลังโหลดข้อมูลโต๊ะ...</div>
   </section>
 
   <section id="detailPanel" class="panel hidden">
@@ -491,15 +148,25 @@
         <div class="detail-title" id="detailTitle">รายละเอียดบิล</div>
         <div class="muted" id="detailSubtitle"></div>
       </div>
-
-      <button class="secondary" onclick="closeDetail()">
-        ปิดรายละเอียด
-      </button>
+      <button class="secondary" onclick="closeDetail()">ปิดรายละเอียด</button>
     </div>
-
     <div id="detailContent">
       <div class="loading">กำลังโหลดรายละเอียด...</div>
     </div>
+  </section>
+
+  <section class="panel">
+    <div class="section-head">
+      <div>
+        <h2>ออเดอร์กลับบ้าน</h2>
+        <div class="muted">รายการที่ยังมียอดค้างชำระ แยกจากบิลโต๊ะอาหาร</div>
+      </div>
+      <button class="secondary" onclick="loadTakeawayOrders()">รีเฟรชออเดอร์</button>
+    </div>
+    <div id="takeawaySummary" class="muted" style="margin-top:12px">
+      กำลังโหลดข้อมูล...
+    </div>
+    <div id="takeawayList" class="loading">กำลังโหลดออเดอร์กลับบ้าน...</div>
   </section>
 
 </div>
@@ -515,7 +182,10 @@ let cashierData = null;
 let selectedSessionId = '';
 let loading = false;
 let submittingPayment = false;
+let submittingTakeawayPayment = false;
 let paymentMethods = [];
+let takeawayOrders = [];
+let takeawayLoading = false;
 
 function $(id) {
   return document.getElementById(id);
@@ -560,164 +230,389 @@ function loadPaymentMethods(callback) {
         showMessage('ไม่สามารถโหลดวิธีชำระเงินได้', 'error');
         return;
       }
-
       paymentMethods = result.methods || [];
-
-      if (typeof callback === 'function') {
-        callback();
-      }
+      if (typeof callback === 'function') callback();
     })
     .withFailureHandler(function(error) {
-      showMessage(
-        error && error.message
-          ? error.message
-          : 'โหลดวิธีชำระเงินไม่สำเร็จ',
-        'error'
-      );
+      showMessage(error && error.message ? error.message : 'โหลดวิธีชำระเงินไม่สำเร็จ', 'error');
     })
     .getCashierPaymentMethods(token);
 }
 
 function loadData() {
   if (loading) return;
-
   clearMessage();
-
   token = sessionStorage.getItem(SESSION_KEY) || '';
 
   if (!token) {
     showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
-    $('tableList').innerHTML =
-      '<div class="empty">กรุณาเข้าสู่ระบบใหม่</div>';
+    $('tableList').innerHTML = '<div class="empty">กรุณาเข้าสู่ระบบใหม่</div>';
+    $('takeawayList').innerHTML = '<div class="empty">กรุณาเข้าสู่ระบบใหม่</div>';
     return;
   }
 
+  loadTakeawayOrders();
   loading = true;
-
-  $('tableList').innerHTML =
-    '<div class="loading">กำลังโหลดข้อมูลโต๊ะ...</div>';
+  $('tableList').innerHTML = '<div class="loading">กำลังโหลดข้อมูลโต๊ะ...</div>';
 
   google.script.run
     .withSuccessHandler(function(result) {
       loading = false;
-
       if (!result || result.success !== true) {
         showMessage('ไม่สามารถโหลดข้อมูลแคชเชียร์ได้', 'error');
-        $('tableList').innerHTML =
-          '<div class="empty">ไม่พบข้อมูล</div>';
+        $('tableList').innerHTML = '<div class="empty">ไม่พบข้อมูล</div>';
         return;
       }
 
       cashierData = result;
-
       renderSummary();
       renderTables();
 
       if (selectedSessionId) {
-        const table = cashierData.tables.find(function(item) {
+        const table = (cashierData.tables || []).find(function(item) {
           return item.tableSessionId === selectedSessionId;
         });
-
         if (table) {
           renderTableDetail(table);
         } else {
           closeDetail();
-          showMessage(
-            'ปิดบิลเรียบร้อยแล้ว โต๊ะพร้อมให้ลูกค้ารอบใหม่',
-            'success'
-          );
+          showMessage('ปิดบิลเรียบร้อยแล้ว โต๊ะพร้อมให้ลูกค้ารอบใหม่', 'success');
         }
       }
     })
     .withFailureHandler(function(error) {
       loading = false;
-
-      $('tableList').innerHTML =
-        '<div class="empty">โหลดข้อมูลไม่สำเร็จ</div>';
-
-      showMessage(
-        error && error.message
-          ? error.message
-          : 'เกิดข้อผิดพลาดในการโหลดข้อมูล',
-        'error'
-      );
+      $('tableList').innerHTML = '<div class="empty">โหลดข้อมูลไม่สำเร็จ</div>';
+      showMessage(error && error.message ? error.message : 'เกิดข้อผิดพลาดในการโหลดข้อมูล', 'error');
     })
     .getCashierData(token);
 }
 
+/* =========================
+   TAKEAWAY ORDERS
+========================= */
+
+function loadTakeawayOrders() {
+  if (takeawayLoading) return;
+
+  token = sessionStorage.getItem(SESSION_KEY) || '';
+  if (!token) return;
+
+  takeawayLoading = true;
+  $('takeawayList').innerHTML = '<div class="loading">กำลังโหลดออเดอร์กลับบ้าน...</div>';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      takeawayLoading = false;
+
+      if (!result || result.success !== true) {
+        $('takeawaySummary').textContent = 'ไม่สามารถโหลดข้อมูลออเดอร์กลับบ้านได้';
+        $('takeawayList').innerHTML = '<div class="empty">โหลดข้อมูลไม่สำเร็จ</div>';
+        return;
+      }
+
+      takeawayOrders = result.orders || [];
+      $('takeawaySummary').textContent =
+        'ค้างชำระ ' + takeawayOrders.length + ' ออเดอร์ · รวม ' +
+        money(result.totalBalance || 0);
+
+      renderTakeawayOrders();
+    })
+    .withFailureHandler(function(error) {
+      takeawayLoading = false;
+      $('takeawaySummary').textContent = 'โหลดข้อมูลไม่สำเร็จ';
+      $('takeawayList').innerHTML =
+        '<div class="empty">' +
+        esc(error && error.message ? error.message : 'เกิดข้อผิดพลาดในการโหลดออเดอร์กลับบ้าน') +
+        '</div>';
+    })
+    .getCashierTakeawayOrders(token);
+}
+
+function renderTakeawayOrders() {
+  const container = $('takeawayList');
+
+  if (!takeawayOrders.length) {
+    container.className = '';
+    container.innerHTML = '<div class="empty">ไม่มีออเดอร์กลับบ้านที่รอชำระเงิน</div>';
+    return;
+  }
+
+  container.className = 'takeaway-grid';
+
+  container.innerHTML = takeawayOrders.map(function(order) {
+    const items = order.items || [];
+
+    let itemHtml = '';
+    items.forEach(function(item) {
+      itemHtml += `
+        <div class="order-item">
+          <div class="item-info">
+            <div class="item-name">${esc(item.menuName)} × ${Number(item.quantity || 0)}</div>
+            ${item.note ? `<div class="item-note">หมายเหตุ: ${esc(item.note)}</div>` : ''}
+            ${item.status ? `<div class="item-note">สถานะ: ${esc(statusText(item.status))}</div>` : ''}
+          </div>
+          <div class="item-price">${money(item.lineTotal)}</div>
+        </div>
+      `;
+    });
+
+    return `
+      <div class="takeaway-card">
+        <div class="order-head">
+          <div>
+            <div class="order-number">ออเดอร์ ${esc(order.orderNumber || order.orderId)}</div>
+            <div class="muted">กลับบ้าน · ${esc(order.createdAt || '')}</div>
+          </div>
+          <span class="status status-sent">${esc(statusText(order.status))}</span>
+        </div>
+
+        ${order.note ? `<div class="item-note">หมายเหตุออเดอร์: ${esc(order.note)}</div>` : ''}
+
+        <div style="margin-top:12px">
+          ${itemHtml || '<div class="empty">ไม่มีรายการอาหาร</div>'}
+        </div>
+
+        <div class="totals">
+          <div class="total-row">
+            <span>ยอดสุทธิ</span>
+            <strong>${money(order.grandTotal)}</strong>
+          </div>
+          <div class="total-row">
+            <span>ชำระแล้ว</span>
+            <strong>${money(order.paidTotal)}</strong>
+          </div>
+          <div class="takeaway-summary">
+            <strong>ยอดค้างชำระ</strong>
+            <strong class="takeaway-balance">${money(order.balanceDue)}</strong>
+          </div>
+        </div>
+
+        ${renderTakeawayPaymentForm(order)}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTakeawayPaymentForm(order) {
+  const options = paymentMethods.map(function(method) {
+    return `<option value="${esc(method.code)}">${esc(method.name)}</option>`;
+  }).join('');
+
+  if (!paymentMethods.length) {
+    return `
+      <div class="payment-panel">
+        <h2>รับชำระเงิน</h2>
+        <div class="payment-hint">ยังไม่พบวิธีชำระเงิน กรุณารีเฟรชหน้าอีกครั้ง</div>
+      </div>
+    `;
+  }
+
+  const id = esc(order.orderId);
+  const balance = Number(order.balanceDue || 0);
+
+  return `
+    <div class="payment-panel">
+      <h2>รับชำระเงินออเดอร์กลับบ้าน</h2>
+      <div class="payment-balance">ยอดค้าง ${money(balance)}</div>
+
+      <div class="field">
+        <label for="takeawayMethod_${id}">วิธีชำระเงิน</label>
+        <select id="takeawayMethod_${id}"
+          onchange="updateTakeawayReference('${id}')">
+          ${options}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="takeawayAmount_${id}">จำนวนเงินที่ชำระ (บาท)</label>
+        <input id="takeawayAmount_${id}" type="number"
+          min="0.01" max="${balance.toFixed(2)}"
+          step="0.01" value="${balance.toFixed(2)}" inputmode="decimal">
+        <div class="payment-hint">
+          สามารถชำระบางส่วนได้ แต่ไม่สามารถรับยอดเกินยอดค้างชำระ
+        </div>
+      </div>
+
+      <div class="field hidden" id="takeawayReferenceField_${id}">
+        <label for="takeawayReference_${id}">เลขอ้างอิงการโอน (ถ้ามี)</label>
+        <input id="takeawayReference_${id}" type="text"
+          maxlength="150" placeholder="กรอกเลขอ้างอิงจากสลิป">
+      </div>
+
+      <div class="payment-actions">
+        <button type="button" class="primary"
+          id="takeawaySubmit_${id}"
+          onclick="submitTakeawayPayment('${id}')">
+          ยืนยันรับชำระเงิน
+        </button>
+      </div>
+      <div class="payment-hint">
+        เมื่อชำระครบ ระบบจะปิดเฉพาะออเดอร์กลับบ้านนี้
+      </div>
+    </div>
+  `;
+}
+
+function updateTakeawayReference(orderId) {
+  const method = $('takeawayMethod_' + orderId);
+  const field = $('takeawayReferenceField_' + orderId);
+  if (!method || !field) return;
+
+  field.classList.toggle('hidden', method.value !== 'BANK_TRANSFER');
+}
+
+function submitTakeawayPayment(orderId) {
+  if (submittingTakeawayPayment) return;
+
+  const order = takeawayOrders.find(function(item) {
+    return String(item.orderId) === String(orderId);
+  });
+
+  if (!order) {
+    showMessage('ไม่พบออเดอร์กลับบ้าน กรุณารีเฟรชข้อมูล', 'error');
+    return;
+  }
+
+  const methodElement = $('takeawayMethod_' + orderId);
+  const amountElement = $('takeawayAmount_' + orderId);
+
+  if (!methodElement || !amountElement) {
+    showMessage('ไม่พบแบบฟอร์มชำระเงิน', 'error');
+    return;
+  }
+
+  const methodCode = methodElement.value;
+  const amount = Number(amountElement.value);
+  const referenceElement = $('takeawayReference_' + orderId);
+  const referenceNo = referenceElement ? referenceElement.value.trim() : '';
+  const balance = Number(order.balanceDue || 0);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showMessage('กรุณากรอกจำนวนเงินให้ถูกต้อง', 'error');
+    return;
+  }
+
+  if (amount > balance + 0.001) {
+    showMessage('จำนวนเงินเกินยอดค้างชำระ', 'error');
+    return;
+  }
+
+  const confirmed = window.confirm(
+    'ยืนยันรับชำระออเดอร์ ' + (order.orderNumber || orderId) +
+    '\nจำนวนเงิน ' + money(amount) +
+    '\nวิธีชำระ: ' + (methodCode === 'CASH' ? 'เงินสด' : 'โอนเงิน') +
+    '\nยอดค้างก่อนชำระ: ' + money(balance)
+  );
+
+  if (!confirmed) return;
+
+  submittingTakeawayPayment = true;
+  const button = $('takeawaySubmit_' + orderId);
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'กำลังบันทึก...';
+  }
+
+  clearMessage();
+
+  const payload = {
+    orderId: orderId,
+    methodCode: methodCode,
+    amount: amount,
+    referenceNo: referenceNo,
+    idempotencyKey: createPaymentKey()
+  };
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      submittingTakeawayPayment = false;
+
+      if (!result || result.success !== true) {
+        showMessage('ไม่สามารถบันทึกการชำระเงินได้', 'error');
+        if (button) {
+          button.disabled = false;
+          button.textContent = 'ยืนยันรับชำระเงิน';
+        }
+        return;
+      }
+
+      showMessage(
+        result.message || 'บันทึกการชำระเงินออเดอร์กลับบ้านแล้ว',
+        'success'
+      );
+
+      loadTakeawayOrders();
+    })
+    .withFailureHandler(function(error) {
+      submittingTakeawayPayment = false;
+
+      showMessage(
+        error && error.message ? error.message : 'เกิดข้อผิดพลาดในการบันทึกการชำระเงิน',
+        'error'
+      );
+
+      const currentButton = $('takeawaySubmit_' + orderId);
+      if (currentButton) {
+        currentButton.disabled = false;
+        currentButton.textContent = 'ยืนยันรับชำระเงิน';
+      }
+    })
+    .submitCashierTakeawayPayment(token, payload);
+}
+
+/* =========================
+   TABLE CASHIER
+========================= */
+
 function renderSummary() {
   if (!cashierData) return;
-
   const summary = cashierData.summary || {};
 
-  $('totalTables').textContent =
-    Number(summary.totalTables || 0);
-
-  $('availableTables').textContent =
-    Number(summary.availableTables || 0);
-
-  $('occupiedTables').textContent =
-    Number(summary.occupiedTables || 0);
-
-  $('totalBalance').textContent =
-    money(summary.totalBalanceDue);
+  $('totalTables').textContent = Number(summary.totalTables || 0);
+  $('availableTables').textContent = Number(summary.availableTables || 0);
+  $('occupiedTables').textContent = Number(summary.occupiedTables || 0);
+  $('totalBalance').textContent = money(summary.totalBalanceDue);
 }
 
 function renderTables() {
   if (!cashierData) return;
 
   const keyword = $('search').value.trim().toLowerCase();
-
   const tables = (cashierData.tables || []).filter(function(table) {
     const name = String(table.tableName || '').toLowerCase();
     const code = String(table.tableCode || '').toLowerCase();
-
     return name.includes(keyword) || code.includes(keyword);
   });
 
   if (!tables.length) {
-    $('tableList').innerHTML =
-      '<div class="empty">ไม่พบโต๊ะที่ค้นหา</div>';
+    $('tableList').innerHTML = '<div class="empty">ไม่พบโต๊ะที่ค้นหา</div>';
     $('tableList').className = '';
     return;
   }
 
   $('tableList').className = 'table-grid';
-
   $('tableList').innerHTML = tables.map(function(table) {
     const occupied = table.status === 'OCCUPIED';
-    const selected =
-      selectedSessionId &&
-      table.tableSessionId === selectedSessionId;
-
-    const statusClass = occupied
-      ? 'table-status occupied'
-      : 'table-status available-status';
-
-    const statusText = occupied ? 'กำลังใช้บริการ' : 'โต๊ะว่าง';
-
-    const total = occupied
-      ? money(table.balanceDue)
-      : '฿0.00';
-
+    const selected = selectedSessionId && table.tableSessionId === selectedSessionId;
+    const statusClassName = occupied ? 'table-status occupied' : 'table-status available-status';
+    const statusTextValue = occupied ? 'กำลังใช้บริการ' : 'โต๊ะว่าง';
+    const total = occupied ? money(table.balanceDue) : '฿0.00';
     const meta = occupied
       ? 'ออเดอร์ ' + Number(table.orderCount || 0) +
         ' รายการ · อาหาร ' + Number(table.itemCount || 0) + ' ชิ้น'
       : 'ยังไม่มีรอบการใช้โต๊ะ';
 
     return `
-      <button
-        type="button"
+      <button type="button"
         class="table-card ${occupied ? '' : 'available'} ${selected ? 'selected' : ''}"
         onclick="selectTable('${esc(table.tableSessionId || '')}')">
-
         <div class="table-top">
           <div class="table-name">${esc(table.tableName || table.tableCode)}</div>
-          <span class="${statusClass}">${statusText}</span>
+          <span class="${statusClassName}">${statusTextValue}</span>
         </div>
-
         <div class="table-total">${total}</div>
-
         <div class="table-meta">${meta}</div>
       </button>
     `;
@@ -731,19 +626,14 @@ function selectTable(sessionId) {
   }
 
   selectedSessionId = sessionId;
-
   renderTables();
 
   $('detailPanel').classList.remove('hidden');
   $('detailTitle').textContent = 'รายละเอียดบิล';
   $('detailSubtitle').textContent = '';
-  $('detailContent').innerHTML =
-    '<div class="loading">กำลังโหลดรายละเอียดโต๊ะ...</div>';
+  $('detailContent').innerHTML = '<div class="loading">กำลังโหลดรายละเอียดโต๊ะ...</div>';
 
-  $('detailPanel').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
+  $('detailPanel').scrollIntoView({behavior:'smooth',block:'start'});
 
   google.script.run
     .withSuccessHandler(function(result) {
@@ -751,16 +641,10 @@ function selectTable(sessionId) {
         showMessage('ไม่พบรายละเอียดบิลของโต๊ะนี้', 'error');
         return;
       }
-
       renderTableDetail(result.table);
     })
     .withFailureHandler(function(error) {
-      showMessage(
-        error && error.message
-          ? error.message
-          : 'โหลดรายละเอียดโต๊ะไม่สำเร็จ',
-        'error'
-      );
+      showMessage(error && error.message ? error.message : 'โหลดรายละเอียดโต๊ะไม่สำเร็จ', 'error');
     })
     .getCashierTableDetail(token, sessionId);
 }
@@ -773,36 +657,29 @@ function closeDetail() {
 
 function statusText(status) {
   const map = {
-    OPEN: 'เปิดออเดอร์',
-    SENT: 'ส่งเข้าครัวแล้ว',
-    RECEIVED: 'ครัวรับออเดอร์แล้ว',
-    PREPARING: 'กำลังทำ',
-    IN_PROGRESS: 'กำลังทำ',
-    READY: 'พร้อมเสิร์ฟ',
-    SERVED: 'เสิร์ฟแล้ว',
-    COMPLETED: 'เสร็จสิ้น',
-    READY_FOR_PAYMENT: 'รอชำระเงิน',
-    PAID: 'ชำระแล้ว',
-    CLOSED: 'ปิดแล้ว',
-    CANCELLED: 'ยกเลิก'
+    OPEN:'เปิดออเดอร์',
+    SENT:'ส่งเข้าครัวแล้ว',
+    RECEIVED:'ครัวรับออเดอร์แล้ว',
+    PREPARING:'กำลังทำ',
+    IN_PROGRESS:'กำลังทำ',
+    READY:'พร้อมเสิร์ฟ',
+    SERVED:'เสิร์ฟแล้ว',
+    COMPLETED:'เสร็จสิ้น',
+    READY_FOR_PAYMENT:'รอชำระเงิน',
+    PAID:'ชำระแล้ว',
+    CLOSED:'ปิดแล้ว',
+    CANCELLED:'ยกเลิก'
   };
-
   const key = String(status || '').toUpperCase();
-
   return map[key] || status || '-';
 }
 
 function statusClass(status) {
   const key = String(status || '').toUpperCase();
-
-  if (key === 'CANCELLED') {
-    return 'status status-cancelled';
-  }
-
-  if (['OPEN', 'SENT', 'RECEIVED', 'PREPARING', 'IN_PROGRESS'].includes(key)) {
+  if (key === 'CANCELLED') return 'status status-cancelled';
+  if (['OPEN','SENT','RECEIVED','PREPARING','IN_PROGRESS'].includes(key)) {
     return 'status status-sent';
   }
-
   return 'status';
 }
 
@@ -810,17 +687,11 @@ function renderTableDetail(table) {
   if (!table) return;
 
   selectedSessionId = table.tableSessionId || '';
-
   $('detailPanel').classList.remove('hidden');
-
-  $('detailTitle').textContent =
-    'โต๊ะ ' + (table.tableName || table.tableCode || '');
-
-  $('detailSubtitle').textContent =
-    'เปิดใช้งานเมื่อ ' + (table.openedAt || '-');
+  $('detailTitle').textContent = 'โต๊ะ ' + (table.tableName || table.tableCode || '');
+  $('detailSubtitle').textContent = 'เปิดใช้งานเมื่อ ' + (table.openedAt || '');
 
   const orders = table.orders || [];
-
   let html = '';
 
   if (!orders.length) {
@@ -832,24 +703,15 @@ function renderTableDetail(table) {
       <div class="order-box">
         <div class="order-head">
           <div>
-            <div class="order-number">
-              ออเดอร์ ${esc(order.orderNumber || order.orderId)}
-            </div>
-            <div class="muted">
-              ${esc(order.createdAt || '')}
-            </div>
+            <div class="order-number">ออเดอร์ ${esc(order.orderNumber || order.orderId)}</div>
+            <div class="muted">${esc(order.createdAt || '')}</div>
           </div>
-
-          <span class="${statusClass(order.status)}">
-            ${esc(statusText(order.status))}
-          </span>
+          <span class="${statusClass(order.status)}">${esc(statusText(order.status))}</span>
         </div>
-
         <div style="margin-top:12px">
     `;
 
     const items = order.items || [];
-
     if (!items.length) {
       html += '<div class="empty">ไม่มีรายการอาหาร</div>';
     } else {
@@ -857,23 +719,11 @@ function renderTableDetail(table) {
         html += `
           <div class="order-item">
             <div class="item-info">
-              <div class="item-name">
-                ${esc(item.menuName)}
-                × ${Number(item.quantity || 0)}
-              </div>
-
-              ${item.note
-                ? `<div class="item-note">หมายเหตุ: ${esc(item.note)}</div>`
-                : ''}
-
-              ${item.status
-                ? `<div class="item-note">สถานะ: ${esc(statusText(item.status))}</div>`
-                : ''}
+              <div class="item-name">${esc(item.menuName)} × ${Number(item.quantity || 0)}</div>
+              ${item.note ? `<div class="item-note">หมายเหตุ: ${esc(item.note)}</div>` : ''}
+              ${item.status ? `<div class="item-note">สถานะ: ${esc(statusText(item.status))}</div>` : ''}
             </div>
-
-            <div class="item-price">
-              ${money(item.lineTotal)}
-            </div>
+            <div class="item-price">${money(item.lineTotal)}</div>
           </div>
         `;
       });
@@ -881,42 +731,14 @@ function renderTableDetail(table) {
 
     html += `
         </div>
-
         <div class="totals">
-          <div class="total-row">
-            <span>ยอดอาหาร</span>
-            <strong>${money(order.subtotal)}</strong>
-          </div>
-
-          <div class="total-row">
-            <span>ส่วนลด</span>
-            <strong>${money(order.discountTotal)}</strong>
-          </div>
-
-          <div class="total-row">
-            <span>ค่าบริการ</span>
-            <strong>${money(order.serviceChargeTotal)}</strong>
-          </div>
-
-          <div class="total-row">
-            <span>ภาษี</span>
-            <strong>${money(order.taxTotal)}</strong>
-          </div>
-
-          <div class="total-row grand">
-            <span>ยอดสุทธิ</span>
-            <strong>${money(order.grandTotal)}</strong>
-          </div>
-
-          <div class="total-row">
-            <span>ชำระแล้ว</span>
-            <strong>${money(order.paidTotal)}</strong>
-          </div>
-
-          <div class="total-row">
-            <span>ยอดคงเหลือ</span>
-            <strong>${money(order.balanceDue)}</strong>
-          </div>
+          <div class="total-row"><span>ยอดอาหาร</span><strong>${money(order.subtotal)}</strong></div>
+          <div class="total-row"><span>ส่วนลด</span><strong>${money(order.discountTotal)}</strong></div>
+          <div class="total-row"><span>ค่าบริการ</span><strong>${money(order.serviceChargeTotal)}</strong></div>
+          <div class="total-row"><span>ภาษี</span><strong>${money(order.taxTotal)}</strong></div>
+          <div class="total-row grand"><span>ยอดสุทธิ</span><strong>${money(order.grandTotal)}</strong></div>
+          <div class="total-row"><span>ชำระแล้ว</span><strong>${money(order.paidTotal)}</strong></div>
+          <div class="total-row"><span>ยอดคงเหลือ</span><strong>${money(order.balanceDue)}</strong></div>
         </div>
       </div>
     `;
@@ -924,30 +746,14 @@ function renderTableDetail(table) {
 
   html += `
     <div class="totals">
-      <div class="total-row">
-        <span>จำนวนออเดอร์</span>
-        <strong>${Number(table.orderCount || 0)}</strong>
-      </div>
-
-      <div class="total-row grand">
-        <span>ยอดรวมทั้งโต๊ะ</span>
-        <strong>${money(table.grandTotal)}</strong>
-      </div>
-
-      <div class="total-row">
-        <span>ชำระแล้ว</span>
-        <strong>${money(table.paidTotal)}</strong>
-      </div>
-
-      <div class="total-row balance">
-        <span>ยอดค้างชำระ</span>
-        <strong>${money(table.balanceDue)}</strong>
-      </div>
+      <div class="total-row"><span>จำนวนออเดอร์</span><strong>${Number(table.orderCount || 0)}</strong></div>
+      <div class="total-row grand"><span>ยอดรวมทั้งโต๊ะ</span><strong>${money(table.grandTotal)}</strong></div>
+      <div class="total-row"><span>ชำระแล้ว</span><strong>${money(table.paidTotal)}</strong></div>
+      <div class="total-row balance"><span>ยอดค้างชำระ</span><strong>${money(table.balanceDue)}</strong></div>
     </div>
   `;
 
   const balance = Number(table.balanceDue || 0);
-
   if (balance > 0) {
     html += renderPaymentForm(balance);
   } else {
@@ -960,26 +766,19 @@ function renderTableDetail(table) {
   }
 
   $('detailContent').innerHTML = html;
-
   renderTables();
 }
 
 function renderPaymentForm(balance) {
   const options = paymentMethods.map(function(method) {
-    return `
-      <option value="${esc(method.code)}">
-        ${esc(method.name)}
-      </option>
-    `;
+    return `<option value="${esc(method.code)}">${esc(method.name)}</option>`;
   }).join('');
 
   if (!paymentMethods.length) {
     return `
       <div class="payment-panel">
         <h2>รับชำระเงิน</h2>
-        <div class="payment-hint">
-          ยังไม่พบวิธีชำระเงิน กรุณารีเฟรชหน้าอีกครั้ง
-        </div>
+        <div class="payment-hint">ยังไม่พบวิธีชำระเงิน กรุณารีเฟรชหน้าอีกครั้ง</div>
       </div>
     `;
   }
@@ -988,70 +787,40 @@ function renderPaymentForm(balance) {
     <div class="payment-panel">
       <h2>รับชำระเงิน</h2>
       <div class="muted">เลือกวิธีชำระเงินและกรอกจำนวนเงินที่รับชำระ</div>
-
-      <div class="payment-balance">
-        ยอดค้าง ${money(balance)}
-      </div>
+      <div class="payment-balance">ยอดค้าง ${money(balance)}</div>
 
       <div class="field">
         <label for="paymentMethod">วิธีชำระเงิน</label>
-        <select id="paymentMethod" onchange="updatePaymentReference()">
-          ${options}
-        </select>
+        <select id="paymentMethod" onchange="updatePaymentReference()">${options}</select>
       </div>
 
       <div class="field">
         <label for="paymentAmount">จำนวนเงินที่ชำระ (บาท)</label>
-        <input
-          id="paymentAmount"
-          type="number"
-          min="0.01"
-          max="${balance.toFixed(2)}"
-          step="0.01"
-          value="${balance.toFixed(2)}"
-          inputmode="decimal">
-        <div class="payment-hint">
-          สามารถชำระบางส่วนได้ แต่ไม่สามารถรับยอดเกินยอดค้างชำระ
-        </div>
+        <input id="paymentAmount" type="number" min="0.01"
+          max="${balance.toFixed(2)}" step="0.01"
+          value="${balance.toFixed(2)}" inputmode="decimal">
+        <div class="payment-hint">สามารถชำระบางส่วนได้ แต่ไม่สามารถรับยอดเกินยอดค้างชำระ</div>
       </div>
 
       <div class="field hidden" id="referenceField">
         <label for="paymentReference">เลขอ้างอิงการโอน (ถ้ามี)</label>
-        <input
-          id="paymentReference"
-          type="text"
-          maxlength="150"
+        <input id="paymentReference" type="text" maxlength="150"
           placeholder="กรอกเลขอ้างอิงจากสลิป">
       </div>
 
       <div class="payment-actions">
-        <button
-          type="button"
-          class="primary"
-          id="submitPaymentButton"
-          onclick="submitPayment()">
-          ยืนยันรับชำระเงิน
-        </button>
+        <button type="button" class="primary" id="submitPaymentButton"
+          onclick="submitPayment()">ยืนยันรับชำระเงิน</button>
       </div>
-
-      <div class="payment-hint">
-        ระบบจะปิดบิลและคืนโต๊ะเมื่อยอดชำระครบเท่านั้น
-      </div>
+      <div class="payment-hint">ระบบจะปิดบิลและคืนโต๊ะเมื่อยอดชำระครบเท่านั้น</div>
     </div>
   `;
 }
 
 function updatePaymentReference() {
   const method = $('paymentMethod');
-
   if (!method) return;
-
-  const isTransfer = method.value === 'BANK_TRANSFER';
-
-  $('referenceField').classList.toggle(
-    'hidden',
-    !isTransfer
-  );
+  $('referenceField').classList.toggle('hidden', method.value !== 'BANK_TRANSFER');
 }
 
 function submitPayment() {
@@ -1068,14 +837,11 @@ function submitPayment() {
 
   const methodCode = methodElement.value;
   const amount = Number(amountElement.value);
-  const referenceNo = $('paymentReference')
-    ? $('paymentReference').value.trim()
-    : '';
+  const referenceNo = $('paymentReference') ? $('paymentReference').value.trim() : '';
 
-  const table = cashierData &&
-    cashierData.tables.find(function(item) {
-      return item.tableSessionId === sessionId;
-    });
+  const table = cashierData && (cashierData.tables || []).find(function(item) {
+    return item.tableSessionId === sessionId;
+  });
 
   if (!table) {
     showMessage('ไม่พบข้อมูล Session กรุณารีเฟรชหน้า', 'error');
@@ -1083,12 +849,10 @@ function submitPayment() {
   }
 
   const balance = Number(table.balanceDue || 0);
-
   if (!Number.isFinite(amount) || amount <= 0) {
     showMessage('กรุณากรอกจำนวนเงินให้ถูกต้อง', 'error');
     return;
   }
-
   if (amount > balance + 0.001) {
     showMessage('จำนวนเงินเกินยอดค้างชำระ', 'error');
     return;
@@ -1096,17 +860,13 @@ function submitPayment() {
 
   const confirmed = window.confirm(
     'ยืนยันรับชำระเงิน ' + money(amount) +
-    '\nวิธีชำระ: ' +
-    (methodCode === 'CASH' ? 'เงินสด' : 'โอนเงิน') +
+    '\nวิธีชำระ: ' + (methodCode === 'CASH' ? 'เงินสด' : 'โอนเงิน') +
     '\nยอดค้างก่อนชำระ: ' + money(balance)
   );
-
   if (!confirmed) return;
 
   submittingPayment = true;
-
   const button = $('submitPaymentButton');
-
   if (button) {
     button.disabled = true;
     button.textContent = 'กำลังบันทึกการชำระเงิน...';
@@ -1125,35 +885,24 @@ function submitPayment() {
   google.script.run
     .withSuccessHandler(function(result) {
       submittingPayment = false;
-
       if (!result || result.success !== true) {
         showMessage('ไม่สามารถบันทึกการชำระเงินได้', 'error');
         return;
       }
 
-      if (result.duplicate) {
-        showMessage(
-          'รายการนี้ถูกบันทึกแล้ว กำลังโหลดข้อมูลล่าสุด',
-          'success'
-        );
-      } else {
-        showMessage(result.message || 'บันทึกการชำระเงินแล้ว', 'success');
-      }
-
+      showMessage(
+        result.duplicate
+          ? 'รายการนี้ถูกบันทึกแล้ว กำลังโหลดข้อมูลล่าสุด'
+          : result.message || 'บันทึกการชำระเงินแล้ว',
+        'success'
+      );
       loadData();
     })
     .withFailureHandler(function(error) {
       submittingPayment = false;
-
-      showMessage(
-        error && error.message
-          ? error.message
-          : 'เกิดข้อผิดพลาดในการบันทึกการชำระเงิน',
-        'error'
-      );
+      showMessage(error && error.message ? error.message : 'เกิดข้อผิดพลาดในการบันทึกการชำระเงิน', 'error');
 
       const currentButton = $('submitPaymentButton');
-
       if (currentButton) {
         currentButton.disabled = false;
         currentButton.textContent = 'ยืนยันรับชำระเงิน';
@@ -1163,14 +912,12 @@ function submitPayment() {
 }
 
 function createPaymentKey() {
-  return 'CASHIER_' +
-    Date.now() + '_' +
+  return 'CASHIER_' + Date.now() + '_' +
     Math.random().toString(36).substring(2, 12);
 }
 
 function initializeCashier() {
   token = sessionStorage.getItem(SESSION_KEY) || '';
-
   if (!token) {
     showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
     return;
@@ -1183,6 +930,5 @@ function initializeCashier() {
 
 initializeCashier();
 </script>
-
 </body>
 </html>
