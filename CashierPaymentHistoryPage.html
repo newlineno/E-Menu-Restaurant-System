@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu - ประวัติการชำระเงิน</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f4f6f9;color:#202124;font-family:Arial,Tahoma,sans-serif}
+    button,input,select{font:inherit}
+    button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:700}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .page{width:min(1200px,calc(100% - 24px));margin:20px auto 40px}
+    .header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    h1{font-size:23px;margin:0 0 5px}
+    .muted{font-size:13px;color:#6b7280;line-height:1.5}
+    .panel,.summary-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-top:15px}
+    .summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .summary-label{font-size:12px;color:#6b7280}
+    .summary-value{font-size:23px;font-weight:800;margin-top:7px;overflow-wrap:anywhere}
+    .filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+    .field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+    .field input,.field select{width:100%;height:42px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;min-width:0}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .primary{background:#1769aa;color:white}
+    .secondary{background:#e5e7eb;color:#222}
+    .table-wrap{overflow-x:auto;margin-top:12px}
+    table{width:100%;border-collapse:collapse;min-width:850px;font-size:13px}
+    th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #eee;vertical-align:top}
+    th{background:#f9fafb;color:#4b5563;white-space:nowrap}
+    td.amount{text-align:right;font-weight:800;white-space:nowrap}
+    .status{display:inline-block;border-radius:20px;padding:4px 8px;background:#e5e7eb;font-size:11px}
+    .status.completed{background:#dcfce7;color:#166534}
+    .status.failed,.status.cancelled{background:#fee2e2;color:#991b1b}
+    .message{padding:12px;border-radius:8px;margin-top:12px;display:none;font-size:13px}
+    .error{display:block;background:#fee2e2;color:#991b1b}
+    .info{display:block;background:#dbeafe;color:#1e40af}
+    .empty{text-align:center;padding:30px;color:#6b7280}
+    .mobile-record{display:none}
+    @media(max-width:760px){
+      .page{width:calc(100% - 16px);margin-top:12px}
+      h1{font-size:20px}
+      .summary-grid{grid-template-columns:1fr 1fr}
+      .summary-card{padding:12px}
+      .summary-value{font-size:19px}
+      .filters{grid-template-columns:1fr 1fr}
+      .actions button{flex:1}
+      .table-wrap{overflow:visible}
+      table,thead,tbody,tr,th,td{display:block}
+      table{min-width:0}
+      thead{display:none}
+      tbody tr{border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:10px}
+      tbody td{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border:0;text-align:right}
+      tbody td:before{content:attr(data-label);font-weight:700;color:#6b7280;text-align:left}
+      td.amount{text-align:right}
+    }
+    @media(max-width:380px){
+      .filters{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div>
+      <h1>ประวัติการชำระเงิน</h1>
+      <div class="muted">ตรวจสอบรายการรับชำระเงินย้อนหลัง</div>
+    </div>
+    <button class="secondary" type="button" onclick="goBack()">กลับหน้าหลัก</button>
+  </header>
+
+  <section class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-label">จำนวนรายการที่ค้นพบ</div>
+      <div class="summary-value" id="totalRecords">0</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">ยอดรับชำระสำเร็จ</div>
+      <div class="summary-value" id="completedTotal">0.00 ฿</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">รายการที่แสดง</div>
+      <div class="summary-value" id="displayedRecords">0</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 style="font-size:17px;margin:0 0 14px">ค้นหาประวัติ</h2>
+
+    <div class="filters">
+      <div class="field">
+        <label for="dateFrom">ตั้งแต่วันที่</label>
+        <input type="date" id="dateFrom">
+      </div>
+      <div class="field">
+        <label for="dateTo">ถึงวันที่</label>
+        <input type="date" id="dateTo">
+      </div>
+      <div class="field">
+        <label for="orderNumber">เลขออเดอร์</label>
+        <input type="text" id="orderNumber" placeholder="เช่น A001">
+      </div>
+      <div class="field">
+        <label for="orderType">ประเภทออเดอร์</label>
+        <select id="orderType">
+          <option value="ALL">ทั้งหมด</option>
+          <option value="DINE_IN">ทานที่ร้าน</option>
+          <option value="TAKEAWAY">กลับบ้าน</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="methodCode">วิธีชำระเงิน</label>
+        <select id="methodCode">
+          <option value="ALL">ทุกวิธี</option>
+          <option value="CASH">เงินสด</option>
+          <option value="BANK_TRANSFER">โอนเงิน</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="primary" id="searchButton" onclick="loadHistory()">ค้นหา</button>
+      <button type="button" class="secondary" onclick="resetFilters()">ล้างตัวกรอง</button>
+    </div>
+
+    <div id="message" class="message"></div>
+  </section>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+      <h2 style="font-size:17px;margin:0">รายการชำระเงิน</h2>
+      <span class="muted" id="resultInfo"></span>
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+      <div class="empty">กำลังโหลดข้อมูล...</div>
+    </div>
+  </section>
+</div>
+
+<script>
+  'use strict';
+
+  const APP_URL = '<?= APP_URL ?>';
+  const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+  let currentToken = '';
+
+  document.addEventListener('DOMContentLoaded', function() {
+    currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+    if (!currentToken) {
+      showError('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่');
+      return;
+    }
+
+    loadHistory();
+  });
+
+  function goBack() {
+    window.top.location.href = APP_URL || window.location.href.split('?')[0];
+  }
+
+  function loadHistory() {
+    if (!currentToken) {
+      showError('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่');
+      return;
+    }
+
+    const button = document.getElementById('searchButton');
+    button.disabled = true;
+    button.textContent = 'กำลังค้นหา...';
+
+    clearMessage();
+    document.getElementById('tableWrap').innerHTML =
+      '<div class="empty">กำลังโหลดข้อมูล...</div>';
+
+    const filters = {
+      dateFrom: document.getElementById('dateFrom').value,
+      dateTo: document.getElementById('dateTo').value,
+      orderNumber: document.getElementById('orderNumber').value.trim(),
+      orderType: document.getElementById('orderType').value,
+      methodCode: document.getElementById('methodCode').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+        button.textContent = 'ค้นหา';
+
+        if (!result || result.success !== true) {
+          showError('ไม่สามารถโหลดประวัติการชำระเงินได้');
+          return;
+        }
+
+        renderHistory(result);
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        button.textContent = 'ค้นหา';
+        showError(error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+      })
+      .getCashierPaymentHistory(currentToken, filters);
+  }
+
+  function renderHistory(result) {
+    const records = Array.isArray(result.records)
+      ? result.records
+      : [];
+
+    document.getElementById('totalRecords').textContent =
+      Number(result.totalRecords || 0).toLocaleString('th-TH');
+
+    document.getElementById('completedTotal').textContent =
+      Number(result.completedTotal || 0).toLocaleString('th-TH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + ' ฿';
+
+    document.getElementById('displayedRecords').textContent =
+      records.length.toLocaleString('th-TH');
+
+    document.getElementById('resultInfo').textContent =
+      'แสดง ' + records.length + ' จาก ' +
+      Number(result.totalRecords || 0) + ' รายการ';
+
+    if (result.message) {
+      showInfo(result.message);
+    }
+
+    if (!records.length) {
+      document.getElementById('tableWrap').innerHTML =
+        '<div class="empty">ไม่พบประวัติการชำระเงินตามเงื่อนไข</div>';
+      return;
+    }
+
+    let html = '<table><thead><tr>' +
+      '<th>วันเวลา</th>' +
+      '<th>เลขออเดอร์</th>' +
+      '<th>ประเภท</th>' +
+      '<th>วิธีชำระ</th>' +
+      '<th style="text-align:right">ยอดเงิน</th>' +
+      '<th>ผู้รับชำระ</th>' +
+      '<th>สถานะ</th>' +
+      '</tr></thead><tbody>';
+
+    records.forEach(function(item) {
+      const status = String(item.status || '').toUpperCase();
+      const statusClass = status === 'COMPLETED'
+        ? 'completed'
+        : (status === 'FAILED' || status === 'CANCELLED'
+          ? status.toLowerCase()
+          : '');
+
+      const statusText = status === 'COMPLETED'
+        ? 'สำเร็จ'
+        : status;
+
+      html += '<tr>' +
+        cell('วันเวลา', escapeHtml(item.paidAt)) +
+        cell('เลขออเดอร์', '<strong>' + escapeHtml(item.orderNumber) + '</strong>') +
+        cell('ประเภท', escapeHtml(item.orderTypeName)) +
+        cell('วิธีชำระ', escapeHtml(item.methodName)) +
+        '<td class="amount" data-label="ยอดเงิน">' +
+          Number(item.amount || 0).toLocaleString('th-TH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          }) + ' ฿</td>' +
+        cell('ผู้รับชำระ', escapeHtml(item.receivedBy)) +
+        '<td data-label="สถานะ"><span class="status ' +
+          statusClass + '">' + escapeHtml(statusText) +
+        '</span></td>' +
+        '</tr>';
+    });
+
+    html += '</tbody></table>';
+
+    document.getElementById('tableWrap').innerHTML = html;
+  }
+
+  function cell(label, value) {
+    return '<td data-label="' + label + '">' + value + '</td>';
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(char) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char];
+    });
+  }
+
+  function resetFilters() {
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value = '';
+    document.getElementById('orderNumber').value = '';
+    document.getElementById('orderType').value = 'ALL';
+    document.getElementById('methodCode').value = 'ALL';
+    loadHistory();
+  }
+
+  function showError(message) {
+    const box = document.getElementById('message');
+    box.className = 'message error';
+    box.textContent = message;
+  }
+
+  function showInfo(message) {
+    const box = document.getElementById('message');
+    box.className = 'message info';
+    box.textContent = message;
+  }
+
+  function clearMessage() {
+    const box = document.getElementById('message');
+    box.className = 'message';
+    box.textContent = '';
+  }
+</script>
+</body>
+</html>

@@ -734,6 +734,7 @@
           const isKitchen = item.id === 'KITCHEN_DISPLAY';
           const isTables = item.id === 'TABLES';
           const isPayment = item.id === 'PAYMENT_MANAGEMENT';
+          const isPaymentHistory = item.id === 'PAYMENT_HISTORY';
 
           if (
             isReady &&
@@ -749,37 +750,43 @@
               isOrders ||
               isKitchen ||
               isTables ||
-              isPayment
+              isPayment ||
+              isPaymentHistory
             )
           ) {
             card.classList.add('clickable');
             card.tabIndex = 0;
             card.setAttribute('role', 'button');
 
-            card.setAttribute(
-              'aria-label',
-              isTables
-                ? 'เปิดหน้าจัดการโต๊ะ'
-                : isKitchen
-                  ? 'เปิดหน้าระบบครัว'
-                  : isOrders
-                    ? 'เปิดหน้าจัดการรายการสั่งอาหาร'
-                    : isStock
-                      ? 'เปิดหน้าจัดการสต็อก'
-                      : isRecipe
-                        ? 'เปิดหน้าจัดการสูตรอาหาร'
-                        : isIngredient
-                          ? 'เปิดหน้าจัดการวัตถุดิบ'
-                          : isModifiers
-                            ? 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม'
-                            : isMenuItems
-                              ? 'เปิดหน้าจัดการรายการอาหาร'
-                              : isCategory
-                                ? 'เปิดหน้าจัดการหมวดหมู่อาหาร'
-                                : isBranch
-                                  ? 'เปิดหน้าจัดการสาขา'
-                                  : 'เปิดข้อมูลร้านอาหาร'
-            );
+            let ariaLabel = 'เปิดข้อมูลร้านอาหาร';
+
+            if (isTables) {
+              ariaLabel = 'เปิดหน้าจัดการโต๊ะ';
+            } else if (isKitchen) {
+              ariaLabel = 'เปิดหน้าระบบครัว';
+            } else if (isOrders) {
+              ariaLabel = 'เปิดหน้าจัดการรายการสั่งอาหาร';
+            } else if (isStock) {
+              ariaLabel = 'เปิดหน้าจัดการสต็อก';
+            } else if (isRecipe) {
+              ariaLabel = 'เปิดหน้าจัดการสูตรอาหาร';
+            } else if (isIngredient) {
+              ariaLabel = 'เปิดหน้าจัดการวัตถุดิบ';
+            } else if (isModifiers) {
+              ariaLabel = 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม';
+            } else if (isMenuItems) {
+              ariaLabel = 'เปิดหน้าจัดการรายการอาหาร';
+            } else if (isCategory) {
+              ariaLabel = 'เปิดหน้าจัดการหมวดหมู่อาหาร';
+            } else if (isBranch) {
+              ariaLabel = 'เปิดหน้าจัดการสาขา';
+            } else if (isPayment) {
+              ariaLabel = 'เปิดหน้ารับชำระเงิน';
+            } else if (isPaymentHistory) {
+              ariaLabel = 'เปิดหน้าประวัติการชำระเงิน';
+            }
+
+            card.setAttribute('aria-label', ariaLabel);
 
             card.addEventListener('click', function() {
               openDashboardItem(item.id);
@@ -878,6 +885,11 @@
         openCashierManagement();
         return;
       }
+
+      if (itemId === 'PAYMENT_HISTORY') {
+        openPaymentHistory();
+        return;
+      }
     }
 
     function openAppPage(page) {
@@ -945,7 +957,11 @@
     function openCashierManagement() {
       openAppPage('cashier');
     }
-    
+
+    function openPaymentHistory() {
+      openAppPage('payment-history');
+    }
+
     function renderPermissions(permissions) {
       const container = document.getElementById('permissionList');
       container.textContent = '';
