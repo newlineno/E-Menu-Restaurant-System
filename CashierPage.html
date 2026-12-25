@@ -1,0 +1,854 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu - แคชเชียร์</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Tahoma, sans-serif;
+      background: #f4f6f9;
+      color: #202124;
+    }
+
+    button, input { font: inherit; }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .primary { background: #1769aa; color: white; }
+    .secondary { background: #e5e7eb; color: #222; }
+
+    .page {
+      width: min(1200px, calc(100% - 24px));
+      margin: 20px auto 40px;
+    }
+
+    .header, .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 { font-size: 24px; margin: 0 0 5px; }
+    h2 { font-size: 18px; margin: 0; }
+
+    .muted {
+      color: #6b7280;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 13px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .summary-card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px;
+      min-width: 0;
+    }
+
+    .summary-label {
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    .summary-value {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .search {
+      width: min(280px, 100%);
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+    }
+
+    .table-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .table-card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      width: 100%;
+      min-width: 0;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .table-card:hover {
+      border-color: #1769aa;
+      box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    }
+
+    .table-card.selected {
+      border: 2px solid #1769aa;
+      padding: 13px;
+    }
+
+    .table-card.available {
+      background: #f9fafb;
+    }
+
+    .table-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-name {
+      font-size: 17px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .table-status {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 4px 8px;
+      font-size: 11px;
+      white-space: nowrap;
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .occupied {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .available-status {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .table-total {
+      font-size: 21px;
+      font-weight: 800;
+      margin-top: 13px;
+      color: #1769aa;
+    }
+
+    .table-meta {
+      color: #6b7280;
+      font-size: 12px;
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+
+    .detail-title {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .order-box {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 13px;
+      margin-top: 12px;
+    }
+
+    .order-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .order-number {
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 13px;
+    }
+
+    .order-item:last-child { border-bottom: 0; }
+
+    .item-info {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .item-name { font-weight: 700; }
+
+    .item-note {
+      color: #6b7280;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .item-price {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 4px 9px;
+      background: #e5e7eb;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .status-open, .status-sent {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .status-cancelled {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .totals {
+      margin-top: 15px;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 12px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 9px;
+      font-size: 14px;
+    }
+
+    .total-row.grand {
+      font-size: 18px;
+      font-weight: 800;
+      color: #1769aa;
+      margin-top: 14px;
+    }
+
+    .total-row.balance {
+      font-size: 21px;
+      font-weight: 800;
+      color: #b45309;
+      margin-top: 12px;
+    }
+
+    .message {
+      display: none;
+      padding: 12px;
+      border-radius: 9px;
+      margin-top: 14px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .message.error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .message.success {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .empty, .loading {
+      text-align: center;
+      color: #6b7280;
+      padding: 28px 10px;
+      font-size: 13px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media(max-width: 700px) {
+      .page {
+        width: calc(100% - 16px);
+        margin-top: 12px;
+      }
+
+      .panel { padding: 12px; }
+
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .summary-card { padding: 11px; }
+      .summary-value { font-size: 19px; }
+
+      .table-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .table-card { padding: 10px; }
+      .table-card.selected { padding: 9px; }
+      .table-name { font-size: 15px; }
+      .table-total { font-size: 18px; }
+      .search { width: 100%; }
+      h1 { font-size: 21px; }
+    }
+
+    @media(max-width: 360px) {
+      .table-grid { grid-template-columns: 1fr 1fr; }
+      .table-status { font-size: 10px; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="page">
+
+  <div class="header">
+    <div>
+      <h1>แคชเชียร์ / คิดเงิน</h1>
+      <div class="muted">ดูโต๊ะ รายการอาหาร และยอดค้างชำระ</div>
+    </div>
+
+    <button class="secondary" onclick="goBack()">
+      กลับหน้าหลัก
+    </button>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-label">โต๊ะทั้งหมด</div>
+      <div class="summary-value" id="totalTables">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">โต๊ะว่าง</div>
+      <div class="summary-value" id="availableTables">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">โต๊ะที่กำลังใช้บริการ</div>
+      <div class="summary-value" id="occupiedTables">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ยอดค้างชำระรวม</div>
+      <div class="summary-value" id="totalBalance">฿0.00</div>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="section-head">
+      <div>
+        <h2>สถานะโต๊ะอาหาร</h2>
+        <div class="muted">เลือกโต๊ะเพื่อดูรายการอาหารและยอดบิล</div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input
+          id="search"
+          class="search"
+          type="search"
+          placeholder="ค้นหาเลขโต๊ะ..."
+          oninput="renderTables()">
+
+        <button class="secondary" onclick="loadData()">
+          รีเฟรช
+        </button>
+      </div>
+    </div>
+
+    <div id="tableList" class="loading">
+      กำลังโหลดข้อมูลโต๊ะ...
+    </div>
+  </section>
+
+  <section id="detailPanel" class="panel hidden">
+    <div class="section-head">
+      <div>
+        <div class="detail-title" id="detailTitle">รายละเอียดบิล</div>
+        <div class="muted" id="detailSubtitle"></div>
+      </div>
+
+      <button class="secondary" onclick="closeDetail()">
+        ปิดรายละเอียด
+      </button>
+    </div>
+
+    <div id="detailContent">
+      <div class="loading">กำลังโหลดรายละเอียด...</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+'use strict';
+
+const APP_URL = '<?= APP_URL ?>';
+const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+let token = '';
+let cashierData = null;
+let selectedSessionId = '';
+let loading = false;
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function money(value) {
+  return '฿' + Number(value || 0).toLocaleString('th-TH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function esc(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function showMessage(message, type) {
+  $('message').textContent = message || '';
+  $('message').className = 'message ' + (type || 'success');
+  $('message').style.display = message ? 'block' : 'none';
+}
+
+function clearMessage() {
+  $('message').textContent = '';
+  $('message').className = 'message';
+  $('message').style.display = 'none';
+}
+
+function goBack() {
+  window.top.location.href = APP_URL;
+}
+
+function loadData() {
+  if (loading) return;
+
+  clearMessage();
+
+  token = sessionStorage.getItem(SESSION_KEY) || '';
+
+  if (!token) {
+    showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
+    $('tableList').innerHTML =
+      '<div class="empty">กรุณาเข้าสู่ระบบใหม่</div>';
+    return;
+  }
+
+  loading = true;
+
+  $('tableList').innerHTML =
+    '<div class="loading">กำลังโหลดข้อมูลโต๊ะ...</div>';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      loading = false;
+
+      if (!result || result.success !== true) {
+        showMessage('ไม่สามารถโหลดข้อมูลแคชเชียร์ได้', 'error');
+        $('tableList').innerHTML =
+          '<div class="empty">ไม่พบข้อมูล</div>';
+        return;
+      }
+
+      cashierData = result;
+
+      renderSummary();
+      renderTables();
+
+      if (selectedSessionId) {
+        const table = cashierData.tables.find(function(item) {
+          return item.tableSessionId === selectedSessionId;
+        });
+
+        if (table) {
+          renderTableDetail(table);
+        } else {
+          closeDetail();
+        }
+      }
+    })
+    .withFailureHandler(function(error) {
+      loading = false;
+
+      $('tableList').innerHTML =
+        '<div class="empty">โหลดข้อมูลไม่สำเร็จ</div>';
+
+      showMessage(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการโหลดข้อมูล',
+        'error'
+      );
+    })
+    .getCashierData(token);
+}
+
+function renderSummary() {
+  if (!cashierData) return;
+
+  const summary = cashierData.summary || {};
+
+  $('totalTables').textContent =
+    Number(summary.totalTables || 0);
+
+  $('availableTables').textContent =
+    Number(summary.availableTables || 0);
+
+  $('occupiedTables').textContent =
+    Number(summary.occupiedTables || 0);
+
+  $('totalBalance').textContent =
+    money(summary.totalBalanceDue);
+}
+
+function renderTables() {
+  if (!cashierData) return;
+
+  const keyword = $('search').value.trim().toLowerCase();
+
+  const tables = (cashierData.tables || []).filter(function(table) {
+    const name = String(table.tableName || '').toLowerCase();
+    const code = String(table.tableCode || '').toLowerCase();
+
+    return name.includes(keyword) || code.includes(keyword);
+  });
+
+  if (!tables.length) {
+    $('tableList').innerHTML =
+      '<div class="empty">ไม่พบโต๊ะที่ค้นหา</div>';
+    $('tableList').className = '';
+    return;
+  }
+
+  $('tableList').className = 'table-grid';
+
+  $('tableList').innerHTML = tables.map(function(table) {
+    const occupied = table.status === 'OCCUPIED';
+    const selected =
+      selectedSessionId &&
+      table.tableSessionId === selectedSessionId;
+
+    const statusClass = occupied
+      ? 'table-status occupied'
+      : 'table-status available-status';
+
+    const statusText = occupied ? 'กำลังใช้บริการ' : 'โต๊ะว่าง';
+
+    const total = occupied
+      ? money(table.balanceDue)
+      : '฿0.00';
+
+    const meta = occupied
+      ? 'ออเดอร์ ' + Number(table.orderCount || 0) +
+        ' รายการ · อาหาร ' + Number(table.itemCount || 0) + ' ชิ้น'
+      : 'ยังไม่มีรอบการใช้โต๊ะ';
+
+    return `
+      <button
+        type="button"
+        class="table-card ${occupied ? '' : 'available'} ${selected ? 'selected' : ''}"
+        onclick="selectTable('${esc(table.tableSessionId || '')}')">
+
+        <div class="table-top">
+          <div class="table-name">${esc(table.tableName || table.tableCode)}</div>
+          <span class="${statusClass}">${statusText}</span>
+        </div>
+
+        <div class="table-total">${total}</div>
+
+        <div class="table-meta">${meta}</div>
+      </button>
+    `;
+  }).join('');
+}
+
+function selectTable(sessionId) {
+  if (!sessionId) {
+    showMessage('โต๊ะนี้ยังไม่มีรอบการใช้บริการ', 'error');
+    return;
+  }
+
+  selectedSessionId = sessionId;
+
+  renderTables();
+
+  $('detailPanel').classList.remove('hidden');
+  $('detailTitle').textContent = 'รายละเอียดบิล';
+  $('detailSubtitle').textContent = '';
+  $('detailContent').innerHTML =
+    '<div class="loading">กำลังโหลดรายละเอียดโต๊ะ...</div>';
+
+  $('detailPanel').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || result.success !== true || !result.table) {
+        showMessage('ไม่พบรายละเอียดบิลของโต๊ะนี้', 'error');
+        return;
+      }
+
+      renderTableDetail(result.table);
+    })
+    .withFailureHandler(function(error) {
+      showMessage(
+        error && error.message
+          ? error.message
+          : 'โหลดรายละเอียดโต๊ะไม่สำเร็จ',
+        'error'
+      );
+    })
+    .getCashierTableDetail(token, sessionId);
+}
+
+function closeDetail() {
+  selectedSessionId = '';
+  $('detailPanel').classList.add('hidden');
+  renderTables();
+}
+
+function statusText(status) {
+  const map = {
+    OPEN: 'เปิดออเดอร์',
+    SENT: 'ส่งเข้าครัวแล้ว',
+    RECEIVED: 'ครัวรับออเดอร์แล้ว',
+    PREPARING: 'กำลังทำ',
+    IN_PROGRESS: 'กำลังทำ',
+    READY: 'พร้อมเสิร์ฟ',
+    SERVED: 'เสิร์ฟแล้ว',
+    COMPLETED: 'เสร็จสิ้น',
+    READY_FOR_PAYMENT: 'รอชำระเงิน',
+    PAID: 'ชำระแล้ว',
+    CLOSED: 'ปิดแล้ว',
+    CANCELLED: 'ยกเลิก'
+  };
+
+  const key = String(status || '').toUpperCase();
+
+  return map[key] || status || '-';
+}
+
+function statusClass(status) {
+  const key = String(status || '').toUpperCase();
+
+  if (key === 'CANCELLED') {
+    return 'status status-cancelled';
+  }
+
+  if (['OPEN', 'SENT', 'RECEIVED', 'PREPARING', 'IN_PROGRESS'].includes(key)) {
+    return 'status status-sent';
+  }
+
+  return 'status';
+}
+
+function renderTableDetail(table) {
+  if (!table) return;
+
+  selectedSessionId = table.tableSessionId || '';
+
+  $('detailPanel').classList.remove('hidden');
+
+  $('detailTitle').textContent =
+    'โต๊ะ ' + (table.tableName || table.tableCode || '');
+
+  $('detailSubtitle').textContent =
+    'เปิดใช้งานเมื่อ ' + (table.openedAt || '-');
+
+  const orders = table.orders || [];
+
+  if (!orders.length) {
+    $('detailContent').innerHTML =
+      '<div class="empty">โต๊ะนี้ยังไม่มีรายการอาหาร</div>';
+    renderTables();
+    return;
+  }
+
+  let html = '';
+
+  orders.forEach(function(order) {
+    html += `
+      <div class="order-box">
+        <div class="order-head">
+          <div>
+            <div class="order-number">
+              ออเดอร์ ${esc(order.orderNumber || order.orderId)}
+            </div>
+            <div class="muted">
+              ${esc(order.createdAt || '')}
+            </div>
+          </div>
+
+          <span class="${statusClass(order.status)}">
+            ${esc(statusText(order.status))}
+          </span>
+        </div>
+
+        <div style="margin-top:12px">
+    `;
+
+    const items = order.items || [];
+
+    if (!items.length) {
+      html += '<div class="empty">ไม่มีรายการอาหาร</div>';
+    } else {
+      items.forEach(function(item) {
+        html += `
+          <div class="order-item">
+            <div class="item-info">
+              <div class="item-name">
+                ${esc(item.menuName)}
+                × ${Number(item.quantity || 0)}
+              </div>
+
+              ${item.note
+                ? `<div class="item-note">หมายเหตุ: ${esc(item.note)}</div>`
+                : ''}
+
+              ${item.status
+                ? `<div class="item-note">สถานะ: ${esc(statusText(item.status))}</div>`
+                : ''}
+            </div>
+
+            <div class="item-price">
+              ${money(item.lineTotal)}
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    html += `
+        </div>
+
+        <div class="totals">
+          <div class="total-row">
+            <span>ยอดอาหาร</span>
+            <strong>${money(order.subtotal)}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>ส่วนลด</span>
+            <strong>${money(order.discountTotal)}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>ค่าบริการ</span>
+            <strong>${money(order.serviceChargeTotal)}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>ภาษี</span>
+            <strong>${money(order.taxTotal)}</strong>
+          </div>
+
+          <div class="total-row grand">
+            <span>ยอดสุทธิ</span>
+            <strong>${money(order.grandTotal)}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>ชำระแล้ว</span>
+            <strong>${money(order.paidTotal)}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>ยอดคงเหลือ</span>
+            <strong>${money(order.balanceDue)}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  html += `
+    <div class="totals">
+      <div class="total-row">
+        <span>จำนวนออเดอร์</span>
+        <strong>${Number(table.orderCount || 0)}</strong>
+      </div>
+
+      <div class="total-row grand">
+        <span>ยอดรวมทั้งโต๊ะ</span>
+        <strong>${money(table.grandTotal)}</strong>
+      </div>
+
+      <div class="total-row">
+        <span>ชำระแล้ว</span>
+        <strong>${money(table.paidTotal)}</strong>
+      </div>
+
+      <div class="total-row balance">
+        <span>ยอดค้างชำระ</span>
+        <strong>${money(table.balanceDue)}</strong>
+      </div>
+    </div>
+  `;
+
+  $('detailContent').innerHTML = html;
+
+  renderTables();
+}
+
+loadData();
+</script>
+
+</body>
+</html>

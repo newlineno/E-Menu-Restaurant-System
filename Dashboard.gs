@@ -1,13 +1,7 @@
 
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 3.7.3
- *
- * - โหลดเมนูหลัง Login
- * - ตรวจสอบ Session ฝั่ง Server
- * - กรองเมนูตาม RolePermissions
- * - Owner เห็นเมนูทั้งหมด
- * - แสดงสถานะหน้าที่พร้อมใช้งาน
+ * Stage 5.1 — Cashier Integration
  */
 
 const DASHBOARD_CONFIG = Object.freeze({
@@ -285,7 +279,10 @@ function dashboardIsReady_(itemId) {
     'RECIPE',
     'ORDERS',
     'KITCHEN_DISPLAY',
-    'TABLES'
+    'TABLES',
+
+    // Cashier: เปิดหน้าอ่านข้อมูลโต๊ะและบิลแล้ว
+    'PAYMENT_MANAGEMENT'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
