@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -514,7 +513,6 @@
       if (tokenFromUrl) {
         sessionStorage.setItem(SESSION_KEY, tokenFromUrl);
 
-        // ล้าง Token ออกจาก URL หลังรับค่าแล้ว
         window.history.replaceState(
           null,
           document.title,
@@ -736,6 +734,9 @@
           const isPayment = item.id === 'PAYMENT_MANAGEMENT';
           const isPaymentHistory = item.id === 'PAYMENT_HISTORY';
 
+          // เพิ่มเมนูรายงานต้นทุนอาหาร
+          const isCostReport = item.id === 'COST_REPORT';
+
           if (
             isReady &&
             (
@@ -751,7 +752,8 @@
               isKitchen ||
               isTables ||
               isPayment ||
-              isPaymentHistory
+              isPaymentHistory ||
+              isCostReport
             )
           ) {
             card.classList.add('clickable');
@@ -784,6 +786,8 @@
               ariaLabel = 'เปิดหน้ารับชำระเงิน';
             } else if (isPaymentHistory) {
               ariaLabel = 'เปิดหน้าประวัติการชำระเงิน';
+            } else if (isCostReport) {
+              ariaLabel = 'เปิดหน้ารายงานต้นทุนอาหาร';
             }
 
             card.setAttribute('aria-label', ariaLabel);
@@ -890,6 +894,12 @@
         openPaymentHistory();
         return;
       }
+
+      // เปิดหน้ารายงานต้นทุนอาหาร
+      if (itemId === 'COST_REPORT') {
+        openCostReport();
+        return;
+      }
     }
 
     function openAppPage(page) {
@@ -960,6 +970,11 @@
 
     function openPaymentHistory() {
       openAppPage('payment-history');
+    }
+
+    // เปิดหน้า Recipe Cost Report
+    function openCostReport() {
+      openAppPage('cost-report');
     }
 
     function renderPermissions(permissions) {
