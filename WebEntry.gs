@@ -9,6 +9,7 @@
  * - รองรับหน้า Table Management
  * - รองรับหน้า Cashier
  * - รองรับหน้า Payment History
+ * - รองรับหน้า Recipe Cost Report
  * - รองรับหน้า Customer ผ่าน QR Code
  */
 
@@ -90,6 +91,11 @@ function doGet(e) {
 
     fileName = 'CashierPaymentHistoryPage';
     title = 'E-Menu — ประวัติการชำระเงิน';
+
+  } else if (page === 'cost-report') {
+
+    fileName = 'RecipeCostReportPage';
+    title = 'E-Menu — รายงานต้นทุนอาหาร';
 
   } else if (page === 'customer') {
 
