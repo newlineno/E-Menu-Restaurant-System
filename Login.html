@@ -733,6 +733,7 @@
           const isOrders = item.id === 'ORDERS';
           const isKitchen = item.id === 'KITCHEN_DISPLAY';
           const isTables = item.id === 'TABLES';
+          const isPayment = item.id === 'PAYMENT_MANAGEMENT';
 
           if (
             isReady &&
@@ -747,7 +748,8 @@
               isRecipe ||
               isOrders ||
               isKitchen ||
-              isTables
+              isTables ||
+              isPayment
             )
           ) {
             card.classList.add('clickable');
@@ -871,6 +873,11 @@
         openTableManagement();
         return;
       }
+
+      if (itemId === 'PAYMENT_MANAGEMENT') {
+        openCashierManagement();
+        return;
+      }
     }
 
     function openAppPage(page) {
@@ -935,6 +942,10 @@
       openAppPage('tables');
     }
 
+    function openCashierManagement() {
+      openAppPage('cashier');
+    }
+    
     function renderPermissions(permissions) {
       const container = document.getElementById('permissionList');
       container.textContent = '';
