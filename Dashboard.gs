@@ -1,7 +1,7 @@
 
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 5.1 — Cashier Integration
+ * Stage 5.2 — Payment History Integration
  */
 
 const DASHBOARD_CONFIG = Object.freeze({
@@ -139,6 +139,12 @@ function getDashboardMenuCatalog_() {
           requiredPermissions: ['PAYMENT_VIEW', 'PAYMENT_CREATE']
         },
         {
+          id: 'PAYMENT_HISTORY',
+          title: 'ประวัติการชำระเงิน',
+          description: 'ค้นหาและตรวจสอบรายการรับชำระเงินย้อนหลัง',
+          requiredPermissions: ['PAYMENT_VIEW']
+        },
+        {
           id: 'SPLIT_PAYMENT',
           title: 'แบ่งชำระเงิน',
           description: 'จัดการการแบ่งยอดชำระในหนึ่งบิล',
@@ -257,6 +263,7 @@ function getDashboardMenuCatalog_() {
   ];
 }
 
+
 function dashboardHasAnyPermission_(userPermissions, requiredPermissions) {
   if (userPermissions.indexOf('*') >= 0) {
     return true;
@@ -266,6 +273,7 @@ function dashboardHasAnyPermission_(userPermissions, requiredPermissions) {
     return userPermissions.indexOf(permission) >= 0;
   });
 }
+
 
 function dashboardIsReady_(itemId) {
   const readyItems = [
@@ -281,12 +289,16 @@ function dashboardIsReady_(itemId) {
     'KITCHEN_DISPLAY',
     'TABLES',
 
-    // Cashier: เปิดหน้าอ่านข้อมูลโต๊ะและบิลแล้ว
-    'PAYMENT_MANAGEMENT'
+    // Cashier
+    'PAYMENT_MANAGEMENT',
+
+    // Payment history
+    'PAYMENT_HISTORY'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
 }
+
 
 function getDashboardMenu(token) {
   const session = authFindAndValidateSession_(token);
