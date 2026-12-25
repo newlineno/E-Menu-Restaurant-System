@@ -1,7 +1,7 @@
 
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 5.2 — Payment History Integration
+ * Stage 5.3 — Recipe Cost Report Integration
  */
 
 const DASHBOARD_CONFIG = Object.freeze({
@@ -293,7 +293,10 @@ function dashboardIsReady_(itemId) {
     'PAYMENT_MANAGEMENT',
 
     // Payment history
-    'PAYMENT_HISTORY'
+    'PAYMENT_HISTORY',
+
+    // Recipe cost report
+    'COST_REPORT'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
