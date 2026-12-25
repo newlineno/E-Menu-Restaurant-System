@@ -1,0 +1,984 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>E-Menu - รายงานต้นทุนอาหาร</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      color: #202124;
+      font-family: Arial, Tahoma, sans-serif;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .page {
+      width: min(1200px, calc(100% - 24px));
+      margin: 20px auto 40px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 23px;
+      margin: 0 0 5px;
+    }
+
+    h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+
+    .muted {
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    .panel,
+    .summary-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 15px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .summary-value {
+      font-size: 23px;
+      font-weight: 800;
+      margin-top: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .secondary {
+      background: #e5e7eb;
+      color: #222;
+    }
+
+    .primary {
+      background: #1769aa;
+      color: white;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 42px;
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #fff;
+      min-width: 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #eee;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f9fafb;
+      color: #4b5563;
+      white-space: nowrap;
+    }
+
+    td.amount {
+      text-align: right;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tag {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 4px 8px;
+      background: #e5e7eb;
+      font-size: 11px;
+    }
+
+    .good {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .warn {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .bad {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .message {
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      display: none;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .info {
+      display: block;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 30px;
+      color: #6b7280;
+    }
+
+    details {
+      margin-top: 6px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: #1769aa;
+      font-weight: 700;
+    }
+
+    .ingredient-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      line-height: 1.8;
+    }
+
+    @media(max-width:760px) {
+
+      .page {
+        width: calc(100% - 16px);
+        margin-top: 12px;
+      }
+
+      h1 {
+        font-size: 20px;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .summary-card {
+        padding: 12px;
+      }
+
+      .summary-value {
+        font-size: 19px;
+      }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .table-wrap {
+        overflow: visible;
+      }
+
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      table {
+        min-width: 0;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tbody tr {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+
+      tbody td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 2px;
+        border: 0;
+        text-align: right;
+      }
+
+      tbody td:before {
+        content: attr(data-label);
+        font-weight: 700;
+        color: #6b7280;
+        text-align: left;
+      }
+
+      tbody td.detail-cell {
+        display: block;
+        text-align: left;
+      }
+
+      tbody td.detail-cell:before {
+        display: block;
+        margin-bottom: 6px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<main class="page">
+
+  <header class="header">
+
+    <div>
+      <h1>รายงานต้นทุนอาหาร</h1>
+
+      <div class="muted" id="branchName">
+        กำลังตรวจสอบสาขา...
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+
+      <button
+        class="secondary"
+        type="button"
+        onclick="goBack()">
+        กลับหน้าหลัก
+      </button>
+
+      <button
+        class="primary"
+        type="button"
+        id="reloadButton"
+        onclick="loadCosting()">
+        รีเฟรช
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- SUMMARY -->
+
+  <section class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-label">จำนวนสูตร</div>
+      <div class="summary-value" id="recipeCount">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">คำนวณต้นทุนครบ</div>
+      <div class="summary-value" id="completeCount">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ข้อมูลต้นทุนไม่ครบ</div>
+      <div class="summary-value" id="incompleteCount">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ใช้ราคาประมาณ</div>
+      <div class="summary-value" id="estimatedCount">0</div>
+    </div>
+
+  </section>
+
+
+  <!-- SEARCH -->
+
+  <section class="panel">
+
+    <h2>ค้นหาเมนู</h2>
+
+    <div class="filters">
+
+      <div class="field">
+
+        <label for="searchInput">
+          ชื่อเมนูหรือสูตร
+        </label>
+
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="พิมพ์ชื่อเมนู..."
+          oninput="renderRows()">
+
+      </div>
+
+      <div class="field">
+
+        <label for="statusFilter">
+          สถานะต้นทุน
+        </label>
+
+        <select
+          id="statusFilter"
+          onchange="renderRows()">
+
+          <option value="ALL">ทั้งหมด</option>
+
+          <option value="COMPLETE">
+            คำนวณครบ
+          </option>
+
+          <option value="INCOMPLETE">
+            ข้อมูลไม่ครบ
+          </option>
+
+          <option value="ESTIMATED">
+            ใช้ราคาประมาณ
+          </option>
+
+        </select>
+
+      </div>
+
+    </div>
+
+    <div id="message" class="message"></div>
+
+  </section>
+
+
+  <!-- COST TABLE -->
+
+  <section class="panel">
+
+    <div style="
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center">
+
+      <h2>ต้นทุนแยกตามเมนูและขนาด</h2>
+
+      <span class="muted" id="resultInfo"></span>
+
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+
+      <div class="empty">
+        กำลังโหลดข้อมูล...
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <p class="muted">
+    หมายเหตุ: ตัวเลขนี้เป็นต้นทุนคำนวณปัจจุบัน
+    ยังไม่ใช่ต้นทุนย้อนหลัง ณ วันที่ขาย
+    และกำไรที่แสดงเป็นกำไรขั้นต้นก่อนค่าใช้จ่ายอื่น
+  </p>
+
+</main>
+
+
+<script>
+
+'use strict';
+
+const APP_URL = '<?= APP_URL ?>';
+
+const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+let currentToken = '';
+
+let allRecipes = [];
+
+
+/* =====================================================
+   INITIALIZE
+===================================================== */
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  currentToken =
+    sessionStorage.getItem(SESSION_KEY) || '';
+
+  if (!currentToken) {
+
+    showError(
+      'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่'
+    );
+
+    document.getElementById('tableWrap').innerHTML =
+      '<div class="empty">กรุณาเข้าสู่ระบบใหม่</div>';
+
+    return;
+  }
+
+  loadCosting();
+
+});
+
+
+/* =====================================================
+   BACK
+===================================================== */
+
+function goBack() {
+
+  window.top.location.href =
+    APP_URL ||
+    window.location.href.split('?')[0];
+
+}
+
+
+/* =====================================================
+   LOAD DATA
+===================================================== */
+
+function loadCosting() {
+
+  if (!currentToken) {
+
+    showError(
+      'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่'
+    );
+
+    return;
+  }
+
+  const button =
+    document.getElementById('reloadButton');
+
+  button.disabled = true;
+
+  button.textContent = 'กำลังโหลด...';
+
+  clearMessage();
+
+  google.script.run
+
+    .withSuccessHandler(function(result) {
+
+      button.disabled = false;
+
+      button.textContent = 'รีเฟรช';
+
+      if (!result || result.success !== true) {
+
+        showError(
+          'ไม่สามารถโหลดรายงานต้นทุนได้'
+        );
+
+        return;
+      }
+
+      allRecipes = Array.isArray(result.recipes)
+        ? result.recipes
+        : [];
+
+      document.getElementById('branchName').textContent =
+        'สาขา: ' +
+        (result.branchName || result.branchId || '-');
+
+      document.getElementById('recipeCount').textContent =
+        Number(
+          result.summary.recipeCount || 0
+        ).toLocaleString('th-TH');
+
+      document.getElementById('completeCount').textContent =
+        Number(
+          result.summary.completeCount || 0
+        ).toLocaleString('th-TH');
+
+      document.getElementById('incompleteCount').textContent =
+        Number(
+          result.summary.incompleteCount || 0
+        ).toLocaleString('th-TH');
+
+      document.getElementById('estimatedCount').textContent =
+        Number(
+          result.summary.estimatedCount || 0
+        ).toLocaleString('th-TH');
+
+      if (result.note) {
+        showInfo(result.note);
+      }
+
+      renderRows();
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+
+      button.textContent = 'รีเฟรช';
+
+      showError(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการโหลดข้อมูล'
+      );
+
+    })
+
+    .getRecipeCostingData(currentToken);
+
+}
+
+
+/* =====================================================
+   RENDER TABLE
+===================================================== */
+
+function renderRows() {
+
+  const query = document
+    .getElementById('searchInput')
+    .value
+    .trim()
+    .toLocaleLowerCase('th-TH');
+
+  const status =
+    document.getElementById('statusFilter').value;
+
+  const rows = allRecipes.filter(function(item) {
+
+    const text = [
+
+      item.menuName,
+      item.recipeName,
+      item.variantOptionName,
+      item.variantModifierName
+
+    ].join(' ').toLocaleLowerCase('th-TH');
+
+    if (query && !text.includes(query)) {
+      return false;
+    }
+
+    if (
+      status === 'COMPLETE' &&
+      !item.isCostComplete
+    ) {
+      return false;
+    }
+
+    if (
+      status === 'INCOMPLETE' &&
+      item.isCostComplete
+    ) {
+      return false;
+    }
+
+    if (
+      status === 'ESTIMATED' &&
+      !item.isEstimated
+    ) {
+      return false;
+    }
+
+    return true;
+
+  });
+
+
+  document.getElementById('resultInfo').textContent =
+    'แสดง ' +
+    rows.length +
+    ' จาก ' +
+    allRecipes.length +
+    ' สูตร';
+
+
+  if (!rows.length) {
+
+    document.getElementById('tableWrap').innerHTML =
+      '<div class="empty">ไม่พบสูตรอาหารตามเงื่อนไข</div>';
+
+    return;
+  }
+
+
+  let html = `
+
+    <table>
+
+      <thead>
+
+        <tr>
+          <th>เมนู / ขนาด</th>
+          <th>ผลผลิตต่อสูตร</th>
+          <th>ต้นทุนต่อหน่วย</th>
+          <th>ราคาขาย</th>
+          <th>กำไรขั้นต้น</th>
+          <th>อัตรากำไร</th>
+          <th>สถานะ / รายละเอียด</th>
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+  `;
+
+
+  rows.forEach(function(item) {
+
+    const statusClass =
+      !item.isCostComplete
+        ? 'bad'
+        : item.isEstimated
+          ? 'warn'
+          : 'good';
+
+    const statusText =
+      !item.isCostComplete
+        ? 'ข้อมูลไม่ครบ'
+        : item.isEstimated
+          ? 'ใช้ราคาประมาณ'
+          : 'คำนวณครบ';
+
+
+    const variant = [
+
+      item.variantModifierName,
+      item.variantOptionName
+
+    ].filter(Boolean).join(' / ');
+
+
+    const details = (item.items || [])
+      .map(function(ingredient) {
+
+        const costText =
+          ingredient.lineCost === null
+            ? 'ไม่มีต้นทุน'
+            : money(ingredient.lineCost);
+
+        const warning =
+          ingredient.status === 'OK'
+            ? ''
+            : ' - ' + ingredientStatus(
+                ingredient.status
+              );
+
+        return '<li>' +
+          esc(ingredient.ingredientName) +
+          ': ' +
+          number(ingredient.quantityRequired) +
+          ' ' +
+          esc(ingredient.unitName) +
+          ' × ' +
+          costText +
+          esc(warning) +
+          '</li>';
+
+      })
+      .join('');
+
+
+    html += '<tr>' +
+
+      cell(
+        'เมนู / ขนาด',
+        '<strong>' +
+        esc(item.menuName) +
+        '</strong><div class="muted">' +
+        esc(variant || item.recipeName || '-') +
+        '</div>'
+      ) +
+
+      cell(
+        'ผลผลิตต่อสูตร',
+        number(item.yieldQuantity) +
+        ' ' +
+        esc(item.yieldUnitName)
+      ) +
+
+      '<td class="amount" data-label="ต้นทุนต่อหน่วย">' +
+      (
+        item.costPerMenu === null
+          ? '—'
+          : money(item.costPerMenu)
+      ) +
+      '</td>' +
+
+      '<td class="amount" data-label="ราคาขาย">' +
+      money(item.sellingPrice) +
+      '</td>' +
+
+      '<td class="amount" data-label="กำไรขั้นต้น">' +
+      (
+        item.grossProfit === null
+          ? '—'
+          : money(item.grossProfit)
+      ) +
+      '</td>' +
+
+      '<td class="amount" data-label="อัตรากำไร">' +
+      (
+        item.grossMarginPercent === null
+          ? '—'
+          : number(item.grossMarginPercent) + '%'
+      ) +
+      '</td>' +
+
+      '<td class="detail-cell" data-label="สถานะ / รายละเอียด">' +
+
+      '<span class="tag ' +
+      statusClass +
+      '">' +
+      statusText +
+      '</span>' +
+
+      '<details>' +
+
+      '<summary>ดูวัตถุดิบ (' +
+      (item.items || []).length +
+      ')</summary>' +
+
+      '<ul class="ingredient-list">' +
+      details +
+      '</ul>' +
+
+      '</details>' +
+
+      '</td>' +
+
+      '</tr>';
+
+  });
+
+
+  html += '</tbody></table>';
+
+  document.getElementById('tableWrap').innerHTML =
+    html;
+
+}
+
+
+/* =====================================================
+   INGREDIENT STATUS
+===================================================== */
+
+function ingredientStatus(status) {
+
+  const labels = {
+
+    INVALID_INGREDIENT_OR_UNIT:
+      'ไม่พบวัตถุดิบหรือหน่วยไม่ตรงกัน',
+
+    INVALID_RECIPE_QUANTITY:
+      'ปริมาณสูตรไม่ถูกต้อง',
+
+    NO_PURCHASE_COST:
+      'ไม่มีข้อมูลราคาซื้อ',
+
+    INVALID_UNIT_CONVERSION:
+      'อัตราแปลงหน่วยไม่ถูกต้อง',
+
+    ESTIMATED_LATEST_PURCHASE:
+      'ใช้ราคาซื้อล่าสุดเป็นค่าประมาณ'
+
+  };
+
+  return labels[status] || status;
+
+}
+
+
+/* =====================================================
+   NUMBER FORMAT
+===================================================== */
+
+function number(value) {
+
+  return Number(value || 0)
+    .toLocaleString('th-TH', {
+      maximumFractionDigits: 3
+    });
+
+}
+
+
+/* =====================================================
+   MONEY FORMAT
+===================================================== */
+
+function money(value) {
+
+  return Number(value || 0)
+    .toLocaleString('th-TH', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + ' ฿';
+
+}
+
+
+/* =====================================================
+   TABLE CELL
+===================================================== */
+
+function cell(label, value) {
+
+  return '<td data-label="' +
+    label +
+    '">' +
+    value +
+    '</td>';
+
+}
+
+
+/* =====================================================
+   HTML ESCAPE
+===================================================== */
+
+function esc(value) {
+
+  return String(value == null ? '' : value)
+    .replace(/[&<>"']/g, function(character) {
+
+      return {
+
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+
+      }[character];
+
+    });
+
+}
+
+
+/* =====================================================
+   MESSAGE
+===================================================== */
+
+function showError(message) {
+
+  const box =
+    document.getElementById('message');
+
+  box.className = 'message error';
+
+  box.textContent = message;
+
+}
+
+
+function showInfo(message) {
+
+  const box =
+    document.getElementById('message');
+
+  box.className = 'message info';
+
+  box.textContent = message;
+
+}
+
+
+function clearMessage() {
+
+  const box =
+    document.getElementById('message');
+
+  box.className = 'message';
+
+  box.textContent = '';
+
+}
+
+</script>
+
+</body>
+</html>
