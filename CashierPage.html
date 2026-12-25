@@ -17,7 +17,7 @@
       color: #202124;
     }
 
-    button, input { font: inherit; }
+    button, input, select { font: inherit; }
 
     button {
       border: 0;
@@ -127,9 +127,7 @@
       padding: 13px;
     }
 
-    .table-card.available {
-      background: #f9fafb;
-    }
+    .table-card.available { background: #f9fafb; }
 
     .table-top {
       display: flex;
@@ -241,7 +239,7 @@
       white-space: nowrap;
     }
 
-    .status-open, .status-sent {
+    .status-sent {
       background: #dbeafe;
       color: #1d4ed8;
     }
@@ -277,6 +275,81 @@
       font-weight: 800;
       color: #b45309;
       margin-top: 12px;
+    }
+
+    .payment-panel {
+      margin-top: 18px;
+      padding: 16px;
+      border: 2px solid #dbeafe;
+      border-radius: 12px;
+      background: #f8fbff;
+    }
+
+    .payment-panel h2 { margin-bottom: 6px; }
+
+    .payment-balance {
+      font-size: 25px;
+      font-weight: 800;
+      color: #b45309;
+      margin: 12px 0 16px;
+    }
+
+    .field {
+      margin-top: 13px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      min-height: 43px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      padding: 10px 12px;
+      background: white;
+    }
+
+    .payment-hint {
+      color: #6b7280;
+      font-size: 12px;
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    .payment-actions {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .payment-actions button {
+      min-height: 44px;
+    }
+
+    .payment-success {
+      margin-top: 15px;
+      padding: 13px;
+      border-radius: 9px;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .payment-closed {
+      margin-top: 15px;
+      padding: 15px;
+      border-radius: 10px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+      line-height: 1.6;
     }
 
     .message {
@@ -336,6 +409,9 @@
       .table-total { font-size: 18px; }
       .search { width: 100%; }
       h1 { font-size: 21px; }
+
+      .payment-panel { padding: 12px; }
+      .payment-actions button { flex: 1; }
     }
 
     @media(max-width: 360px) {
@@ -351,7 +427,7 @@
   <div class="header">
     <div>
       <h1>แคชเชียร์ / คิดเงิน</h1>
-      <div class="muted">ดูโต๊ะ รายการอาหาร และยอดค้างชำระ</div>
+      <div class="muted">ดูโต๊ะ รายการอาหาร และรับชำระเงิน</div>
     </div>
 
     <button class="secondary" onclick="goBack()">
@@ -438,6 +514,8 @@ let token = '';
 let cashierData = null;
 let selectedSessionId = '';
 let loading = false;
+let submittingPayment = false;
+let paymentMethods = [];
 
 function $(id) {
   return document.getElementById(id);
@@ -473,6 +551,31 @@ function clearMessage() {
 
 function goBack() {
   window.top.location.href = APP_URL;
+}
+
+function loadPaymentMethods(callback) {
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || result.success !== true) {
+        showMessage('ไม่สามารถโหลดวิธีชำระเงินได้', 'error');
+        return;
+      }
+
+      paymentMethods = result.methods || [];
+
+      if (typeof callback === 'function') {
+        callback();
+      }
+    })
+    .withFailureHandler(function(error) {
+      showMessage(
+        error && error.message
+          ? error.message
+          : 'โหลดวิธีชำระเงินไม่สำเร็จ',
+        'error'
+      );
+    })
+    .getCashierPaymentMethods(token);
 }
 
 function loadData() {
@@ -519,6 +622,10 @@ function loadData() {
           renderTableDetail(table);
         } else {
           closeDetail();
+          showMessage(
+            'ปิดบิลเรียบร้อยแล้ว โต๊ะพร้อมให้ลูกค้ารอบใหม่',
+            'success'
+          );
         }
       }
     })
@@ -714,14 +821,11 @@ function renderTableDetail(table) {
 
   const orders = table.orders || [];
 
-  if (!orders.length) {
-    $('detailContent').innerHTML =
-      '<div class="empty">โต๊ะนี้ยังไม่มีรายการอาหาร</div>';
-    renderTables();
-    return;
-  }
-
   let html = '';
+
+  if (!orders.length) {
+    html = '<div class="empty">โต๊ะนี้ยังไม่มีรายการอาหาร</div>';
+  }
 
   orders.forEach(function(order) {
     html += `
@@ -842,12 +946,242 @@ function renderTableDetail(table) {
     </div>
   `;
 
+  const balance = Number(table.balanceDue || 0);
+
+  if (balance > 0) {
+    html += renderPaymentForm(balance);
+  } else {
+    html += `
+      <div class="payment-closed">
+        <div>บิลนี้ไม่มียอดค้างชำระ</div>
+        <div class="muted">หากชำระครบแล้ว ระบบจะคืนโต๊ะให้อัตโนมัติ</div>
+      </div>
+    `;
+  }
+
   $('detailContent').innerHTML = html;
 
   renderTables();
 }
 
-loadData();
+function renderPaymentForm(balance) {
+  const options = paymentMethods.map(function(method) {
+    return `
+      <option value="${esc(method.code)}">
+        ${esc(method.name)}
+      </option>
+    `;
+  }).join('');
+
+  if (!paymentMethods.length) {
+    return `
+      <div class="payment-panel">
+        <h2>รับชำระเงิน</h2>
+        <div class="payment-hint">
+          ยังไม่พบวิธีชำระเงิน กรุณารีเฟรชหน้าอีกครั้ง
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="payment-panel">
+      <h2>รับชำระเงิน</h2>
+      <div class="muted">เลือกวิธีชำระเงินและกรอกจำนวนเงินที่รับชำระ</div>
+
+      <div class="payment-balance">
+        ยอดค้าง ${money(balance)}
+      </div>
+
+      <div class="field">
+        <label for="paymentMethod">วิธีชำระเงิน</label>
+        <select id="paymentMethod" onchange="updatePaymentReference()">
+          ${options}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="paymentAmount">จำนวนเงินที่ชำระ (บาท)</label>
+        <input
+          id="paymentAmount"
+          type="number"
+          min="0.01"
+          max="${balance.toFixed(2)}"
+          step="0.01"
+          value="${balance.toFixed(2)}"
+          inputmode="decimal">
+        <div class="payment-hint">
+          สามารถชำระบางส่วนได้ แต่ไม่สามารถรับยอดเกินยอดค้างชำระ
+        </div>
+      </div>
+
+      <div class="field hidden" id="referenceField">
+        <label for="paymentReference">เลขอ้างอิงการโอน (ถ้ามี)</label>
+        <input
+          id="paymentReference"
+          type="text"
+          maxlength="150"
+          placeholder="กรอกเลขอ้างอิงจากสลิป">
+      </div>
+
+      <div class="payment-actions">
+        <button
+          type="button"
+          class="primary"
+          id="submitPaymentButton"
+          onclick="submitPayment()">
+          ยืนยันรับชำระเงิน
+        </button>
+      </div>
+
+      <div class="payment-hint">
+        ระบบจะปิดบิลและคืนโต๊ะเมื่อยอดชำระครบเท่านั้น
+      </div>
+    </div>
+  `;
+}
+
+function updatePaymentReference() {
+  const method = $('paymentMethod');
+
+  if (!method) return;
+
+  const isTransfer = method.value === 'BANK_TRANSFER';
+
+  $('referenceField').classList.toggle(
+    'hidden',
+    !isTransfer
+  );
+}
+
+function submitPayment() {
+  if (submittingPayment) return;
+
+  const sessionId = selectedSessionId;
+  const methodElement = $('paymentMethod');
+  const amountElement = $('paymentAmount');
+
+  if (!sessionId || !methodElement || !amountElement) {
+    showMessage('ไม่พบข้อมูลโต๊ะหรือแบบฟอร์มชำระเงิน', 'error');
+    return;
+  }
+
+  const methodCode = methodElement.value;
+  const amount = Number(amountElement.value);
+  const referenceNo = $('paymentReference')
+    ? $('paymentReference').value.trim()
+    : '';
+
+  const table = cashierData &&
+    cashierData.tables.find(function(item) {
+      return item.tableSessionId === sessionId;
+    });
+
+  if (!table) {
+    showMessage('ไม่พบข้อมูล Session กรุณารีเฟรชหน้า', 'error');
+    return;
+  }
+
+  const balance = Number(table.balanceDue || 0);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showMessage('กรุณากรอกจำนวนเงินให้ถูกต้อง', 'error');
+    return;
+  }
+
+  if (amount > balance + 0.001) {
+    showMessage('จำนวนเงินเกินยอดค้างชำระ', 'error');
+    return;
+  }
+
+  const confirmed = window.confirm(
+    'ยืนยันรับชำระเงิน ' + money(amount) +
+    '\nวิธีชำระ: ' +
+    (methodCode === 'CASH' ? 'เงินสด' : 'โอนเงิน') +
+    '\nยอดค้างก่อนชำระ: ' + money(balance)
+  );
+
+  if (!confirmed) return;
+
+  submittingPayment = true;
+
+  const button = $('submitPaymentButton');
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'กำลังบันทึกการชำระเงิน...';
+  }
+
+  clearMessage();
+
+  const payload = {
+    tableSessionId: sessionId,
+    methodCode: methodCode,
+    amount: amount,
+    referenceNo: referenceNo,
+    idempotencyKey: createPaymentKey()
+  };
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      submittingPayment = false;
+
+      if (!result || result.success !== true) {
+        showMessage('ไม่สามารถบันทึกการชำระเงินได้', 'error');
+        return;
+      }
+
+      if (result.duplicate) {
+        showMessage(
+          'รายการนี้ถูกบันทึกแล้ว กำลังโหลดข้อมูลล่าสุด',
+          'success'
+        );
+      } else {
+        showMessage(result.message || 'บันทึกการชำระเงินแล้ว', 'success');
+      }
+
+      loadData();
+    })
+    .withFailureHandler(function(error) {
+      submittingPayment = false;
+
+      showMessage(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการบันทึกการชำระเงิน',
+        'error'
+      );
+
+      const currentButton = $('submitPaymentButton');
+
+      if (currentButton) {
+        currentButton.disabled = false;
+        currentButton.textContent = 'ยืนยันรับชำระเงิน';
+      }
+    })
+    .submitCashierPayment(token, payload);
+}
+
+function createPaymentKey() {
+  return 'CASHIER_' +
+    Date.now() + '_' +
+    Math.random().toString(36).substring(2, 12);
+}
+
+function initializeCashier() {
+  token = sessionStorage.getItem(SESSION_KEY) || '';
+
+  if (!token) {
+    showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
+    return;
+  }
+
+  loadPaymentMethods(function() {
+    loadData();
+  });
+}
+
+initializeCashier();
 </script>
 
 </body>
