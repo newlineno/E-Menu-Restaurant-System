@@ -27,7 +27,7 @@ function getUserPermissionCatalog_() {
   return [
     // Dashboard
     ['DASHBOARD_VIEW', 'ดูภาพรวมระบบ', 'DASHBOARD'],
-    
+
     // Restaurant & Branch
     ['RESTAURANT_VIEW', 'ดูข้อมูลร้านอาหาร', 'RESTAURANT'],
     ['RESTAURANT_EDIT', 'แก้ไขข้อมูลร้านอาหาร', 'RESTAURANT'],
@@ -96,6 +96,10 @@ function getUserPermissionCatalog_() {
     ['REPORT_COST_VIEW', 'ดูรายงานต้นทุน', 'REPORT'],
     ['REPORT_PROFIT_VIEW', 'ดูกำไรและขาดทุน', 'REPORT'],
     ['REPORT_EXPORT', 'ส่งออกรายงาน', 'REPORT'],
+
+    // Expense Management
+    ['EXPENSE_VIEW', 'ดูรายการค่าใช้จ่าย', 'EXPENSE'],
+    ['EXPENSE_EDIT', 'เพิ่ม แก้ไข และยกเลิกรายการค่าใช้จ่าย', 'EXPENSE'],
 
     // System
     ['SYSTEM_SETTINGS_VIEW', 'ดูการตั้งค่าระบบ', 'SYSTEM'],
@@ -171,6 +175,10 @@ function getUserRolePermissionMap_() {
       'REPORT_COST_VIEW',
       'REPORT_PROFIT_VIEW',
       'REPORT_EXPORT',
+
+      // Expense Management
+      'EXPENSE_VIEW',
+      'EXPENSE_EDIT',
 
       'SYSTEM_SETTINGS_VIEW',
       'BACKUP_CREATE',
