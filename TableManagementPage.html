@@ -558,6 +558,22 @@
 
         actions.appendChild(edit);
         actions.appendChild(toggle);
+
+        // ปุ่มคืนโต๊ะ แสดงเฉพาะโต๊ะที่กำลังมีลูกค้า
+        if (item.status === 'OCCUPIED') {
+          const release = document.createElement('button');
+
+          release.type = 'button';
+          release.className = 'primary';
+          release.textContent = 'คืนโต๊ะเป็นโต๊ะว่าง';
+
+          release.addEventListener('click', function() {
+            releaseTable(item);
+          });
+
+          actions.appendChild(release);
+        }
+
         card.appendChild(actions);
       }
 
@@ -936,6 +952,54 @@
         currentToken,
         item.tableId,
         next
+      );
+  }
+
+  function releaseTable(item) {
+    if (!canEdit) {
+      showMessage('คุณไม่มีสิทธิ์คืนโต๊ะ', 'error');
+      return;
+    }
+
+    const question =
+      'ยืนยันคืนโต๊ะ ' + item.tableName + ' เป็นโต๊ะว่างหรือไม่?\n\n' +
+      'โปรดตรวจสอบว่าลูกค้าออกจากร้านแล้ว และไม่มีออเดอร์ที่ยังต้องดำเนินการ';
+
+    if (!confirm(question)) {
+      return;
+    }
+
+    const buttons = document.querySelectorAll(
+      '.table-card button'
+    );
+
+    buttons.forEach(function(button) {
+      button.disabled = true;
+    });
+
+    showMessage('กำลังตรวจสอบและคืนโต๊ะ...', 'success');
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        showMessage(
+          result && result.message
+            ? result.message
+            : 'คืนโต๊ะเรียบร้อยแล้ว',
+          'success'
+        );
+
+        loadTables();
+      })
+      .withFailureHandler(function(error) {
+        buttons.forEach(function(button) {
+          button.disabled = false;
+        });
+
+        handleError(error);
+      })
+      .releaseTableSessionForSession(
+        currentToken,
+        item.tableId
       );
   }
 
