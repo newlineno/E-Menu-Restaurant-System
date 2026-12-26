@@ -1,32 +1,15 @@
 
 /**
  * E-MENU — KITCHEN MANAGEMENT
- * Stage 6.1
+ * Stage 6.1 + Cost Snapshot
  *
- * หน้าที่:
  * - โหลดรายการอาหารสำหรับหน้าครัว
- * - รับออเดอร์จากครัว
- * - เปลี่ยนสถานะ RECEIVED / PREPARING / READY / SERVED
+ * - รับออเดอร์และเปลี่ยนสถานะ
  * - ตัดวัตถุดิบเมื่อครัวรับออเดอร์เท่านั้น
- * - ตัดวัตถุดิบแบบ FIFO
- * - ตัดเท่าที่มีจริง หากไม่พอให้บันทึกยอดขาดและแจ้งเตือน
+ * - ตัดแบบ FIFO และตัดเท่าที่มีจริง
+ * - บันทึกต้นทุนอาหาร ณ เวลาที่ครัวรับออเดอร์
  * - ป้องกันการตัดสต็อกซ้ำด้วย idempotency_key
- * - แจ้งเตือนวัตถุดิบหมดหรือเหลือน้อยในหน้าครัว
- *
- * ใช้ชีตเดิม:
- * KitchenTickets
- * Orders
- * OrderItems
- * OrderItemModifiers
- * Recipes
- * RecipeItems
- * Ingredients
- * Units
- * IngredientLots
- * StockMovements
- *
- * สร้างชีตเพิ่มเติม:
- * KitchenTicketIngredients
+ * - แจ้งเตือนวัตถุดิบหมดหรือเหลือน้อย
  */
 
 const KITCHEN_CONFIG = Object.freeze({
@@ -84,18 +67,10 @@ const KITCHEN_CONFIG = Object.freeze({
 
 function getKitchenDisplayData(token) {
 
-  const session = requireUserPermission(
-    token,
-    'KITCHEN_VIEW'
-  );
+  const session = requireUserPermission(token, 'KITCHEN_VIEW');
 
-  const restaurantId = String(
-    session.user.restaurantId || ''
-  );
-
-  const branchId = String(
-    session.user.branchId || ''
-  );
+  const restaurantId = String(session.user.restaurantId || '');
+  const branchId = String(session.user.branchId || '');
 
   if (!restaurantId || !branchId) {
     throw new Error('ไม่พบข้อมูลร้านอาหารหรือสาขา');
@@ -103,20 +78,16 @@ function getKitchenDisplayData(token) {
 
   const ss = getRestaurantSetupSpreadsheet_();
 
-  const tickets = kitchenReadRows_(
-    ss,
-    'KitchenTickets'
-  ).filter(function(row) {
+  const tickets = kitchenReadRows_(ss, 'KitchenTickets')
+    .filter(function(row) {
 
-    const status = String(
-      row.ticket_status || ''
-    ).toUpperCase();
+      const status = String(row.ticket_status || '').toUpperCase();
 
-    return String(row.branch_id) === branchId &&
-      status !== 'SERVED' &&
-      status !== 'CANCELLED';
+      return String(row.branch_id) === branchId &&
+        status !== 'SERVED' &&
+        status !== 'CANCELLED';
 
-  });
+    });
 
   const orders = kitchenReadRows_(ss, 'Orders');
   const items = kitchenReadRows_(ss, 'OrderItems');
@@ -287,9 +258,7 @@ function updateKitchenTicketStatus(
     throw new Error('สถานะที่ต้องการไม่ถูกต้อง');
   }
 
-  const branchId = String(
-    session.user.branchId || ''
-  );
+  const branchId = String(session.user.branchId || '');
 
   const userId = String(
     session.user.userId ||
@@ -335,8 +304,14 @@ function updateKitchenTicketStatus(
     ).toUpperCase();
 
     if (currentStatus === newStatus) {
+
       if (newStatus === 'SERVED') {
-        kitchenSyncServedStatusToOrder_(ss, ticket, new Date());
+        kitchenSyncServedStatusToOrder_(
+          ss,
+          ticket,
+          new Date()
+        );
+
         SpreadsheetApp.flush();
       }
 
@@ -364,6 +339,10 @@ function updateKitchenTicketStatus(
 
     const now = new Date();
 
+    /*
+     * จุดสำคัญ:
+     * ตัดวัตถุดิบและบันทึกต้นทุนเฉพาะตอน NEW -> RECEIVED
+     */
     if (
       currentStatus === 'NEW' &&
       newStatus === 'RECEIVED'
@@ -373,6 +352,12 @@ function updateKitchenTicketStatus(
         ss,
         ticket,
         userId,
+        now
+      );
+
+      kitchenSaveCostSnapshotForTicket_(
+        ss,
+        ticket,
         now
       );
 
@@ -409,7 +394,11 @@ function updateKitchenTicketStatus(
     }
 
     if (newStatus === 'SERVED') {
-      kitchenSyncServedStatusToOrder_(ss, ticket, now);
+      kitchenSyncServedStatusToOrder_(
+        ss,
+        ticket,
+        now
+      );
     }
 
     SpreadsheetApp.flush();
@@ -608,8 +597,11 @@ function kitchenDeductRecipeForTicket_(
   const menuId = String(item.menu_id || '');
   const orderQuantity = Number(item.quantity || 0);
 
-  if (!menuId || !Number.isFinite(orderQuantity) ||
-      orderQuantity <= 0) {
+  if (
+    !menuId ||
+    !Number.isFinite(orderQuantity) ||
+    orderQuantity <= 0
+  ) {
 
     kitchenRecordWarning_(
       ss,
@@ -680,13 +672,8 @@ function kitchenDeductRecipeForTicket_(
 
   let recipe = recipes.find(function(row) {
 
-    const modifierId = String(
-      row.variant_modifier_id || ''
-    );
-
-    const optionId = String(
-      row.variant_option_id || ''
-    );
+    const modifierId = String(row.variant_modifier_id || '');
+    const optionId = String(row.variant_option_id || '');
 
     return modifierId &&
       optionId &&
@@ -724,8 +711,11 @@ function kitchenDeductRecipeForTicket_(
   const recipeId = String(recipe.recipe_id || '');
   const yieldQuantity = Number(recipe.yield_quantity || 0);
 
-  if (!recipeId || !Number.isFinite(yieldQuantity) ||
-      yieldQuantity <= 0) {
+  if (
+    !recipeId ||
+    !Number.isFinite(yieldQuantity) ||
+    yieldQuantity <= 0
+  ) {
 
     kitchenRecordWarning_(
       ss,
@@ -770,15 +760,8 @@ function kitchenDeductRecipeForTicket_(
     return;
   }
 
-  const ingredients = kitchenReadRows_(
-    ss,
-    'Ingredients'
-  );
-
-  const units = kitchenReadRows_(
-    ss,
-    'Units'
-  );
+  const ingredients = kitchenReadRows_(ss, 'Ingredients');
+  const units = kitchenReadRows_(ss, 'Units');
 
   const unitMap = {};
 
@@ -819,15 +802,8 @@ function kitchenDeductRecipeForTicket_(
   const ticketIngredientSheet =
     kitchenEnsureTicketIngredientSheet_(ss);
 
-  const movementRows = kitchenReadRows_(
-    ss,
-    'StockMovements'
-  );
-
-  const lotRows = kitchenReadRows_(
-    ss,
-    'IngredientLots'
-  );
+  const movementRows = kitchenReadRows_(ss, 'StockMovements');
+  const lotRows = kitchenReadRows_(ss, 'IngredientLots');
 
   const ticketIngredientRows = kitchenReadRows_(
     ss,
@@ -836,10 +812,7 @@ function kitchenDeductRecipeForTicket_(
 
   recipeItems.forEach(function(recipeItem) {
 
-    const ingredientId = String(
-      recipeItem.ingredient_id || ''
-    );
-
+    const ingredientId = String(recipeItem.ingredient_id || '');
     const ingredient = ingredientMap[ingredientId];
 
     if (!ingredient || !kitchenIsActive_(ingredient.is_active)) {
@@ -872,21 +845,11 @@ function kitchenDeductRecipeForTicket_(
       return;
     }
 
-    const requiredInput = Number(
-      recipeItem.quantity_required || 0
-    );
+    const requiredInput = Number(recipeItem.quantity_required || 0);
+    const wastePercent = Number(recipeItem.waste_percent || 0);
 
-    const wastePercent = Number(
-      recipeItem.waste_percent || 0
-    );
-
-    const selectedUnit = unitMap[
-      String(recipeItem.unit_id || '')
-    ];
-
-    const baseUnit = unitMap[
-      String(ingredient.base_unit_id || '')
-    ];
+    const selectedUnit = unitMap[String(recipeItem.unit_id || '')];
+    const baseUnit = unitMap[String(ingredient.base_unit_id || '')];
 
     if (
       !selectedUnit ||
@@ -990,21 +953,13 @@ function kitchenDeductRecipeForTicket_(
         return dateA - dateB;
       }
 
-      return String(a.lot_id).localeCompare(
-        String(b.lot_id)
-      );
+      return String(a.lot_id).localeCompare(String(b.lot_id));
 
     });
 
     const lotHeaders = kitchenGetHeaders_(lotSheet);
     const quantityColumn =
       lotHeaders.indexOf('quantity_remaining') + 1;
-
-    let lotBalanceById = {};
-
-    lots.forEach(function(lot) {
-      lotBalanceById[String(lot.lot_id)] = lot;
-    });
 
     for (let i = 0; i < lots.length; i++) {
 
@@ -1014,15 +969,9 @@ function kitchenDeductRecipeForTicket_(
 
       const lot = lots[i];
       const lotId = String(lot.lot_id || '');
+      const currentBalance = Number(lot.quantity_remaining || 0);
 
-      const currentBalance = Number(
-        lot.quantity_remaining || 0
-      );
-
-      const take = Math.min(
-        currentBalance,
-        remainingToDeduct
-      );
+      const take = Math.min(currentBalance, remainingToDeduct);
 
       if (take <= 0) {
         continue;
@@ -1040,11 +989,7 @@ function kitchenDeductRecipeForTicket_(
         continue;
       }
 
-      const newBalance = Math.max(
-        0,
-        currentBalance - take
-      );
-
+      const newBalance = Math.max(0, currentBalance - take);
       const movementId = kitchenCreateId_('MOV');
 
       lotSheet.getRange(
@@ -1053,6 +998,7 @@ function kitchenDeductRecipeForTicket_(
       ).setValue(newBalance);
 
       try {
+
         kitchenAppendObject_(
           movementSheet,
           {
@@ -1072,6 +1018,7 @@ function kitchenDeductRecipeForTicket_(
             idempotency_key: idempotencyKey
           }
         );
+
       } catch (error) {
 
         lotSheet.getRange(
@@ -1144,15 +1091,11 @@ function kitchenDeductRecipeForTicket_(
 
 function kitchenEnsureTicketIngredientSheet_(ss) {
 
-  let sheet = ss.getSheetByName(
-    'KitchenTicketIngredients'
-  );
+  let sheet = ss.getSheetByName('KitchenTicketIngredients');
 
   if (!sheet) {
 
-    sheet = ss.insertSheet(
-      'KitchenTicketIngredients'
-    );
+    sheet = ss.insertSheet('KitchenTicketIngredients');
 
     sheet.getRange(
       1,
@@ -1203,10 +1146,7 @@ function kitchenRecordWarning_(
 
   const sheet = kitchenEnsureTicketIngredientSheet_(ss);
 
-  const rows = kitchenReadRows_(
-    ss,
-    'KitchenTicketIngredients'
-  );
+  const rows = kitchenReadRows_(ss, 'KitchenTicketIngredients');
 
   const exists = rows.some(function(row) {
 
@@ -1277,13 +1217,8 @@ function kitchenUnitsCompatible_(
     return false;
   }
 
-  const selectedFactor = Number(
-    selectedUnit.conversion_factor
-  );
-
-  const baseFactor = Number(
-    baseUnit.conversion_factor
-  );
+  const selectedFactor = Number(selectedUnit.conversion_factor);
+  const baseFactor = Number(baseUnit.conversion_factor);
 
   return Number.isFinite(selectedFactor) &&
     selectedFactor > 0 &&
@@ -1318,9 +1253,7 @@ function kitchenGetBaseUnitId_(unitId, allUnits) {
       return currentId;
     }
 
-    const nextId = String(
-      current.base_unit_id || ''
-    ).trim();
+    const nextId = String(current.base_unit_id || '').trim();
 
     if (!nextId || nextId === currentId) {
       return currentId;
@@ -1505,10 +1438,7 @@ function kitchenFindIngredientName_(ss, ingredientId) {
     return '';
   }
 
-  const rows = kitchenReadRows_(
-    ss,
-    'Ingredients'
-  );
+  const rows = kitchenReadRows_(ss, 'Ingredients');
 
   const found = rows.find(function(row) {
     return String(row.ingredient_id) === String(ingredientId);
