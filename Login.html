@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -5,433 +6,102 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>E-Menu — Restaurant Management System</title>
-
   <style>
     :root {
-      --navy: #183153;
-      --blue: #2878c8;
-      --blue-dark: #1e5f9f;
-      --bg: #f3f6fa;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #dce3ec;
-      --danger: #c62828;
-      --success: #16834a;
-      --white: #ffffff;
+      --navy:#183153;--blue:#2878c8;--blue-dark:#1e5f9f;
+      --bg:#f3f6fa;--text:#1f2937;--muted:#6b7280;
+      --border:#dce3ec;--danger:#c62828;--success:#16834a;
     }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Arial, Tahoma, sans-serif;
-      color: var(--text);
-      background: var(--bg);
-    }
-
-    button, input { font: inherit; }
-
-    .page {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-
-    .login-card {
-      width: 100%;
-      max-width: 420px;
-      padding: 34px;
-      background: white;
-      border-radius: 18px;
-      box-shadow: 0 12px 40px rgba(24,49,83,.09);
-    }
-
-    .brand {
-      margin-bottom: 30px;
-      text-align: center;
-    }
-
-    .brand-icon {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 18px;
-      color: white;
-      background: var(--navy);
-      font-size: 27px;
-      font-weight: 800;
-    }
-
-    .brand h1 {
-      margin: 0;
-      color: var(--navy);
-      font-size: 23px;
-    }
-
-    .brand p {
-      margin: 9px 0 0;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .field { margin-bottom: 18px; }
-
-    .field label {
-      display: block;
-      margin-bottom: 8px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .field input {
-      width: 100%;
-      height: 48px;
-      padding: 0 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      outline: none;
-      background: white;
-      color: var(--text);
-      font-size: 15px;
-    }
-
-    .field input:focus {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(40,120,200,.12);
-    }
-
-    .password-wrap { position: relative; }
-
-    .password-wrap input { padding-right: 75px; }
-
-    .toggle-password {
-      position: absolute;
-      top: 50%;
-      right: 10px;
-      transform: translateY(-50%);
-      padding: 8px;
-      border: 0;
-      background: transparent;
-      color: var(--blue);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .submit-btn {
-      width: 100%;
-      height: 49px;
-      margin-top: 7px;
-      border: 0;
-      border-radius: 10px;
-      color: white;
-      background: var(--blue);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .submit-btn:hover { background: var(--blue-dark); }
-
-    .submit-btn:disabled {
-      opacity: .65;
-      cursor: not-allowed;
-    }
-
-    .message {
-      display: none;
-      padding: 12px 14px;
-      margin-bottom: 17px;
-      border-radius: 9px;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    .message.error {
-      display: block;
-      color: var(--danger);
-      background: #fff0f0;
-      border: 1px solid #ffd6d6;
-    }
-
-    .message.success {
-      display: block;
-      color: var(--success);
-      background: #effaf3;
-      border: 1px solid #ccebd7;
-    }
-
-    .footer {
-      margin-top: 25px;
-      text-align: center;
-      color: #9ca3af;
-      font-size: 11px;
-    }
-
-    .loading-screen {
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.8;
-    }
-
-    .spinner {
-      width: 34px;
-      height: 34px;
-      margin: 0 auto 15px;
-      border: 3px solid #dbe6f2;
-      border-top-color: var(--blue);
-      border-radius: 50%;
-      animation: spin .8s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .dashboard {
-      display: none;
-      min-height: 100vh;
-      background: var(--bg);
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 15px;
-      padding: 17px 25px;
-      background: var(--navy);
-      color: white;
-    }
-
-    .topbar-title {
-      font-size: 17px;
-      font-weight: 800;
-    }
-
-    .logout-btn {
-      padding: 9px 14px;
-      border: 1px solid rgba(255,255,255,.4);
-      border-radius: 8px;
-      color: white;
-      background: transparent;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .logout-btn:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-    }
-
-    .dashboard-content {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 30px 22px;
-    }
-
-    .welcome-card, .permission-section {
-      padding: 23px;
-      border-radius: 15px;
-      background: white;
-      box-shadow: 0 5px 20px rgba(24,49,83,.05);
-    }
-
-    .welcome-card h2 {
-      margin: 0 0 12px;
-      color: var(--navy);
-      font-size: 21px;
-    }
-
-    .welcome-card p {
-      margin: 7px 0;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .permission-section { margin-top: 22px; }
-
-    .permission-section h3 {
-      margin: 0 0 15px;
-      color: var(--navy);
-      font-size: 16px;
-    }
-
-    .permission-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .permission-tag {
-      padding: 7px 10px;
-      border-radius: 7px;
-      background: #edf4fc;
-      color: #285b8d;
-      font-size: 11px;
-      overflow-wrap: anywhere;
-    }
-
-    .empty-permission {
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .menu-section { margin-top: 22px; }
-    .menu-section:first-child { margin-top: 0; }
-
-    .menu-section-title {
-      margin: 0 0 12px;
-      color: var(--navy);
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    .menu-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 13px;
-    }
-
-    .menu-card {
-      min-height: 132px;
-      padding: 18px;
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      background: white;
-      box-shadow: 0 4px 15px rgba(24,49,83,.035);
-    }
-
-    .menu-card.clickable {
-      cursor: pointer;
-      transition: transform .15s ease, box-shadow .15s ease,
-                  border-color .15s ease;
-    }
-
-    .menu-card.clickable:hover {
-      transform: translateY(-2px);
-      border-color: #2878c8;
-      box-shadow: 0 7px 20px rgba(24,49,83,.09);
-    }
-
-    .menu-card.clickable:focus {
-      outline: 3px solid rgba(40,120,200,.25);
-      outline-offset: 2px;
-    }
-
-    .menu-card h4 {
-      margin: 0 0 8px;
-      color: var(--navy);
-      font-size: 15px;
-    }
-
-    .menu-card p {
-      min-height: 34px;
-      margin: 0 0 13px;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.5;
-    }
-
-    .menu-status {
-      display: inline-block;
-      padding: 5px 8px;
-      border-radius: 6px;
-      color: #77521a;
-      background: #fff5df;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .menu-status.ready {
-      color: #17643b;
-      background: #e8f7ee;
-    }
-
-    .dashboard-note {
-      margin-top: 18px;
-      padding: 13px 15px;
-      border: 1px solid #d9e7f7;
-      border-radius: 10px;
-      color: #45627f;
-      background: #f0f6fd;
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
-    .dashboard-error {
-      display: none;
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 9px;
-      color: var(--danger);
-      background: #fff0f0;
-      font-size: 13px;
-    }
-
-    @media (max-width: 480px) {
-      .page { padding: 15px; }
-      .login-card { padding: 25px 21px; }
-      .topbar { padding: 14px 16px; }
-      .dashboard-content { padding: 20px 15px; }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:Arial,Tahoma,sans-serif;color:var(--text);background:var(--bg)}
+    button,input{font:inherit}
+    .page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .login-card{width:100%;max-width:420px;padding:34px;background:white;border-radius:18px;box-shadow:0 12px 40px rgba(24,49,83,.09)}
+    .brand{margin-bottom:30px;text-align:center}
+    .brand-icon{width:64px;height:64px;margin:0 auto 15px;display:flex;align-items:center;justify-content:center;border-radius:18px;color:white;background:var(--navy);font-size:27px;font-weight:800}
+    .brand h1{margin:0;color:var(--navy);font-size:23px}
+    .brand p{margin:9px 0 0;color:var(--muted);font-size:13px}
+    .field{margin-bottom:18px}
+    .field label{display:block;margin-bottom:8px;font-size:14px;font-weight:700}
+    .field input{width:100%;height:48px;padding:0 14px;border:1px solid var(--border);border-radius:10px;outline:none;background:white;color:var(--text);font-size:15px}
+    .field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(40,120,200,.12)}
+    .password-wrap{position:relative}
+    .password-wrap input{padding-right:75px}
+    .toggle-password{position:absolute;top:50%;right:10px;transform:translateY(-50%);padding:8px;border:0;background:transparent;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer}
+    .submit-btn{width:100%;height:49px;margin-top:7px;border:0;border-radius:10px;color:white;background:var(--blue);font-size:15px;font-weight:700;cursor:pointer}
+    .submit-btn:hover{background:var(--blue-dark)}
+    .submit-btn:disabled{opacity:.65;cursor:not-allowed}
+    .message{display:none;padding:12px 14px;margin-bottom:17px;border-radius:9px;font-size:13px;line-height:1.5}
+    .message.error{display:block;color:var(--danger);background:#fff0f0;border:1px solid #ffd6d6}
+    .message.success{display:block;color:var(--success);background:#effaf3;border:1px solid #ccebd7}
+    .footer{margin-top:25px;text-align:center;color:#9ca3af;font-size:11px}
+    .loading-screen{text-align:center;color:var(--muted);font-size:14px;line-height:1.8}
+    .spinner{width:34px;height:34px;margin:0 auto 15px;border:3px solid #dbe6f2;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .dashboard{display:none;min-height:100vh;background:var(--bg)}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px 25px;background:var(--navy);color:white}
+    .topbar-title{font-size:17px;font-weight:800}
+    .logout-btn{padding:9px 14px;border:1px solid rgba(255,255,255,.4);border-radius:8px;color:white;background:transparent;cursor:pointer;font-size:12px;font-weight:700}
+    .logout-btn:disabled{opacity:.6;cursor:not-allowed}
+    .dashboard-content{max-width:1100px;margin:0 auto;padding:30px 22px}
+    .welcome-card,.permission-section{padding:23px;border-radius:15px;background:white;box-shadow:0 5px 20px rgba(24,49,83,.05)}
+    .welcome-card h2{margin:0 0 12px;color:var(--navy);font-size:21px}
+    .welcome-card p{margin:7px 0;color:var(--muted);font-size:14px}
+    .permission-section{margin-top:22px}
+    .permission-section h3{margin:0 0 15px;color:var(--navy);font-size:16px}
+    .permission-list{display:flex;flex-wrap:wrap;gap:8px}
+    .permission-tag{padding:7px 10px;border-radius:7px;background:#edf4fc;color:#285b8d;font-size:11px;overflow-wrap:anywhere}
+    .empty-permission{color:var(--muted);font-size:13px}
+    .menu-section{margin-top:22px}
+    .menu-section:first-child{margin-top:0}
+    .menu-section-title{margin:0 0 12px;color:var(--navy);font-size:15px;font-weight:800}
+    .menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}
+    .menu-card{min-height:132px;padding:18px;border:1px solid var(--border);border-radius:13px;background:white;box-shadow:0 4px 15px rgba(24,49,83,.035)}
+    .menu-card.clickable{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+    .menu-card.clickable:hover{transform:translateY(-2px);border-color:#2878c8;box-shadow:0 7px 20px rgba(24,49,83,.09)}
+    .menu-card.clickable:focus{outline:3px solid rgba(40,120,200,.25);outline-offset:2px}
+    .menu-card h4{margin:0 0 8px;color:var(--navy);font-size:15px}
+    .menu-card p{min-height:34px;margin:0 0 13px;color:var(--muted);font-size:12px;line-height:1.5}
+    .menu-status{display:inline-block;padding:5px 8px;border-radius:6px;color:#77521a;background:#fff5df;font-size:11px;font-weight:700}
+    .menu-status.ready{color:#17643b;background:#e8f7ee}
+    .dashboard-note{margin-top:18px;padding:13px 15px;border:1px solid #d9e7f7;border-radius:10px;color:#45627f;background:#f0f6fd;font-size:12px;line-height:1.6}
+    .dashboard-error{display:none;margin-top:14px;padding:12px 14px;border-radius:9px;color:var(--danger);background:#fff0f0;font-size:13px}
+    @media(max-width:480px){
+      .page{padding:15px}.login-card{padding:25px 21px}
+      .topbar{padding:14px 16px}
+      .dashboard-content{padding:20px 15px}
     }
   </style>
 </head>
-
 <body>
-
   <main id="loginPage" class="page">
     <section class="login-card">
-
       <div id="initialLoading" class="loading-screen">
         <div class="spinner"></div>
         กำลังตรวจสอบ Session...
       </div>
-
       <div id="loginContent" style="display:none">
         <div class="brand">
           <div class="brand-icon">E</div>
           <h1>E-Menu</h1>
           <p>Restaurant Management System</p>
         </div>
-
         <div id="messageBox" class="message"></div>
-
         <form id="loginForm">
           <div class="field">
             <label for="username">Username</label>
-            <input id="username" name="username" type="text"
-              autocomplete="username" maxlength="40" required
-              placeholder="กรอกชื่อผู้ใช้">
+            <input id="username" name="username" type="text" autocomplete="username" maxlength="40" required placeholder="กรอกชื่อผู้ใช้">
           </div>
-
           <div class="field">
             <label for="password">Password</label>
             <div class="password-wrap">
-              <input id="password" name="password" type="password"
-                autocomplete="current-password" maxlength="128"
-                required placeholder="กรอกรหัสผ่าน">
-              <button type="button" id="togglePassword"
-                class="toggle-password">แสดง</button>
+              <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required placeholder="กรอกรหัสผ่าน">
+              <button type="button" id="togglePassword" class="toggle-password">แสดง</button>
             </div>
           </div>
-
-          <button id="loginButton" type="submit" class="submit-btn">
-            เข้าสู่ระบบ
-          </button>
+          <button id="loginButton" type="submit" class="submit-btn">เข้าสู่ระบบ</button>
         </form>
-
-        <div class="footer">
-          E-Menu & Restaurant Management System
-        </div>
+        <div class="footer">E-Menu & Restaurant Management System</div>
       </div>
     </section>
   </main>
@@ -439,11 +109,8 @@
   <main id="dashboardPage" class="dashboard">
     <header class="topbar">
       <div class="topbar-title">E-Menu System</div>
-      <button type="button" id="logoutButton" class="logout-btn">
-        ออกจากระบบ
-      </button>
+      <button type="button" id="logoutButton" class="logout-btn">ออกจากระบบ</button>
     </header>
-
     <section class="dashboard-content">
       <div class="welcome-card">
         <h2 id="welcomeName">ยินดีต้อนรับ</h2>
@@ -452,24 +119,16 @@
         <p id="welcomeBranch"></p>
         <p id="sessionExpiry"></p>
       </div>
-
       <div class="permission-section">
         <h3>เมนูการทำงาน</h3>
-        <p id="menuLoading" class="empty-permission">
-          กำลังโหลดเมนูตามสิทธิ์...
-        </p>
+        <p id="menuLoading" class="empty-permission">กำลังโหลดเมนูตามสิทธิ์...</p>
         <div id="menuGroups"></div>
         <div id="dashboardError" class="dashboard-error"></div>
-
         <div class="dashboard-note">
-          เมนูจะแสดงตามสิทธิ์ของบัญชี ส่วนที่ระบุว่า
-          "เตรียมพัฒนา" ยังไม่เปิดให้ใช้งานจริง
-          การซ่อนเมนูเป็นเพียงการควบคุมหน้าจอ
-          API ของแต่ละโมดูลต้องตรวจ Permission ฝั่ง Server
-          ก่อนดำเนินการเสมอ
+          เมนูจะแสดงตามสิทธิ์ของบัญชี ส่วนที่ระบุว่า "เตรียมพัฒนา" ยังไม่เปิดให้ใช้งานจริง
+          การซ่อนเมนูเป็นเพียงการควบคุมหน้าจอ API ของแต่ละโมดูลต้องตรวจ Permission ฝั่ง Server ก่อนดำเนินการเสมอ
         </div>
       </div>
-
       <div class="permission-section">
         <h3>สิทธิ์การใช้งานบัญชีนี้</h3>
         <div id="permissionList" class="permission-list"></div>
@@ -487,37 +146,21 @@
     let isSubmitting = false;
 
     document.addEventListener('DOMContentLoaded', function() {
-      document.getElementById('loginForm')
-        .addEventListener('submit', handleLogin);
-
-      document.getElementById('togglePassword')
-        .addEventListener('click', togglePassword);
-
-      document.getElementById('logoutButton')
-        .addEventListener('click', handleLogout);
-
+      document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      document.getElementById('togglePassword').addEventListener('click', togglePassword);
+      document.getElementById('logoutButton').addEventListener('click', handleLogout);
       checkExistingSession();
     });
 
     function checkExistingSession() {
-      const hashParams = new URLSearchParams(
-        window.location.hash.substring(1)
-      );
-
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
       const tokenFromUrl = hashParams.get('session') || '';
-
-      const token = tokenFromUrl ||
-        sessionStorage.getItem(SESSION_KEY) ||
-        '';
+      const token = tokenFromUrl || sessionStorage.getItem(SESSION_KEY) || '';
 
       if (tokenFromUrl) {
         sessionStorage.setItem(SESSION_KEY, tokenFromUrl);
-
-        window.history.replaceState(
-          null,
-          document.title,
-          window.location.pathname + window.location.search
-        );
+        window.history.replaceState(null, document.title,
+          window.location.pathname + window.location.search);
       }
 
       if (!token) {
@@ -534,7 +177,6 @@
             showLogin();
             return;
           }
-
           showDashboard(result);
         })
         .withFailureHandler(function() {
@@ -546,14 +188,10 @@
 
     function handleLogin(event) {
       event.preventDefault();
-
       if (isSubmitting) return;
 
-      const username =
-        document.getElementById('username').value.trim();
-
-      const password =
-        document.getElementById('password').value;
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
 
       if (!username || !password) {
         showMessage('กรุณากรอก Username และ Password', 'error');
@@ -588,23 +226,15 @@
         .withFailureHandler(function(error) {
           isSubmitting = false;
           setLoginLoading(false);
-
-          const message = error && error.message
-            ? error.message
-            : 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่';
-
-          showMessage(message, 'error');
+          showMessage(error && error.message ? error.message :
+            'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่', 'error');
         })
-        .loginWithFirebase({
-          username: username,
-          password: password
-        });
+        .loginWithFirebase({username:username,password:password});
     }
 
     function togglePassword() {
       const input = document.getElementById('password');
       const button = document.getElementById('togglePassword');
-
       if (input.type === 'password') {
         input.type = 'text';
         button.textContent = 'ซ่อน';
@@ -622,25 +252,18 @@
       }
 
       const user = data.user;
-      const permissions = Array.isArray(data.permissions)
-        ? data.permissions
-        : [];
+      const permissions = Array.isArray(data.permissions) ? data.permissions : [];
 
       document.getElementById('loginPage').style.display = 'none';
       document.getElementById('dashboardPage').style.display = 'block';
-
       document.getElementById('welcomeName').textContent =
         'ยินดีต้อนรับ ' + (user.displayName || '');
-
       document.getElementById('welcomeUsername').textContent =
         'Username: ' + (user.username || '');
-
       document.getElementById('welcomeRole').textContent =
         'บทบาท: ' + (user.roleName || user.roleCode || '');
-
       document.getElementById('welcomeBranch').textContent =
         'สาขา: ' + (user.branchId || '-');
-
       document.getElementById('sessionExpiry').textContent =
         'Session หมดอายุ: ' + formatDate(data.expiresAt);
 
@@ -667,25 +290,17 @@
       google.script.run
         .withSuccessHandler(function(result) {
           loading.style.display = 'none';
-
-          if (
-            !result ||
-            result.success !== true ||
-            !Array.isArray(result.groups)
-          ) {
-            error.textContent =
-              'ไม่สามารถโหลดเมนูได้ กรุณาเข้าสู่ระบบใหม่';
+          if (!result || result.success !== true || !Array.isArray(result.groups)) {
+            error.textContent = 'ไม่สามารถโหลดเมนูได้ กรุณาเข้าสู่ระบบใหม่';
             error.style.display = 'block';
             return;
           }
-
           renderDashboardMenu(result.groups);
         })
         .withFailureHandler(function(err) {
           loading.style.display = 'none';
-          error.textContent = err && err.message
-            ? err.message
-            : 'เกิดข้อผิดพลาดขณะโหลดเมนู';
+          error.textContent = err && err.message ? err.message :
+            'เกิดข้อผิดพลาดขณะโหลดเมนู';
           error.style.display = 'block';
         })
         .getDashboardMenu(currentToken);
@@ -733,27 +348,19 @@
           const isTables = item.id === 'TABLES';
           const isPayment = item.id === 'PAYMENT_MANAGEMENT';
           const isPaymentHistory = item.id === 'PAYMENT_HISTORY';
-
-          // เพิ่มเมนูรายงานต้นทุนอาหาร
           const isCostReport = item.id === 'COST_REPORT';
+
+          // Expense Management
+          const isExpenseManagement = item.id === 'EXPENSE_MANAGEMENT';
 
           if (
             isReady &&
             (
-              isRestaurant ||
-              isBranch ||
-              isCategory ||
-              isMenuItems ||
-              isModifiers ||
-              isIngredient ||
-              isStock ||
-              isRecipe ||
-              isOrders ||
-              isKitchen ||
-              isTables ||
-              isPayment ||
-              isPaymentHistory ||
-              isCostReport
+              isRestaurant || isBranch || isCategory ||
+              isMenuItems || isModifiers || isIngredient ||
+              isStock || isRecipe || isOrders || isKitchen ||
+              isTables || isPayment || isPaymentHistory ||
+              isCostReport || isExpenseManagement
             )
           ) {
             card.classList.add('clickable');
@@ -762,33 +369,20 @@
 
             let ariaLabel = 'เปิดข้อมูลร้านอาหาร';
 
-            if (isTables) {
-              ariaLabel = 'เปิดหน้าจัดการโต๊ะ';
-            } else if (isKitchen) {
-              ariaLabel = 'เปิดหน้าระบบครัว';
-            } else if (isOrders) {
-              ariaLabel = 'เปิดหน้าจัดการรายการสั่งอาหาร';
-            } else if (isStock) {
-              ariaLabel = 'เปิดหน้าจัดการสต็อก';
-            } else if (isRecipe) {
-              ariaLabel = 'เปิดหน้าจัดการสูตรอาหาร';
-            } else if (isIngredient) {
-              ariaLabel = 'เปิดหน้าจัดการวัตถุดิบ';
-            } else if (isModifiers) {
-              ariaLabel = 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม';
-            } else if (isMenuItems) {
-              ariaLabel = 'เปิดหน้าจัดการรายการอาหาร';
-            } else if (isCategory) {
-              ariaLabel = 'เปิดหน้าจัดการหมวดหมู่อาหาร';
-            } else if (isBranch) {
-              ariaLabel = 'เปิดหน้าจัดการสาขา';
-            } else if (isPayment) {
-              ariaLabel = 'เปิดหน้ารับชำระเงิน';
-            } else if (isPaymentHistory) {
-              ariaLabel = 'เปิดหน้าประวัติการชำระเงิน';
-            } else if (isCostReport) {
-              ariaLabel = 'เปิดหน้ารายงานต้นทุนอาหาร';
-            }
+            if (isTables) ariaLabel = 'เปิดหน้าจัดการโต๊ะ';
+            else if (isKitchen) ariaLabel = 'เปิดหน้าระบบครัว';
+            else if (isOrders) ariaLabel = 'เปิดหน้าจัดการรายการสั่งอาหาร';
+            else if (isStock) ariaLabel = 'เปิดหน้าจัดการสต็อก';
+            else if (isRecipe) ariaLabel = 'เปิดหน้าจัดการสูตรอาหาร';
+            else if (isIngredient) ariaLabel = 'เปิดหน้าจัดการวัตถุดิบ';
+            else if (isModifiers) ariaLabel = 'เปิดหน้าจัดการตัวเลือกเพิ่มเติม';
+            else if (isMenuItems) ariaLabel = 'เปิดหน้าจัดการรายการอาหาร';
+            else if (isCategory) ariaLabel = 'เปิดหน้าจัดการหมวดหมู่อาหาร';
+            else if (isBranch) ariaLabel = 'เปิดหน้าจัดการสาขา';
+            else if (isPayment) ariaLabel = 'เปิดหน้ารับชำระเงิน';
+            else if (isPaymentHistory) ariaLabel = 'เปิดหน้าประวัติการชำระเงิน';
+            else if (isCostReport) ariaLabel = 'เปิดหน้ารายงานต้นทุนอาหาร';
+            else if (isExpenseManagement) ariaLabel = 'เปิดหน้าจัดการค่าใช้จ่าย';
 
             card.setAttribute('aria-label', ariaLabel);
 
@@ -813,13 +407,8 @@
           card.appendChild(description);
 
           const status = document.createElement('span');
-          status.className = 'menu-status' +
-            (isReady ? ' ready' : '');
-
-          status.textContent = isReady
-            ? 'พร้อมใช้งาน'
-            : 'เตรียมพัฒนา';
-
+          status.className = 'menu-status' + (isReady ? ' ready' : '');
+          status.textContent = isReady ? 'พร้อมใช้งาน' : 'เตรียมพัฒนา';
           card.appendChild(status);
           grid.appendChild(card);
         });
@@ -831,74 +420,49 @@
 
     function openDashboardItem(itemId) {
       if (itemId === 'RESTAURANT_PROFILE') {
-        openRestaurantProfile();
-        return;
+        openRestaurantProfile(); return;
       }
-
       if (itemId === 'BRANCH_MANAGEMENT') {
-        openBranchManagement();
-        return;
+        openBranchManagement(); return;
       }
-
       if (itemId === 'CATEGORY') {
-        openCategoryManagement();
-        return;
+        openCategoryManagement(); return;
       }
-
       if (itemId === 'MENU_ITEMS') {
-        openMenuManagement();
-        return;
+        openMenuManagement(); return;
       }
-
       if (itemId === 'MODIFIERS') {
-        openMenuOptions();
-        return;
+        openMenuOptions(); return;
       }
-
       if (itemId === 'INGREDIENT') {
-        openIngredientManagement();
-        return;
+        openIngredientManagement(); return;
       }
-
       if (itemId === 'STOCK') {
-        openStockManagement();
-        return;
+        openStockManagement(); return;
       }
-
       if (itemId === 'RECIPE') {
-        openRecipeManagement();
-        return;
+        openRecipeManagement(); return;
       }
-
       if (itemId === 'ORDERS') {
-        openOrderManagement();
-        return;
+        openOrderManagement(); return;
       }
-
       if (itemId === 'KITCHEN_DISPLAY') {
-        openKitchenDisplay();
-        return;
+        openKitchenDisplay(); return;
       }
-
       if (itemId === 'TABLES') {
-        openTableManagement();
-        return;
+        openTableManagement(); return;
       }
-
       if (itemId === 'PAYMENT_MANAGEMENT') {
-        openCashierManagement();
-        return;
+        openCashierManagement(); return;
       }
-
       if (itemId === 'PAYMENT_HISTORY') {
-        openPaymentHistory();
-        return;
+        openPaymentHistory(); return;
       }
-
-      // เปิดหน้ารายงานต้นทุนอาหาร
       if (itemId === 'COST_REPORT') {
-        openCostReport();
-        return;
+        openCostReport(); return;
+      }
+      if (itemId === 'EXPENSE_MANAGEMENT') {
+        openExpenseManagement(); return;
       }
     }
 
@@ -907,74 +471,34 @@
         window.location.href.split('?')[0].split('#')[0];
 
       const token = currentToken ||
-        sessionStorage.getItem(SESSION_KEY) ||
-        '';
+        sessionStorage.getItem(SESSION_KEY) || '';
 
       const sessionHash = page === 'kitchen' && token
         ? '#session=' + encodeURIComponent(token)
         : '';
 
       window.top.location.href =
-        baseUrl +
-        '?page=' + encodeURIComponent(page) +
-        sessionHash;
+        baseUrl + '?page=' + encodeURIComponent(page) + sessionHash;
     }
 
-    function openRestaurantProfile() {
-      openAppPage('restaurant');
-    }
+    function openRestaurantProfile() { openAppPage('restaurant'); }
+    function openBranchManagement() { openAppPage('branches'); }
+    function openCategoryManagement() { openAppPage('categories'); }
+    function openMenuManagement() { openAppPage('menus'); }
+    function openMenuOptions() { openAppPage('menu-options'); }
+    function openIngredientManagement() { openAppPage('ingredients'); }
+    function openStockManagement() { openAppPage('stock'); }
+    function openRecipeManagement() { openAppPage('recipes'); }
+    function openOrderManagement() { openAppPage('orders'); }
+    function openKitchenDisplay() { openAppPage('kitchen'); }
+    function openTableManagement() { openAppPage('tables'); }
+    function openCashierManagement() { openAppPage('cashier'); }
+    function openPaymentHistory() { openAppPage('payment-history'); }
+    function openCostReport() { openAppPage('cost-report'); }
 
-    function openBranchManagement() {
-      openAppPage('branches');
-    }
-
-    function openCategoryManagement() {
-      openAppPage('categories');
-    }
-
-    function openMenuManagement() {
-      openAppPage('menus');
-    }
-
-    function openMenuOptions() {
-      openAppPage('menu-options');
-    }
-
-    function openIngredientManagement() {
-      openAppPage('ingredients');
-    }
-
-    function openStockManagement() {
-      openAppPage('stock');
-    }
-
-    function openRecipeManagement() {
-      openAppPage('recipes');
-    }
-
-    function openOrderManagement() {
-      openAppPage('orders');
-    }
-
-    function openKitchenDisplay() {
-      openAppPage('kitchen');
-    }
-
-    function openTableManagement() {
-      openAppPage('tables');
-    }
-
-    function openCashierManagement() {
-      openAppPage('cashier');
-    }
-
-    function openPaymentHistory() {
-      openAppPage('payment-history');
-    }
-
-    // เปิดหน้า Recipe Cost Report
-    function openCostReport() {
-      openAppPage('cost-report');
+    // Expense Management
+    function openExpenseManagement() {
+      openAppPage('expenses');
     }
 
     function renderPermissions(permissions) {
@@ -1006,8 +530,7 @@
     }
 
     function handleLogout() {
-      const token = currentToken ||
-        sessionStorage.getItem(SESSION_KEY);
+      const token = currentToken || sessionStorage.getItem(SESSION_KEY);
 
       if (!token) {
         clearSession();
@@ -1052,9 +575,7 @@
     function setLoginLoading(loading) {
       const button = document.getElementById('loginButton');
       button.disabled = loading;
-      button.textContent = loading
-        ? 'กำลังตรวจสอบ...'
-        : 'เข้าสู่ระบบ';
+      button.textContent = loading ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ';
     }
 
     function showMessage(message, type) {
@@ -1071,14 +592,12 @@
 
     function formatDate(value) {
       if (!value) return '-';
-
       const date = new Date(value);
       if (isNaN(date.getTime())) return '-';
-
       return date.toLocaleString('th-TH', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Asia/Bangkok'
+        dateStyle:'medium',
+        timeStyle:'short',
+        timeZone:'Asia/Bangkok'
       });
     }
   </script>
