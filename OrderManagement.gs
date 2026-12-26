@@ -581,7 +581,8 @@ function createOrderForSession(token, data) {
         unit_price: item.unitPrice,
         discount_amount: 0,
         line_total: item.lineTotal,
-        cost_snapshot: 0,
+        // รอคำนวณต้นทุนจริงเมื่อครัวรับออเดอร์
+        cost_snapshot: '',
         item_note: item.note,
         item_status: 'PENDING',
         created_at: now,

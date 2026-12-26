@@ -224,9 +224,8 @@ function submitCustomerOrder(publicToken, data) {
 
         note: input.note,
 
-        cost:
-          Number(menu.cost_per_serving || menu.unit_cost || 0) +
-          Number(prepared[index].extraUnitCost || 0),
+        // ยังไม่บันทึกต้นทุนจนกว่าครัวจะรับออเดอร์
+        cost: '',
 
         modifiers: prepared[index].modifiers
 

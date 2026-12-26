@@ -1,0 +1,960 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Menu — รายงานกำไรและขาดทุน</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      color: #202124;
+      font-family: Arial, Tahoma, sans-serif;
+    }
+
+    button, input { font: inherit; }
+
+    .page {
+      width: min(1200px, calc(100% - 24px));
+      margin: 22px auto 40px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 { font-size: 23px; margin: 0 0 6px; }
+    h2 { font-size: 17px; margin: 0; }
+
+    .muted {
+      color: #6b7280;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .panel, .summary-card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 15px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      height: 42px;
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: white;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      background: #1769aa;
+      color: white;
+    }
+
+    .secondary {
+      background: #e5e7eb;
+      color: #222;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .summary-card {
+      margin-top: 0;
+      min-width: 0;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .summary-value {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 9px;
+      overflow-wrap: anywhere;
+    }
+
+    .summary-value.small {
+      font-size: 17px;
+    }
+
+    .positive { color: #16834a; }
+    .negative { color: #c62828; }
+
+    .message {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .warning {
+      display: block;
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .chart {
+      display: flex;
+      align-items: end;
+      gap: 8px;
+      min-height: 210px;
+      overflow-x: auto;
+      padding: 18px 4px 5px;
+    }
+
+    .chart-column {
+      flex: 1;
+      min-width: 38px;
+      text-align: center;
+    }
+
+    .bars {
+      height: 155px;
+      display: flex;
+      justify-content: center;
+      align-items: end;
+      gap: 3px;
+    }
+
+    .bar {
+      width: 12px;
+      min-height: 2px;
+      border-radius: 4px 4px 0 0;
+    }
+
+    .bar.sales { background: #2878c8; }
+    .bar.cost { background: #e6a23c; }
+    .bar.profit { background: #16834a; }
+
+    .chart-date {
+      font-size: 10px;
+      color: #6b7280;
+      margin-top: 7px;
+      white-space: nowrap;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .legend span::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 5px;
+      border-radius: 2px;
+    }
+
+    .legend .sales::before { background: #2878c8; }
+    .legend .cost::before { background: #e6a23c; }
+    .legend .profit::before { background: #16834a; }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+
+    th {
+      background: #f9fafb;
+      color: #4b5563;
+      white-space: nowrap;
+    }
+
+    td.amount {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 25px;
+      color: #6b7280;
+    }
+
+    @media(max-width:760px) {
+      .page {
+        width: calc(100% - 16px);
+        margin-top: 12px;
+      }
+
+      h1 { font-size: 20px; }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .summary-card {
+        padding: 12px;
+      }
+
+      .summary-value {
+        font-size: 18px;
+      }
+
+      .chart {
+        justify-content: flex-start;
+      }
+
+      .chart-column {
+        flex: 0 0 45px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<main class="page">
+
+  <header class="header">
+    <div>
+      <h1>รายงานกำไรและขาดทุน</h1>
+      <div class="muted" id="branchInfo">
+        E-Menu Restaurant Management System
+      </div>
+    </div>
+
+    <button class="secondary" onclick="goBack()">
+      กลับ Dashboard
+    </button>
+  </header>
+
+  <section class="panel">
+
+    <h2>เลือกช่วงเวลารายงาน</h2>
+
+    <div class="filters">
+
+      <div>
+        <label for="dateFrom">วันที่เริ่มต้น</label>
+        <input type="date" id="dateFrom">
+      </div>
+
+      <div>
+        <label for="dateTo">วันที่สิ้นสุด</label>
+        <input type="date" id="dateTo">
+      </div>
+
+      <button
+        class="primary"
+        id="loadButton"
+        onclick="loadReport()">
+        ดูรายงาน
+      </button>
+
+    </div>
+
+    <div id="message" class="message"></div>
+
+  </section>
+
+
+  <section class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-label">ยอดขายรวม</div>
+      <div class="summary-value" id="totalSales">-</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">คืนเงิน</div>
+      <div class="summary-value" id="refunds">-</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ยอดขายสุทธิ</div>
+      <div class="summary-value" id="netSales">-</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ต้นทุนอาหาร</div>
+      <div class="summary-value" id="foodCost">-</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">กำไรขั้นต้น</div>
+      <div class="summary-value" id="grossProfit">-</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ค่าใช้จ่าย</div>
+      <div class="summary-value" id="expenses">-</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">กำไรสุทธิ</div>
+      <div class="summary-value" id="netProfit">-</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">อัตรากำไรสุทธิ</div>
+      <div class="summary-value" id="netMargin">-</div>
+    </div>
+
+  </section>
+
+
+  <section class="panel">
+
+    <h2>กราฟผลประกอบการรายวัน</h2>
+
+    <div class="legend">
+      <span class="sales">ยอดขายสุทธิ</span>
+      <span class="cost">ต้นทุนอาหาร</span>
+      <span class="profit">กำไรหลังค่าใช้จ่าย</span>
+    </div>
+
+    <div class="chart" id="chart">
+      <div class="empty">ยังไม่มีข้อมูล</div>
+    </div>
+
+  </section>
+
+
+  <section class="panel">
+
+    <h2>รายละเอียดผลประกอบการ</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>วันที่</th>
+            <th>ยอดขายสุทธิ</th>
+            <th>ต้นทุนอาหาร</th>
+            <th>ค่าใช้จ่าย</th>
+            <th>กำไร</th>
+          </tr>
+        </thead>
+
+        <tbody id="dailyRows">
+          <tr>
+            <td colspan="5" class="empty">
+              กรุณาเลือกช่วงเวลาและกดดูรายงาน
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+
+  <section class="panel">
+
+    <h2>ค่าใช้จ่ายแยกตามหมวดหมู่</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>หมวดหมู่</th>
+            <th style="text-align:right">จำนวนเงิน</th>
+          </tr>
+        </thead>
+
+        <tbody id="categoryRows">
+          <tr>
+            <td colspan="2" class="empty">ยังไม่มีข้อมูล</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+
+  <section class="panel">
+
+    <h2>สถานะข้อมูลต้นทุน</h2>
+
+    <div class="summary-grid">
+
+      <div>
+        <div class="summary-label">
+          ยอดขายที่ยังไม่มีต้นทุนครบ
+        </div>
+        <div class="summary-value small" id="uncostedSales">
+          -
+        </div>
+      </div>
+
+      <div>
+        <div class="summary-label">
+          จำนวนออเดอร์ที่ยังไม่มีต้นทุนครบ
+        </div>
+        <div class="summary-value small" id="uncostedOrders">
+          -
+        </div>
+      </div>
+
+      <div>
+        <div class="summary-label">
+          รายการชำระเงิน
+        </div>
+        <div class="summary-value small" id="paymentCount">
+          -
+        </div>
+      </div>
+
+      <div>
+        <div class="summary-label">
+          รายการค่าใช้จ่าย
+        </div>
+        <div class="summary-value small" id="expenseCount">
+          -
+        </div>
+      </div>
+
+    </div>
+
+    <div id="costWarning" class="message"></div>
+
+  </section>
+
+</main>
+
+
+<script>
+
+'use strict';
+
+const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+let currentToken = '';
+let currentReport = null;
+
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  currentToken =
+    sessionStorage.getItem(SESSION_KEY) || '';
+
+  if (!currentToken) {
+    showError('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่');
+    return;
+  }
+
+  setDefaultDates();
+
+  loadReport();
+
+});
+
+
+/* =========================================
+   DEFAULT DATE
+========================================= */
+
+function localDateString(date) {
+
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+
+  return y + '-' + m + '-' + d;
+
+}
+
+
+function setDefaultDates() {
+
+  const today = new Date();
+
+  const firstDay = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    1
+  );
+
+  document.getElementById('dateFrom').value =
+    localDateString(firstDay);
+
+  document.getElementById('dateTo').value =
+    localDateString(today);
+
+}
+
+
+/* =========================================
+   LOAD REPORT
+========================================= */
+
+function loadReport() {
+
+  clearMessage();
+
+  const button =
+    document.getElementById('loadButton');
+
+  const dateFrom =
+    document.getElementById('dateFrom').value;
+
+  const dateTo =
+    document.getElementById('dateTo').value;
+
+  if (!dateFrom || !dateTo) {
+    showError('กรุณาเลือกวันที่เริ่มต้นและสิ้นสุด');
+    return;
+  }
+
+  if (dateFrom > dateTo) {
+    showError('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด');
+    return;
+  }
+
+  if (!currentToken) {
+    showError('Session หมดอายุ กรุณาเข้าสู่ระบบใหม่');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'กำลังโหลด...';
+
+  google.script.run
+
+    .withSuccessHandler(function(result) {
+
+      button.disabled = false;
+      button.textContent = 'ดูรายงาน';
+
+      if (!result || result.success !== true) {
+        showError('ไม่สามารถโหลดรายงานได้');
+        return;
+      }
+
+      currentReport = result;
+
+      renderReport(result);
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+      button.textContent = 'ดูรายงาน';
+
+      showError(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการโหลดรายงาน'
+      );
+
+    })
+
+    .getProfitLossReportData(
+      currentToken,
+      {
+        dateFrom: dateFrom,
+        dateTo: dateTo
+      }
+    );
+
+}
+
+
+/* =========================================
+   RENDER SUMMARY
+========================================= */
+
+function money(value) {
+
+  return Number(value || 0).toLocaleString(
+    'th-TH',
+    {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }
+  ) + ' ฿';
+
+}
+
+
+function number(value) {
+
+  return Number(value || 0).toLocaleString('th-TH');
+
+}
+
+
+function setValue(id, value, isMoney) {
+
+  document.getElementById(id).textContent =
+    isMoney ? money(value) : value;
+
+}
+
+
+function renderReport(data) {
+
+  const s = data.summary || {};
+
+  setValue('totalSales', s.totalSales, true);
+  setValue('refunds', s.totalRefunds, true);
+  setValue('netSales', s.netSales, true);
+  setValue('foodCost', s.foodCost, true);
+  setValue('grossProfit', s.grossProfit, true);
+  setValue('expenses', s.expenses, true);
+  setValue('netProfit', s.netProfit, true);
+
+  setValue(
+    'netMargin',
+    number(s.netMargin) + '%',
+    false
+  );
+
+  setValue(
+    'uncostedSales',
+    s.uncostedSales,
+    true
+  );
+
+  setValue(
+    'uncostedOrders',
+    number(s.uncostedOrderCount),
+    false
+  );
+
+  setValue(
+    'paymentCount',
+    number(s.completedPaymentCount),
+    false
+  );
+
+  setValue(
+    'expenseCount',
+    number(s.expenseCount),
+    false
+  );
+
+  const profitElement =
+    document.getElementById('netProfit');
+
+  profitElement.className =
+    'summary-value ' +
+    (Number(s.netProfit) >= 0 ? 'positive' : 'negative');
+
+  renderDaily(data.daily || []);
+  renderChart(data.daily || []);
+  renderCategories(data.expenseCategories || []);
+
+  const warning =
+    document.getElementById('costWarning');
+
+  if (data.warnings && data.warnings.length) {
+
+    warning.className = 'message warning';
+
+    warning.textContent =
+      data.warnings.join('\n');
+
+  } else {
+
+    warning.className = 'message';
+    warning.textContent = '';
+
+  }
+
+  document.getElementById('branchInfo').textContent =
+    'ช่วงวันที่ ' +
+    data.period.dateFrom +
+    ' ถึง ' +
+    data.period.dateTo;
+
+}
+
+
+/* =========================================
+   DAILY TABLE
+========================================= */
+
+function renderDaily(rows) {
+
+  const tbody =
+    document.getElementById('dailyRows');
+
+  if (!rows.length) {
+
+    tbody.innerHTML =
+      '<tr><td colspan="5" class="empty">' +
+      'ไม่มีข้อมูลในช่วงเวลานี้' +
+      '</td></tr>';
+
+    return;
+  }
+
+  tbody.textContent = '';
+
+  rows.forEach(function(row) {
+
+    const tr = document.createElement('tr');
+
+    addCell(tr, row.date, false);
+    addCell(tr, money(row.netSales), true);
+    addCell(tr, money(row.foodCost), true);
+    addCell(tr, money(row.expenses), true);
+    addCell(tr, money(row.profit), true);
+
+    tbody.appendChild(tr);
+
+  });
+
+}
+
+
+function addCell(row, value, amount) {
+
+  const td = document.createElement('td');
+
+  td.textContent = value;
+
+  if (amount) {
+    td.className = 'amount';
+  }
+
+  row.appendChild(td);
+
+}
+
+
+/* =========================================
+   CHART
+========================================= */
+
+function renderChart(rows) {
+
+  const container =
+    document.getElementById('chart');
+
+  container.textContent = '';
+
+  if (!rows.length) {
+
+    container.innerHTML =
+      '<div class="empty">ไม่มีข้อมูล</div>';
+
+    return;
+  }
+
+  const maxValue = Math.max(
+    1,
+    ...rows.map(function(row) {
+
+      return Math.max(
+        Math.abs(Number(row.netSales || 0)),
+        Math.abs(Number(row.foodCost || 0)),
+        Math.abs(Number(row.profit || 0))
+      );
+
+    })
+  );
+
+  rows.forEach(function(row) {
+
+    const column = document.createElement('div');
+    column.className = 'chart-column';
+
+    const bars = document.createElement('div');
+    bars.className = 'bars';
+
+    const values = [
+      ['sales', row.netSales],
+      ['cost', row.foodCost],
+      ['profit', row.profit]
+    ];
+
+    values.forEach(function(item) {
+
+      const bar = document.createElement('div');
+
+      bar.className = 'bar ' + item[0];
+
+      const height = Math.max(
+        2,
+        Math.abs(Number(item[1] || 0)) /
+        maxValue * 145
+      );
+
+      bar.style.height =
+        Math.min(145, height) + 'px';
+
+      bar.title =
+        item[0] + ': ' + money(item[1]);
+
+      bars.appendChild(bar);
+
+    });
+
+    const date = document.createElement('div');
+
+    date.className = 'chart-date';
+
+    date.textContent =
+      String(row.date).slice(5);
+
+    column.appendChild(bars);
+    column.appendChild(date);
+
+    container.appendChild(column);
+
+  });
+
+}
+
+
+/* =========================================
+   EXPENSE CATEGORIES
+========================================= */
+
+function renderCategories(rows) {
+
+  const tbody =
+    document.getElementById('categoryRows');
+
+  tbody.textContent = '';
+
+  if (!rows.length) {
+
+    tbody.innerHTML =
+      '<tr><td colspan="2" class="empty">' +
+      'ไม่มีค่าใช้จ่ายในช่วงเวลานี้' +
+      '</td></tr>';
+
+    return;
+  }
+
+  rows.forEach(function(item) {
+
+    const tr = document.createElement('tr');
+
+    addCell(tr, item.category, false);
+    addCell(tr, money(item.amount), true);
+
+    tbody.appendChild(tr);
+
+  });
+
+}
+
+
+/* =========================================
+   MESSAGE
+========================================= */
+
+function showError(message) {
+
+  const box = document.getElementById('message');
+
+  box.className = 'message error';
+  box.textContent = message;
+
+}
+
+
+function clearMessage() {
+
+  const box = document.getElementById('message');
+
+  box.className = 'message';
+  box.textContent = '';
+
+}
+
+
+/* =========================================
+   BACK TO DASHBOARD
+========================================= */
+
+function goBack() {
+
+  const baseUrl =
+    '<?= APP_URL ?>' ||
+    window.location.href.split('?')[0];
+
+  window.top.location.href = baseUrl;
+
+}
+
+</script>
+
+</body>
+</html>

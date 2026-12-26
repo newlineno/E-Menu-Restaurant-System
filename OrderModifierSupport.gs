@@ -734,13 +734,14 @@ function createOrderWithModifiersForSession(token, data) {
       itemRow._row, lineTotalCol
     ).setValue(finalLineTotal);
 
+    // ยังไม่สรุปต้นทุนในขั้นตอนสร้างออเดอร์
+    // KitchenCostSnapshot จะคำนวณสูตรและตัวเลือกทั้งหมด
+    // เมื่อครัวกดรับออเดอร์
     if (costCol > 0) {
-      const baseCost = Number(itemRow.cost_snapshot || 0);
       itemSheet.getRange(
-        itemRow._row, costCol
-      ).setValue(
-        baseCost + preparedItem.extraUnitCost
-      );
+        itemRow._row,
+        costCol
+      ).clearContent();
     }
 
     // บันทึกตัวเลือกพร้อม snapshot ราคาและชื่อ
