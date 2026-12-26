@@ -1,16 +1,7 @@
 
 /**
  * E-MENU — WEB APP ENTRY
- *
- * - กำหนดเส้นทางหน้า Web App
- * - เปิดหน้า Login และหน้าจัดการระบบ
- * - รองรับหน้า Order Management
- * - รองรับหน้า Kitchen Display
- * - รองรับหน้า Table Management
- * - รองรับหน้า Cashier
- * - รองรับหน้า Payment History
- * - รองรับหน้า Recipe Cost Report
- * - รองรับหน้า Customer ผ่าน QR Code
+ * Expense Management Integration
  */
 
 function doGet(e) {
@@ -23,92 +14,78 @@ function doGet(e) {
   let title = 'E-Menu — เข้าสู่ระบบ';
 
   if (page === 'restaurant') {
-
     fileName = 'RestaurantProfilePage';
     title = 'E-Menu — ข้อมูลร้านอาหาร';
 
   } else if (page === 'branches') {
-
     fileName = 'BranchManagementPage';
     title = 'E-Menu — จัดการสาขา';
 
   } else if (page === 'categories') {
-
     fileName = 'CategoryManagementPage';
     title = 'E-Menu — จัดการหมวดหมู่อาหาร';
 
   } else if (page === 'menus') {
-
     fileName = 'MenuManagementPage';
     title = 'E-Menu — จัดการรายการอาหาร';
 
   } else if (page === 'menu-options') {
-
     fileName = 'MenuOptionsPage';
     title = 'E-Menu — ตัวเลือกและการตั้งค่าสาขา';
 
   } else if (page === 'ingredients') {
-
     fileName = 'IngredientManagementPage';
     title = 'E-Menu — จัดการวัตถุดิบ';
 
   } else if (page === 'stock') {
-
     fileName = 'StockManagementPage';
     title = 'E-Menu — จัดการสต็อก';
 
   } else if (page === 'recipes') {
-
     fileName = 'RecipeManagementPage';
     title = 'E-Menu — จัดการสูตรอาหาร';
 
   } else if (page === 'orders') {
-
     fileName = 'OrderManagementPage';
     title = 'E-Menu — รายการสั่งอาหาร';
 
   } else if (page === 'kitchen') {
-
     fileName = 'KitchenDisplayPage';
     title = 'E-Menu — ระบบหน้าครัว';
 
   } else if (page === 'cancel-requests') {
-
     fileName = 'KitchenCancellationReviewPage';
     title = 'E-Menu — อนุมัติยกเลิกออเดอร์';
 
   } else if (page === 'tables') {
-
     fileName = 'TableManagementPage';
     title = 'E-Menu — จัดการโต๊ะ';
 
   } else if (page === 'cashier') {
-
     fileName = 'CashierPage';
     title = 'E-Menu — แคชเชียร์และคิดเงิน';
 
   } else if (page === 'payment-history') {
-
     fileName = 'CashierPaymentHistoryPage';
     title = 'E-Menu — ประวัติการชำระเงิน';
 
   } else if (page === 'cost-report') {
-
     fileName = 'RecipeCostReportPage';
     title = 'E-Menu — รายงานต้นทุนอาหาร';
 
-  } else if (page === 'customer') {
+  } else if (page === 'expenses') {
+    fileName = 'ExpenseManagementPage';
+    title = 'E-Menu — จัดการค่าใช้จ่าย';
 
+  } else if (page === 'customer') {
     fileName = 'CustomerPage';
     title = 'E-Menu — ยินดีต้อนรับ';
-
   }
 
   const template = HtmlService.createTemplateFromFile(fileName);
 
   template.APP_URL = ScriptApp.getService().getUrl();
 
-  // ส่ง Token ให้หน้า Customer สำหรับตรวจสอบโต๊ะ
   template.CUSTOMER_TOKEN = e && e.parameter
     ? String(e.parameter.token || '').trim()
     : '';
@@ -120,5 +97,4 @@ function doGet(e) {
       'viewport',
       'width=device-width, initial-scale=1'
     );
-
 }

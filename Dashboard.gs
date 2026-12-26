@@ -1,7 +1,7 @@
 
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 5.3 — Recipe Cost Report Integration
+ * Stage 5.4 — Expense Management Integration
  */
 
 const DASHBOARD_CONFIG = Object.freeze({
@@ -143,6 +143,12 @@ function getDashboardMenuCatalog_() {
           title: 'ประวัติการชำระเงิน',
           description: 'ค้นหาและตรวจสอบรายการรับชำระเงินย้อนหลัง',
           requiredPermissions: ['PAYMENT_VIEW']
+        },
+        {
+          id: 'EXPENSE_MANAGEMENT',
+          title: 'จัดการค่าใช้จ่าย',
+          description: 'บันทึก แก้ไข และตรวจสอบค่าใช้จ่ายของร้าน',
+          requiredPermissions: ['EXPENSE_VIEW']
         },
         {
           id: 'SPLIT_PAYMENT',
@@ -294,6 +300,9 @@ function dashboardIsReady_(itemId) {
 
     // Payment history
     'PAYMENT_HISTORY',
+
+    // Expense management
+    'EXPENSE_MANAGEMENT',
 
     // Recipe cost report
     'COST_REPORT'
