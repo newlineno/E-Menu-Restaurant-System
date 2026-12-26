@@ -1,11 +1,10 @@
 
 /**
  * E-MENU — WEB APP ENTRY
- * Expense Management Integration
+ * Profit & Loss Report Integration
  */
 
 function doGet(e) {
-
   const page = e && e.parameter
     ? String(e.parameter.page || '').trim()
     : '';
@@ -72,6 +71,10 @@ function doGet(e) {
   } else if (page === 'cost-report') {
     fileName = 'RecipeCostReportPage';
     title = 'E-Menu — รายงานต้นทุนอาหาร';
+
+  } else if (page === 'profit-loss') {
+    fileName = 'ProfitLossReportPage';
+    title = 'E-Menu — รายงานกำไรและขาดทุน';
 
   } else if (page === 'expenses') {
     fileName = 'ExpenseManagementPage';

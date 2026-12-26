@@ -305,7 +305,10 @@ function dashboardIsReady_(itemId) {
     'EXPENSE_MANAGEMENT',
 
     // Recipe cost report
-    'COST_REPORT'
+    'COST_REPORT',
+
+    // Profit & Loss report
+    'PROFIT_REPORT'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
