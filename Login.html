@@ -349,8 +349,8 @@
           const isPayment = item.id === 'PAYMENT_MANAGEMENT';
           const isPaymentHistory = item.id === 'PAYMENT_HISTORY';
           const isCostReport = item.id === 'COST_REPORT';
+          const isProfitReport = item.id === 'PROFIT_REPORT';
 
-          // Expense Management
           const isExpenseManagement = item.id === 'EXPENSE_MANAGEMENT';
 
           if (
@@ -360,7 +360,7 @@
               isMenuItems || isModifiers || isIngredient ||
               isStock || isRecipe || isOrders || isKitchen ||
               isTables || isPayment || isPaymentHistory ||
-              isCostReport || isExpenseManagement
+              isCostReport || isProfitReport || isExpenseManagement
             )
           ) {
             card.classList.add('clickable');
@@ -382,6 +382,7 @@
             else if (isPayment) ariaLabel = 'เปิดหน้ารับชำระเงิน';
             else if (isPaymentHistory) ariaLabel = 'เปิดหน้าประวัติการชำระเงิน';
             else if (isCostReport) ariaLabel = 'เปิดหน้ารายงานต้นทุนอาหาร';
+            else if (isProfitReport) ariaLabel = 'เปิดหน้ารายงานกำไรและขาดทุน';
             else if (isExpenseManagement) ariaLabel = 'เปิดหน้าจัดการค่าใช้จ่าย';
 
             card.setAttribute('aria-label', ariaLabel);
@@ -461,6 +462,9 @@
       if (itemId === 'COST_REPORT') {
         openCostReport(); return;
       }
+      if (itemId === 'PROFIT_REPORT') {
+        openProfitLossReport(); return;
+      }
       if (itemId === 'EXPENSE_MANAGEMENT') {
         openExpenseManagement(); return;
       }
@@ -495,8 +499,8 @@
     function openCashierManagement() { openAppPage('cashier'); }
     function openPaymentHistory() { openAppPage('payment-history'); }
     function openCostReport() { openAppPage('cost-report'); }
+    function openProfitLossReport() { openAppPage('profit-loss'); }
 
-    // Expense Management
     function openExpenseManagement() {
       openAppPage('expenses');
     }
