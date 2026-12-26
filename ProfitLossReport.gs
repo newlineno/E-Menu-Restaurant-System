@@ -253,7 +253,7 @@ function getProfitLossReportData(token, filters) {
 
     if (
       !Number.isFinite(cost) ||
-      cost < 0
+      cost <= 0
     ) {
 
       costData.complete = false;
