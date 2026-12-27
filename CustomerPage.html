@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -95,13 +94,51 @@ body{margin:0;background:#f5f6f8;color:#263445;font-family:Arial,Tahoma,sans-ser
 .summary-row.balance{font-size:16px;font-weight:bold;color:#183153;padding-top:10px}
 .table-orders-empty{padding:20px 8px;text-align:center;color:#84909e;font-size:13px}
 .table-orders-error{font-size:12px;color:#b42318;padding:10px 0}
-@media(min-width:600px){.modal-backdrop{align-items:center;padding:20px}.modal{border-radius:18px}}
+
+/* แจ้งเตือนสถานะออเดอร์ */
+.customer-notification{
+ position:fixed;
+ top:15px;
+ left:50%;
+ transform:translate(-50%,-150%);
+ width:calc(100% - 28px);
+ max-width:520px;
+ background:#183153;
+ color:white;
+ border-radius:13px;
+ padding:14px 16px;
+ z-index:2000;
+ box-shadow:0 5px 22px rgba(0,0,0,.2);
+ opacity:0;
+ visibility:hidden;
+ transition:transform .3s ease,opacity .3s ease,visibility .3s ease;
+}
+.customer-notification.show{
+ transform:translate(-50%,0);
+ opacity:1;
+ visibility:visible;
+}
+.customer-notification.success{background:#16834a}
+.customer-notification.warning{background:#b45309}
+.customer-notification-title{font-size:15px;font-weight:bold;margin-bottom:5px}
+.customer-notification-message{font-size:13px;line-height:1.5}
+
+@media(min-width:600px){
+ .modal-backdrop{align-items:center;padding:20px}
+ .modal{border-radius:18px}
+}
 </style>
 </head>
 <body>
 
 <div id="loading" class="loading">กำลังโหลดรายการอาหาร...</div>
 <div id="error" class="error"></div>
+
+<!-- กล่องแจ้งเตือนสถานะ -->
+<div id="customerNotification" class="customer-notification" role="status" aria-live="polite">
+ <div id="customerNotificationTitle" class="customer-notification-title"></div>
+ <div id="customerNotificationMessage" class="customer-notification-message"></div>
+</div>
 
 <div id="customerContent" style="display:none">
 <header class="header">
@@ -219,6 +256,11 @@ let editingCartIndex=-1;
 let tableOrdersTimer=null;
 let tableOrdersLoading=false;
 
+/* ตัวแปรสำหรับตรวจจับการเปลี่ยนสถานะ */
+let previousCustomerOrderStatuses={};
+let customerOrderFirstLoad=true;
+let notificationTimeout=null;
+
 document.addEventListener('DOMContentLoaded',loadCustomerMenu);
 
 function loadCustomerMenu(){
@@ -275,6 +317,9 @@ function loadCustomerTableOrders(){
    return;
   }
 
+  /* ตรวจจับสถานะที่เปลี่ยนก่อนแสดงผล */
+  detectCustomerOrderChanges(result.items||[]);
+
   renderCustomerTableOrders(result);
   setOrderRefreshStatus('อัปเดตล่าสุด '+new Date().toLocaleTimeString('th-TH'));
  })
@@ -285,6 +330,143 @@ function loadCustomerTableOrders(){
   );
  })
  .getCustomerTableOrders(CUSTOMER_TOKEN);
+}
+
+/* ตรวจจับการเปลี่ยนแปลงสถานะอาหาร */
+function detectCustomerOrderChanges(items){
+ const currentStatuses={};
+ const messages=[];
+
+ (Array.isArray(items)?items:[]).forEach(function(item,index){
+  const orderNumber=item.orderNumber||item.order_number||'';
+  const menuId=item.menuId||item.menu_id||'';
+  const menuName=item.menuName||item.menu_name_snapshot||'รายการอาหาร';
+
+  /*
+   * ใช้รหัสรายการอาหารเป็นหลัก
+   * หาก API ไม่มีรหัส จะใช้ข้อมูลออเดอร์และลำดับรายการแทน
+   */
+  const itemId=
+   item.orderItemId||
+   item.order_item_id||
+   item.itemId||
+   item.item_id||
+   item.id||
+   '';
+
+  const key=String(
+   itemId||
+   (orderNumber+'_'+menuId+'_'+menuName+'_'+index)
+  );
+
+  const status=String(
+   item.status||
+   item.itemStatus||
+   item.item_status||
+   item.ticketStatus||
+   'PENDING'
+  ).toUpperCase();
+
+  currentStatuses[key]={
+   status:status,
+   menuName:menuName,
+   orderNumber:orderNumber
+  };
+
+  /* โหลดครั้งแรกให้จำสถานะไว้ก่อน ไม่แจ้งเตือนย้อนหลัง */
+  if(customerOrderFirstLoad)return;
+
+  const previous=previousCustomerOrderStatuses[key];
+
+  if(previous&&previous.status!==status){
+   const message=getCustomerNotificationMessage(status);
+
+   if(message){
+    messages.push({
+     menuName:menuName,
+     orderNumber:orderNumber,
+     message:message,
+     status:status
+    });
+   }
+  }
+ });
+
+ previousCustomerOrderStatuses=currentStatuses;
+
+ if(customerOrderFirstLoad){
+  customerOrderFirstLoad=false;
+  return;
+ }
+
+ if(messages.length){
+  showCustomerOrderNotification(messages);
+ }
+}
+
+/* ข้อความแจ้งเตือนตามสถานะ */
+function getCustomerNotificationMessage(status){
+ const messages={
+  NEW:'ได้รับรายการอาหารแล้ว กำลังรอครัวรับออเดอร์',
+  PENDING:'ได้รับรายการอาหารแล้ว กำลังรอครัวรับออเดอร์',
+  RECEIVED:'ครัวรับออเดอร์แล้ว',
+  ACCEPTED:'ครัวรับออเดอร์แล้ว',
+  PREPARING:'ครัวกำลังปรุงอาหาร',
+  COOKING:'ครัวกำลังปรุงอาหาร',
+  READY:'อาหารพร้อมเสิร์ฟแล้ว',
+  SERVED:'อาหารเสิร์ฟเรียบร้อยแล้ว',
+  COMPLETED:'รายการอาหารเสร็จสิ้นแล้ว',
+  CANCELLED:'รายการอาหารถูกยกเลิก',
+  VOID:'รายการอาหารถูกยกเลิก'
+ };
+
+ return messages[status]||'';
+}
+
+/* แสดงกล่องแจ้งเตือนบนหน้าลูกค้า */
+function showCustomerOrderNotification(messages){
+ const box=document.getElementById('customerNotification');
+ const title=document.getElementById('customerNotificationTitle');
+ const messageBox=document.getElementById('customerNotificationMessage');
+
+ if(!box||!title||!messageBox||!messages.length)return;
+
+ const lines=messages.slice(0,4).map(function(item){
+  let text=item.menuName+': '+item.message;
+
+  if(item.orderNumber){
+   text='ออเดอร์ '+item.orderNumber+' · '+text;
+  }
+
+  return text;
+ });
+
+ if(messages.length>4){
+  lines.push('และอีก '+(messages.length-4)+' รายการ');
+ }
+
+ title.textContent='แจ้งเตือนสถานะอาหาร';
+ messageBox.textContent=lines.join(' | ');
+
+ box.classList.remove('success','warning');
+
+ const hasCancelled=messages.some(function(item){
+  return item.status==='CANCELLED'||item.status==='VOID';
+ });
+
+ if(hasCancelled){
+  box.classList.add('warning');
+ }else{
+  box.classList.add('success');
+ }
+
+ box.classList.add('show');
+
+ if(notificationTimeout)clearTimeout(notificationTimeout);
+
+ notificationTimeout=setTimeout(function(){
+  box.classList.remove('show');
+ },7000);
 }
 
 function renderCustomerTableOrders(data){
