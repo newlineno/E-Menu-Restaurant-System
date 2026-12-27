@@ -67,22 +67,28 @@ const KITCHEN_CANCEL_CONFIG = Object.freeze({
    1. CANCEL ONE KITCHEN TICKET
 ========================================================= */
 
+
+/**
+ * ยกเลิกอาหารเฉพาะรายการที่เลือก
+ * รองรับ ticket_id และ order_item_id
+ * หากได้รับ order_id จะยอมทำเฉพาะเมื่อมี Ticket
+ * ที่ยกเลิกได้เพียงรายการเดียวเท่านั้น
+ */
 function requestKitchenOrderCancellation(
   token,
-  ticketId,
+  selectedId,
   reason
 ) {
-
   const session = requireUserPermission(
     token,
     'KITCHEN_UPDATE'
   );
 
-  ticketId = String(ticketId || '').trim();
+  selectedId = String(selectedId || '').trim();
   reason = kitchenCancelCleanText_(reason, 500);
 
-  if (!ticketId) {
-    throw new Error('ไม่พบรหัส Ticket ของรายการอาหาร');
+  if (!selectedId) {
+    throw new Error('ไม่พบรหัสรายการอาหารที่ต้องการยกเลิก');
   }
 
   if (!reason) {
@@ -109,21 +115,59 @@ function requestKitchenOrderCancellation(
   lock.waitLock(30000);
 
   try {
-
-    // ค้นหา Ticket ด้วย ticket_id ที่ส่งมาจากหน้าครัว
-    const ticket = kitchenCancelReadRows_(
+    const allTickets = kitchenCancelReadRows_(
       ss,
       'KitchenTickets'
-    ).find(function(row) {
+    );
 
-      return String(row.ticket_id || '') === ticketId &&
+    // 1. ค้นหาด้วย ticket_id ก่อน
+    let ticket = allTickets.find(function(row) {
+      return String(row.ticket_id || '') === selectedId &&
         String(row.branch_id || '') === branchId;
-
     });
+
+    // 2. รองรับกรณีหน้าครัวส่ง order_item_id มาแทน
+    if (!ticket) {
+      const matches = allTickets.filter(function(row) {
+        return String(row.order_item_id || '') === selectedId &&
+          String(row.branch_id || '') === branchId &&
+          String(row.ticket_status || '').toUpperCase() !== 'CANCELLED';
+      });
+
+      if (matches.length === 1) {
+        ticket = matches[0];
+      } else if (matches.length > 1) {
+        throw new Error(
+          'พบหลาย Ticket ของรายการนี้ กรุณาส่ง ticket_id โดยตรง'
+        );
+      }
+    }
+
+    // 3. รองรับโค้ดหน้าจอเก่าที่ส่ง order_id
+    // แต่จะยกเลิกได้เมื่อมีรายการที่ยกเลิกได้เพียงรายการเดียว
+    if (!ticket) {
+      const matches = allTickets.filter(function(row) {
+        const status = String(
+          row.ticket_status || 'NEW'
+        ).toUpperCase();
+
+        return String(row.order_id || '') === selectedId &&
+          String(row.branch_id || '') === branchId &&
+          ['NEW', 'RECEIVED'].indexOf(status) >= 0;
+      });
+
+      if (matches.length === 1) {
+        ticket = matches[0];
+      } else if (matches.length > 1) {
+        throw new Error(
+          'ออเดอร์นี้มีหลายรายการอาหาร กรุณาเลือกยกเลิกทีละเมนู'
+        );
+      }
+    }
 
     if (!ticket) {
       throw new Error(
-        'ไม่พบรายการอาหาร กรุณาตรวจสอบ ticket_id ที่ส่งมาจากหน้าครัว'
+        'ไม่พบ Ticket ของรายการอาหารนี้ กรุณาตรวจสอบรหัสที่ส่งจากหน้าครัว'
       );
     }
 
@@ -159,8 +203,7 @@ function requestKitchenOrderCancellation(
     const requestId = kitchenCancelCreateId_('KCR');
     const now = new Date();
 
-    // สำคัญ: ส่ง Ticket เพียงรายการเดียว
-    // ไม่ส่ง Ticket ทั้งหมดของ Order
+    // ส่ง Ticket เพียงรายการเดียว
     kitchenCancelApplyOrder_(
       ss,
       order,
@@ -202,7 +245,7 @@ function requestKitchenOrderCancellation(
     return {
       success: true,
       status: 'CANCELLED',
-      ticketId: ticketId,
+      ticketId: String(ticket.ticket_id || ''),
       orderItemId: String(ticket.order_item_id || ''),
       message: 'ยกเลิกรายการอาหารนี้เรียบร้อยแล้ว'
     };
@@ -210,8 +253,8 @@ function requestKitchenOrderCancellation(
   } finally {
     lock.releaseLock();
   }
-
 }
+
 
 
 /* =========================================================
