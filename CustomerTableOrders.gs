@@ -2,6 +2,8 @@
 /**
  * E-MENU — CUSTOMER TABLE ORDERS
  * ประวัติออเดอร์สะสมตาม Table Session
+ *
+ * รองรับชื่อ Field ทั้งแบบเดิมและแบบที่ CustomerPage.html ใช้งาน
  */
 
 function getCustomerTableOrders(publicToken) {
@@ -44,6 +46,7 @@ function getCustomerTableOrders(publicToken) {
       items: [],
       itemCount: 0,
       subtotal: 0,
+      grandTotal: 0,
       paidTotal: 0,
       balanceDue: 0
     };
@@ -51,6 +54,7 @@ function getCustomerTableOrders(publicToken) {
 
   const sessionId = String(activeSession.table_session_id || '');
 
+  // อ่านรายการ Order ที่เชื่อมกับ Session
   const links = customerTableOrdersRead_(
     ss,
     'TableSessionOrders'
@@ -64,6 +68,8 @@ function getCustomerTableOrders(publicToken) {
     })
   );
 
+  // รองรับทั้งการเชื่อมผ่าน TableSessionOrders
+  // และการเชื่อมโดยตรงผ่าน Orders.table_session_id
   const orders = customerTableOrdersRead_(
     ss,
     'Orders'
@@ -89,11 +95,12 @@ function getCustomerTableOrders(publicToken) {
   const orderIds = new Set();
 
   orders.forEach(function(order) {
-    const id = String(order.order_id);
+    const id = String(order.order_id || '');
     orderMap[id] = order;
     orderIds.add(id);
   });
 
+  // อ่านรายการอาหาร
   const items = customerTableOrdersRead_(
     ss,
     'OrderItems'
@@ -107,6 +114,7 @@ function getCustomerTableOrders(publicToken) {
     })
   );
 
+  // อ่านตัวเลือกอาหาร
   const modifiers = customerTableOrdersRead_(
     ss,
     'OrderItemModifiers'
@@ -114,6 +122,7 @@ function getCustomerTableOrders(publicToken) {
     return itemIds.has(String(row.order_item_id || ''));
   });
 
+  // อ่านสถานะครัว
   const tickets = customerTableOrdersRead_(
     ss,
     'KitchenTickets'
@@ -132,11 +141,26 @@ function getCustomerTableOrders(publicToken) {
       modifierMap[id] = [];
     }
 
+    const optionName = String(
+      row.option_name_snapshot || ''
+    );
+
+    const modifierName = String(
+      row.modifier_name_snapshot || ''
+    );
+
+    const quantity = Number(row.quantity || 1);
+    const price = Number(row.price_delta_snapshot || 0);
+
     modifierMap[id].push({
-      name: String(row.option_name_snapshot || ''),
-      group: String(row.modifier_name_snapshot || ''),
-      quantity: Number(row.quantity || 1),
-      price: Number(row.price_delta_snapshot || 0)
+      name: optionName,
+      group: modifierName,
+      quantity: quantity,
+      price: price,
+
+      // รองรับ CustomerPage.html
+      optionName: optionName,
+      modifierName: modifierName
     });
 
   });
@@ -144,6 +168,7 @@ function getCustomerTableOrders(publicToken) {
   tickets.forEach(function(row) {
 
     const id = String(row.order_item_id || '');
+
     const status = String(
       row.ticket_status || ''
     ).toUpperCase();
@@ -158,6 +183,7 @@ function getCustomerTableOrders(publicToken) {
 
   });
 
+  // คำนวณยอดเงิน
   let subtotal = 0;
   let paidTotal = 0;
   let balanceDue = 0;
@@ -177,6 +203,7 @@ function getCustomerTableOrders(publicToken) {
 
   });
 
+  // จัดรูปแบบข้อมูลให้ตรงกับ CustomerPage.html
   const resultItems = items.map(function(item) {
 
     const id = String(item.order_item_id || '');
@@ -196,27 +223,51 @@ function getCustomerTableOrders(publicToken) {
       ? 'CANCELLED'
       : (ticketStatus || itemStatus || 'PENDING');
 
+    const menuName = String(
+      item.menu_name_snapshot || 'รายการอาหาร'
+    );
+
+    const quantity = Number(item.quantity || 0);
+    const unitPrice = Number(item.unit_price || 0);
+
+    const lineTotal = Number(
+      item.line_total != null
+        ? item.line_total
+        : unitPrice * quantity
+    );
+
+    const note = String(item.item_note || '');
+
+    const menuId = String(item.menu_id || '');
+
     return {
 
+      // Field หลัก
       id: id,
-
+      orderItemId: id,
+      orderId: String(item.order_id || ''),
       orderNumber: String(order.order_number || ''),
-
-      name: String(
-        item.menu_name_snapshot || 'รายการอาหาร'
-      ),
-
-      quantity: Number(item.quantity || 0),
-
-      unitPrice: Number(item.unit_price || 0),
-
-      total: Number(item.line_total || 0),
-
-      note: String(item.item_note || ''),
-
+      menuId: menuId,
+      menuName: menuName,
+      quantity: quantity,
+      unitPrice: unitPrice,
+      lineTotal: lineTotal,
+      total: lineTotal,
+      note: note,
       status: status,
-
       cancelled: cancelled,
+
+      // Field สำรองสำหรับโค้ดเดิม
+      order_item_id: id,
+      order_id: String(item.order_id || ''),
+      order_number: String(order.order_number || ''),
+      menu_id: menuId,
+      menu_name_snapshot: menuName,
+      item_note: note,
+      item_status: itemStatus,
+      ticketStatus: ticketStatus,
+      itemStatus: itemStatus,
+      line_total: lineTotal,
 
       modifiers: modifierMap[id] || []
 
@@ -243,6 +294,8 @@ function getCustomerTableOrders(publicToken) {
       }, 0),
 
     subtotal: customerTableOrdersRound_(subtotal),
+
+    grandTotal: customerTableOrdersRound_(subtotal),
 
     paidTotal: customerTableOrdersRound_(paidTotal),
 
