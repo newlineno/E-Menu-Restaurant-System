@@ -67,18 +67,12 @@ const KITCHEN_CANCEL_CONFIG = Object.freeze({
    1. CANCEL ONE KITCHEN TICKET
 ========================================================= */
 
-
-/**
- * ยกเลิกอาหารเฉพาะรายการที่เลือก
- * รองรับ ticket_id และ order_item_id
- * หากได้รับ order_id จะยอมทำเฉพาะเมื่อมี Ticket
- * ที่ยกเลิกได้เพียงรายการเดียวเท่านั้น
- */
 function requestKitchenOrderCancellation(
   token,
   selectedId,
   reason
 ) {
+
   const session = requireUserPermission(
     token,
     'KITCHEN_UPDATE'
@@ -115,23 +109,29 @@ function requestKitchenOrderCancellation(
   lock.waitLock(30000);
 
   try {
+
     const allTickets = kitchenCancelReadRows_(
       ss,
       'KitchenTickets'
     );
 
-    // 1. ค้นหาด้วย ticket_id ก่อน
+    // ค้นหาด้วย ticket_id ก่อน
     let ticket = allTickets.find(function(row) {
+
       return String(row.ticket_id || '') === selectedId &&
         String(row.branch_id || '') === branchId;
+
     });
 
-    // 2. รองรับกรณีหน้าครัวส่ง order_item_id มาแทน
+    // รองรับ order_item_id
     if (!ticket) {
+
       const matches = allTickets.filter(function(row) {
+
         return String(row.order_item_id || '') === selectedId &&
           String(row.branch_id || '') === branchId &&
           String(row.ticket_status || '').toUpperCase() !== 'CANCELLED';
+
       });
 
       if (matches.length === 1) {
@@ -141,12 +141,14 @@ function requestKitchenOrderCancellation(
           'พบหลาย Ticket ของรายการนี้ กรุณาส่ง ticket_id โดยตรง'
         );
       }
+
     }
 
-    // 3. รองรับโค้ดหน้าจอเก่าที่ส่ง order_id
-    // แต่จะยกเลิกได้เมื่อมีรายการที่ยกเลิกได้เพียงรายการเดียว
+    // รองรับโค้ดหน้าจอเก่าที่ส่ง order_id
     if (!ticket) {
+
       const matches = allTickets.filter(function(row) {
+
         const status = String(
           row.ticket_status || 'NEW'
         ).toUpperCase();
@@ -154,6 +156,7 @@ function requestKitchenOrderCancellation(
         return String(row.order_id || '') === selectedId &&
           String(row.branch_id || '') === branchId &&
           ['NEW', 'RECEIVED'].indexOf(status) >= 0;
+
       });
 
       if (matches.length === 1) {
@@ -163,6 +166,7 @@ function requestKitchenOrderCancellation(
           'ออเดอร์นี้มีหลายรายการอาหาร กรุณาเลือกยกเลิกทีละเมนู'
         );
       }
+
     }
 
     if (!ticket) {
@@ -203,7 +207,7 @@ function requestKitchenOrderCancellation(
     const requestId = kitchenCancelCreateId_('KCR');
     const now = new Date();
 
-    // ส่ง Ticket เพียงรายการเดียว
+    // ยกเลิกเฉพาะ Ticket ที่เลือก
     kitchenCancelApplyOrder_(
       ss,
       order,
@@ -253,13 +257,12 @@ function requestKitchenOrderCancellation(
   } finally {
     lock.releaseLock();
   }
-}
 
+}
 
 
 /* =========================================================
    2. STAFF APPROVE / REJECT
-   รองรับคำขอเก่าที่ยังค้างอยู่
 ========================================================= */
 
 function reviewKitchenOrderCancellation(
@@ -489,7 +492,8 @@ function kitchenCancelValidateCancellableStatuses_(statuses) {
 
 /* =========================================================
    4. APPLY CANCELLATION
-   ยกเลิกเฉพาะ OrderItem ที่เชื่อมกับ Ticket ที่เลือก
+   ยกเลิกเฉพาะรายการที่เลือก
+   และคำนวณยอดเงินใหม่หลังยกเลิก
 ========================================================= */
 
 function kitchenCancelApplyOrder_(
@@ -527,7 +531,14 @@ function kitchenCancelApplyOrder_(
     [
       'order_id',
       'branch_id',
-      'order_status'
+      'order_status',
+      'subtotal',
+      'discount_total',
+      'tax_total',
+      'service_charge_total',
+      'grand_total',
+      'paid_total',
+      'balance_due'
     ]
   );
 
@@ -536,7 +547,7 @@ function kitchenCancelApplyOrder_(
     'OrderItems'
   );
 
-  // สร้างรายการ order_item_id จาก Ticket ที่เลือกเท่านั้น
+  // เก็บเฉพาะ order_item_id ของ Ticket ที่เลือก
   const targetItemIds = {};
 
   tickets.forEach(function(ticket) {
@@ -552,24 +563,25 @@ function kitchenCancelApplyOrder_(
   const targetItems = itemRows.filter(function(item) {
 
     return String(item.order_id || '') === options.orderId &&
-      !!targetItemIds[String(item.order_item_id || '')];
+      !!targetItemIds[String(item.order_item_id || '')] &&
+      String(item.item_status || '').toUpperCase() !== 'CANCELLED';
 
   });
 
   if (!targetItems.length) {
     throw new Error(
-      'ไม่พบรายการอาหารที่เชื่อมกับ Ticket นี้ใน OrderItems'
+      'ไม่พบรายการอาหารที่ยังไม่ถูกยกเลิกใน Ticket นี้'
     );
   }
 
-  // อัปเดต Ticket ที่ถูกเลือกเท่านั้น
+  // อัปเดตเฉพาะ Ticket ที่เลือก
   tickets.forEach(function(ticket) {
 
     const status = String(
       ticket.ticket_status || 'NEW'
     ).toUpperCase();
 
-    // คืนสต็อกเฉพาะรายการที่เคยตัดวัตถุดิบแล้ว
+    // คืนวัตถุดิบเฉพาะ Ticket ที่เคยรับเข้าครัวและตัดสต็อกแล้ว
     if (status === 'RECEIVED') {
 
       kitchenCancelReturnTicketStock_(
@@ -609,7 +621,7 @@ function kitchenCancelApplyOrder_(
 
   });
 
-  // เปลี่ยนสถานะเฉพาะรายการอาหารที่เชื่อมกับ Ticket
+  // เปลี่ยนสถานะเฉพาะ OrderItems ที่เชื่อมกับ Ticket
   targetItems.forEach(function(item) {
 
     kitchenCancelUpdateByKey_(
@@ -636,8 +648,8 @@ function kitchenCancelApplyOrder_(
 
   });
 
-  // ตรวจสอบรายการทั้งหมดในออเดอร์อีกครั้ง
-  const remainingItems = kitchenCancelReadRows_(
+  // อ่านรายการทั้งหมดใหม่หลังเปลี่ยนสถานะ
+  const refreshedItems = kitchenCancelReadRows_(
     ss,
     'OrderItems'
   ).filter(function(item) {
@@ -646,28 +658,142 @@ function kitchenCancelApplyOrder_(
 
   });
 
+  const activeItems = refreshedItems.filter(function(item) {
+
+    return String(item.item_status || '').toUpperCase() !== 'CANCELLED';
+
+  });
+
   const allCancelled =
-    remainingItems.length > 0 &&
-    remainingItems.every(function(item) {
+    refreshedItems.length > 0 &&
+    activeItems.length === 0;
 
-      return String(item.item_status || '').toUpperCase() === 'CANCELLED';
+  /*
+   * คำนวณยอดใหม่จากรายการที่ยังไม่ถูกยกเลิก
+   *
+   * line_total เป็นยอดสุทธิของรายการอาหารแต่ละรายการ
+   * หากไม่มี line_total จะคำนวณจาก quantity * unit_price
+   * หัก discount_amount ของรายการนั้น
+   *
+   * ไม่หัก discount_amount ซ้ำอีกครั้ง
+   */
 
-    });
+  let activeSubtotal = 0;
 
-  // ปิดออเดอร์เฉพาะเมื่อทุกรายการถูกยกเลิก
-  if (allCancelled) {
+  activeItems.forEach(function(item) {
 
-    kitchenCancelUpdateByKey_(
-      orderSheet,
-      'order_id',
-      options.orderId,
-      'order_status',
-      'CANCELLED'
+    const quantity = Number(item.quantity || 0);
+    const unitPrice = Number(item.unit_price || 0);
+    const itemDiscount = Number(item.discount_amount || 0);
+
+    let lineTotal;
+
+    if (
+      item.line_total !== '' &&
+      item.line_total !== null &&
+      item.line_total !== undefined
+    ) {
+
+      lineTotal = Number(item.line_total);
+
+    } else {
+
+      lineTotal = (quantity * unitPrice) - itemDiscount;
+
+    }
+
+    if (!Number.isFinite(lineTotal)) {
+      lineTotal = 0;
+    }
+
+    activeSubtotal += lineTotal;
+
+  });
+
+  const oldSubtotal = Number(order.subtotal || 0);
+  const oldTax = Number(order.tax_total || 0);
+  const oldServiceCharge = Number(
+    order.service_charge_total || 0
+  );
+
+  const orderDiscount = Number(
+    order.discount_total || 0
+  );
+
+  const paidTotal = Number(
+    order.paid_total || 0
+  );
+
+  const newSubtotal = allCancelled
+    ? 0
+    : Math.max(0, activeSubtotal);
+
+  /*
+   * ปรับภาษีและ Service Charge ตามสัดส่วนยอดอาหารที่เหลือ
+   * เพื่อไม่คงยอดภาษี/ค่าบริการของอาหารที่ถูกยกเลิกไว้เต็มจำนวน
+   */
+
+  let newTax = 0;
+  let newServiceCharge = 0;
+
+  if (!allCancelled && oldSubtotal > 0) {
+
+    const remainingRatio = Math.min(
+      1,
+      Math.max(0, newSubtotal / oldSubtotal)
     );
+
+    newTax = oldTax * remainingRatio;
+    newServiceCharge = oldServiceCharge * remainingRatio;
+
+  } else if (!allCancelled) {
+
+    newTax = oldTax;
+    newServiceCharge = oldServiceCharge;
 
   }
 
-  // บันทึกประวัติการยกเลิกลงหมายเหตุของออเดอร์
+  newTax = Math.round(newTax * 100) / 100;
+  newServiceCharge = Math.round(newServiceCharge * 100) / 100;
+
+  const newGrandTotal = allCancelled
+    ? 0
+    : Math.max(
+        0,
+        Math.round(
+          (
+            newSubtotal -
+            orderDiscount +
+            newTax +
+            newServiceCharge
+          ) * 100
+        ) / 100
+      );
+
+  const newBalanceDue = Math.max(
+    0,
+    Math.round(
+      (newGrandTotal - paidTotal) * 100
+    ) / 100
+  );
+
+  // อัปเดตยอดเงินใน Orders โดยตรง
+  kitchenCancelUpdateRow_(
+    orderSheet,
+    order._row,
+    {
+      subtotal: newSubtotal,
+      tax_total: newTax,
+      service_charge_total: newServiceCharge,
+      grand_total: newGrandTotal,
+      balance_due: newBalanceDue,
+      order_status: allCancelled
+        ? 'CANCELLED'
+        : String(order.order_status || 'OPEN')
+    }
+  );
+
+  // บันทึกประวัติการยกเลิกลงหมายเหตุ
   const orderHeaders = kitchenCancelGetHeaders_(orderSheet);
 
   const noteColumn = orderHeaders.indexOf('note') + 1;
