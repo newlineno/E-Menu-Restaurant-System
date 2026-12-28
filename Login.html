@@ -348,9 +348,9 @@
           const isTables = item.id === 'TABLES';
           const isPayment = item.id === 'PAYMENT_MANAGEMENT';
           const isPaymentHistory = item.id === 'PAYMENT_HISTORY';
+          const isSalesReport = item.id === 'SALES_REPORT';
           const isCostReport = item.id === 'COST_REPORT';
           const isProfitReport = item.id === 'PROFIT_REPORT';
-
           const isExpenseManagement = item.id === 'EXPENSE_MANAGEMENT';
 
           if (
@@ -360,7 +360,8 @@
               isMenuItems || isModifiers || isIngredient ||
               isStock || isRecipe || isOrders || isKitchen ||
               isTables || isPayment || isPaymentHistory ||
-              isCostReport || isProfitReport || isExpenseManagement
+              isSalesReport || isCostReport ||
+              isProfitReport || isExpenseManagement
             )
           ) {
             card.classList.add('clickable');
@@ -381,6 +382,7 @@
             else if (isBranch) ariaLabel = 'เปิดหน้าจัดการสาขา';
             else if (isPayment) ariaLabel = 'เปิดหน้ารับชำระเงิน';
             else if (isPaymentHistory) ariaLabel = 'เปิดหน้าประวัติการชำระเงิน';
+            else if (isSalesReport) ariaLabel = 'เปิดหน้ารายงานยอดขาย';
             else if (isCostReport) ariaLabel = 'เปิดหน้ารายงานต้นทุนอาหาร';
             else if (isProfitReport) ariaLabel = 'เปิดหน้ารายงานกำไรและขาดทุน';
             else if (isExpenseManagement) ariaLabel = 'เปิดหน้าจัดการค่าใช้จ่าย';
@@ -459,6 +461,9 @@
       if (itemId === 'PAYMENT_HISTORY') {
         openPaymentHistory(); return;
       }
+      if (itemId === 'SALES_REPORT') {
+        openSalesReport(); return;
+      }
       if (itemId === 'COST_REPORT') {
         openCostReport(); return;
       }
@@ -498,6 +503,7 @@
     function openTableManagement() { openAppPage('tables'); }
     function openCashierManagement() { openAppPage('cashier'); }
     function openPaymentHistory() { openAppPage('payment-history'); }
+    function openSalesReport() { openAppPage('sales-report'); }
     function openCostReport() { openAppPage('cost-report'); }
     function openProfitLossReport() { openAppPage('profit-loss'); }
 

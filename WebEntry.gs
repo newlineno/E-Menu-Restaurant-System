@@ -1,7 +1,7 @@
 
 /**
  * E-MENU — WEB APP ENTRY
- * Profit & Loss Report Integration
+ * Sales Report Integration
  */
 
 function doGet(e) {
@@ -67,6 +67,10 @@ function doGet(e) {
   } else if (page === 'payment-history') {
     fileName = 'CashierPaymentHistoryPage';
     title = 'E-Menu — ประวัติการชำระเงิน';
+
+  } else if (page === 'sales-report') {
+    fileName = 'SalesReportPage';
+    title = 'E-Menu — รายงานยอดขาย';
 
   } else if (page === 'cost-report') {
     fileName = 'RecipeCostReportPage';

@@ -1,7 +1,7 @@
 
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 5.4 — Expense Management Integration
+ * Stage 5.5 — Sales Report Integration
  */
 
 const DASHBOARD_CONFIG = Object.freeze({
@@ -303,6 +303,9 @@ function dashboardIsReady_(itemId) {
 
     // Expense management
     'EXPENSE_MANAGEMENT',
+
+    // Sales report
+    'SALES_REPORT',
 
     // Recipe cost report
     'COST_REPORT',

@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>E-Menu - รายงานยอดขาย</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      color: #202124;
+      font-family: Arial, Tahoma, sans-serif;
+    }
+
+    button, input, select { font: inherit; }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 15px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .page {
+      width: min(1200px, calc(100% - 24px));
+      margin: 20px auto 40px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 23px;
+      margin: 0 0 6px;
+    }
+
+    h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+
+    .muted {
+      color: #6b7280;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .primary {
+      background: #1769aa;
+      color: white;
+    }
+
+    .secondary {
+      background: #e5e7eb;
+      color: #222;
+    }
+
+    .panel, .summary-card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 15px;
+      min-width: 0;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      height: 42px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: white;
+      min-width: 0;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-label {
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    .summary-value {
+      font-size: 23px;
+      font-weight: 800;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .summary-note {
+      color: #6b7280;
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-heading small {
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    .two-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      align-items: start;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 9px;
+      border-bottom: 1px solid #eee;
+      vertical-align: middle;
+    }
+
+    th {
+      color: #64748b;
+      background: #f8fafc;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    td.amount {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    td.center, th.center {
+      text-align: center;
+    }
+
+    .empty {
+      text-align: center;
+      color: #6b7280;
+      padding: 24px 10px;
+      font-size: 13px;
+    }
+
+    .message {
+      display: none;
+      padding: 12px 14px;
+      margin-top: 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .message.error {
+      display: block;
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .message.info {
+      display: block;
+      color: #1e40af;
+      background: #dbeafe;
+    }
+
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(90px, 1fr) 3fr auto;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .bar-name {
+      overflow-wrap: anywhere;
+    }
+
+    .bar-track {
+      height: 11px;
+      background: #edf0f4;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: #2878c8;
+      border-radius: 20px;
+    }
+
+    .bar-value {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .subtext {
+      color: #6b7280;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .footer-note {
+      color: #6b7280;
+      font-size: 11px;
+      line-height: 1.6;
+      margin-top: 15px;
+    }
+
+    @media(max-width: 850px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .filters {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .two-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media(max-width: 520px) {
+      .page {
+        width: calc(100% - 16px);
+        margin-top: 12px;
+      }
+
+      h1 { font-size: 20px; }
+
+      .summary-card, .panel {
+        padding: 12px;
+      }
+
+      .summary-value {
+        font-size: 19px;
+      }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .header .actions {
+        width: 100%;
+      }
+
+      .header .actions button {
+        flex: 1;
+      }
+
+      .bar-row {
+        grid-template-columns: 85px 1fr auto;
+        gap: 7px;
+      }
+
+      table.mobile-cards thead {
+        display: none;
+      }
+
+      table.mobile-cards,
+      table.mobile-cards tbody,
+      table.mobile-cards tr,
+      table.mobile-cards td {
+        display: block;
+        width: 100%;
+      }
+
+      table.mobile-cards tr {
+        border: 1px solid #e5e7eb;
+        border-radius: 9px;
+        padding: 8px 10px;
+        margin-bottom: 9px;
+      }
+
+      table.mobile-cards td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border: 0;
+        text-align: right;
+      }
+
+      table.mobile-cards td:before {
+        content: attr(data-label);
+        color: #6b7280;
+        font-weight: 700;
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<main class="page">
+
+  <header class="header">
+    <div>
+      <h1>รายงานยอดขาย</h1>
+      <div class="muted" id="periodLabel">
+        กำลังเตรียมรายงาน...
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" type="button" onclick="goBack()">
+        กลับหน้าหลัก
+      </button>
+
+      <button
+        class="primary"
+        type="button"
+        id="reloadButton"
+        onclick="loadReport()">
+        รีเฟรช
+      </button>
+    </div>
+  </header>
+
+
+  <div id="message" class="message"></div>
+
+
+  <!-- FILTERS -->
+
+  <section class="panel">
+    <div class="section-heading">
+      <h2>ตัวกรองรายงาน</h2>
+      <small>ใช้วันที่ตามเขตเวลา Asia/Bangkok</small>
+    </div>
+
+    <div class="filters">
+
+      <div class="field">
+        <label for="dateFrom">วันที่เริ่มต้น</label>
+        <input type="date" id="dateFrom">
+      </div>
+
+      <div class="field">
+        <label for="dateTo">วันที่สิ้นสุด</label>
+        <input type="date" id="dateTo">
+      </div>
+
+      <div class="field">
+        <label for="orderType">ประเภทออเดอร์</label>
+        <select id="orderType">
+          <option value="ALL">ทั้งหมด</option>
+          <option value="DINE_IN">ทานที่ร้าน</option>
+          <option value="TAKEAWAY">ซื้อกลับบ้าน</option>
+        </select>
+      </div>
+
+      <button
+        class="primary"
+        type="button"
+        id="searchButton"
+        onclick="loadReport()">
+        ค้นหารายงาน
+      </button>
+
+    </div>
+  </section>
+
+
+  <!-- SUMMARY -->
+
+  <section class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-label">ยอดรับชำระ</div>
+      <div class="summary-value" id="totalSales">0.00 ฿</div>
+      <div class="summary-note">เฉพาะรายการชำระสำเร็จ</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ยอดคืนเงิน</div>
+      <div class="summary-value" id="totalRefunds">0.00 ฿</div>
+      <div class="summary-note">เฉพาะรายการคืนเงินสำเร็จ</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ยอดขายสุทธิ</div>
+      <div class="summary-value" id="netSales">0.00 ฿</div>
+      <div class="summary-note">ยอดรับชำระหักยอดคืนเงิน</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ส่วนลดรวม</div>
+      <div class="summary-value" id="discountTotal">0.00 ฿</div>
+      <div class="summary-note">ส่วนลดของออเดอร์ที่สร้างในช่วงวันที่</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">จำนวนออเดอร์</div>
+      <div class="summary-value" id="totalOrders">0</div>
+      <div class="summary-note">ไม่รวมออเดอร์ที่ยกเลิก</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">จำนวนบิลที่ชำระ</div>
+      <div class="summary-value" id="paidOrderCount">0</div>
+      <div class="summary-note">นับออเดอร์ไม่ซ้ำ</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">จำนวนอาหารที่ขาย</div>
+      <div class="summary-value" id="totalItemsSold">0</div>
+      <div class="summary-note">ไม่นับรายการที่ถูกยกเลิก</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-label">ยอดเฉลี่ยต่อบิล</div>
+      <div class="summary-value" id="averageBill">0.00 ฿</div>
+      <div class="summary-note">ยอดขายสุทธิ ÷ จำนวนบิลที่ชำระ</div>
+    </div>
+
+  </section>
+
+
+  <!-- DAILY SALES -->
+
+  <section class="panel">
+    <div class="section-heading">
+      <h2>ยอดขายรายวัน</h2>
+      <small>อิงวันที่รับชำระเงินจริง</small>
+    </div>
+
+    <div class="table-wrap">
+      <table class="mobile-cards">
+        <thead>
+          <tr>
+            <th>วันที่</th>
+            <th class="center">ออเดอร์</th>
+            <th class="amount">ยอดรับชำระ</th>
+            <th class="amount">คืนเงิน</th>
+            <th class="amount">ยอดสุทธิ</th>
+          </tr>
+        </thead>
+        <tbody id="dailyRows">
+          <tr><td class="empty">ยังไม่มีข้อมูล</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <!-- ORDER TYPE + PAYMENT METHOD -->
+
+  <div class="two-columns">
+
+    <section class="panel">
+      <div class="section-heading">
+        <h2>ยอดขายแยกประเภทออเดอร์</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="mobile-cards">
+          <thead>
+            <tr>
+              <th>ประเภท</th>
+              <th class="center">จำนวนบิล</th>
+              <th class="amount">ยอดสุทธิ</th>
+            </tr>
+          </thead>
+          <tbody id="orderTypeRows">
+            <tr><td class="empty">ยังไม่มีข้อมูล</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+
+    <section class="panel">
+      <div class="section-heading">
+        <h2>ยอดขายตามวิธีชำระเงิน</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="mobile-cards">
+          <thead>
+            <tr>
+              <th>วิธีชำระ</th>
+              <th class="center">จำนวนครั้ง</th>
+              <th class="amount">ยอดเงิน</th>
+            </tr>
+          </thead>
+          <tbody id="paymentRows">
+            <tr><td class="empty">ยังไม่มีข้อมูล</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+
+  <!-- MENU RANKING -->
+
+  <div class="two-columns">
+
+    <section class="panel">
+      <div class="section-heading">
+        <h2>เมนูขายดี 10 อันดับ</h2>
+        <small>เรียงตามจำนวนที่ขายได้</small>
+      </div>
+
+      <div id="topMenus" class="bar-list">
+        <div class="empty">ยังไม่มีข้อมูล</div>
+      </div>
+    </section>
+
+
+    <section class="panel">
+      <div class="section-heading">
+        <h2>เมนูขายน้อย 10 อันดับ</h2>
+        <small>รวมเมนูที่ยังไม่มียอดขาย</small>
+      </div>
+
+      <div id="leastMenus" class="bar-list">
+        <div class="empty">ยังไม่มีข้อมูล</div>
+      </div>
+
+      <div class="subtext" id="unsoldMenuCount"></div>
+    </section>
+
+  </div>
+
+
+  <!-- BUSIEST HOURS -->
+
+  <section class="panel">
+    <div class="section-heading">
+      <h2>ช่วงเวลาที่มีออเดอร์มากที่สุด</h2>
+      <small>อิงเวลาที่สร้างออเดอร์</small>
+    </div>
+
+    <div id="busiestHours" class="bar-list">
+      <div class="empty">ยังไม่มีข้อมูล</div>
+    </div>
+  </section>
+
+
+  <div class="footer-note">
+    หมายเหตุ:
+    ยอดรับชำระและยอดคืนเงินคำนวณจากรายการที่สำเร็จเท่านั้น
+    จำนวนออเดอร์และช่วงเวลาที่ขายดีอิงเวลาสร้างออเดอร์
+    ส่วนลดรวมอิงวันที่สร้างออเดอร์
+    รายงานนี้เป็นรายงานยอดขาย ไม่ใช่รายงานกำไร
+  </div>
+
+</main>
+
+
+<script>
+'use strict';
+
+const APP_URL = '<?= APP_URL ?>';
+const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
+let currentToken = '';
+let reportData = null;
+
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+  if (!currentToken) {
+    showMessage(
+      'ไม่พบ Session กรุณาเข้าสู่ระบบใหม่',
+      'error'
+    );
+    return;
+  }
+
+  setDefaultDates();
+  loadReport();
+});
+
+
+function setDefaultDates() {
+
+  const now = new Date();
+
+  const today = formatLocalDate_(now);
+
+  const firstDay = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    1
+  );
+
+  document.getElementById('dateFrom').value =
+    formatLocalDate_(firstDay);
+
+  document.getElementById('dateTo').value = today;
+}
+
+
+function formatLocalDate_(date) {
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return year + '-' + month + '-' + day;
+}
+
+
+function goBack() {
+
+  window.top.location.href =
+    APP_URL ||
+    window.location.href.split('?')[0];
+}
+
+
+function loadReport() {
+
+  if (!currentToken) {
+    showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
+    return;
+  }
+
+  const dateFrom = document.getElementById('dateFrom').value;
+  const dateTo = document.getElementById('dateTo').value;
+  const orderType = document.getElementById('orderType').value;
+
+  if (!dateFrom || !dateTo) {
+    showMessage('กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุด', 'error');
+    return;
+  }
+
+  if (dateFrom > dateTo) {
+    showMessage('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด', 'error');
+    return;
+  }
+
+  const reloadButton = document.getElementById('reloadButton');
+  const searchButton = document.getElementById('searchButton');
+
+  reloadButton.disabled = true;
+  searchButton.disabled = true;
+
+  reloadButton.textContent = 'กำลังโหลด...';
+
+  clearMessage();
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      reloadButton.disabled = false;
+      searchButton.disabled = false;
+      reloadButton.textContent = 'รีเฟรช';
+
+      if (!result || result.success !== true) {
+        showMessage('ไม่สามารถโหลดรายงานยอดขายได้', 'error');
+        return;
+      }
+
+      reportData = result;
+      renderReport(result);
+    })
+    .withFailureHandler(function(error) {
+
+      reloadButton.disabled = false;
+      searchButton.disabled = false;
+      reloadButton.textContent = 'รีเฟรช';
+
+      showMessage(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการโหลดรายงาน',
+        'error'
+      );
+    })
+    .getSalesReportData(currentToken, {
+      dateFrom: dateFrom,
+      dateTo: dateTo,
+      orderType: orderType
+    });
+}
+
+
+function renderReport(data) {
+
+  const s = data.summary || {};
+
+  document.getElementById('periodLabel').textContent =
+    'ช่วงวันที่ ' + data.period.dateFrom +
+    ' ถึง ' + data.period.dateTo;
+
+  setText('totalSales', money(s.totalSales));
+  setText('totalRefunds', money(s.totalRefunds));
+  setText('netSales', money(s.netSales));
+  setText('discountTotal', money(s.discountTotal));
+
+  setText('totalOrders', number(s.totalOrders));
+  setText('paidOrderCount', number(s.paidOrderCount));
+  setText('totalItemsSold', number(s.totalItemsSold));
+  setText('averageBill', money(s.averageBill));
+
+  renderDaily(data.daily || []);
+  renderOrderTypes(data.orderTypes || []);
+  renderPaymentMethods(data.paymentMethods || []);
+  renderMenus('topMenus', data.topMenus || [], 'quantity');
+  renderMenus('leastMenus', data.leastMenus || [], 'quantity');
+  renderBusiestHours(data.busiestHours || []);
+
+  setText(
+    'unsoldMenuCount',
+    'เมนูที่ยังไม่มียอดขาย: ' +
+    number(s.unsoldMenuCount) +
+    ' เมนู'
+  );
+}
+
+
+function renderDaily(rows) {
+
+  const tbody = document.getElementById('dailyRows');
+
+  if (!rows.length) {
+    tbody.innerHTML =
+      '<tr><td class="empty">ไม่มีข้อมูลในช่วงวันที่เลือก</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(function(row) {
+
+    return `
+      <tr>
+        <td data-label="วันที่">${escapeHtml(row.date)}</td>
+        <td data-label="ออเดอร์" class="center">${number(row.orders)}</td>
+        <td data-label="ยอดรับชำระ" class="amount">${money(row.sales)}</td>
+        <td data-label="คืนเงิน" class="amount">${money(row.refunds)}</td>
+        <td data-label="ยอดสุทธิ" class="amount">${money(row.netSales)}</td>
+      </tr>
+    `;
+
+  }).join('');
+}
+
+
+function renderOrderTypes(rows) {
+
+  const tbody = document.getElementById('orderTypeRows');
+
+  if (!rows.length) {
+    tbody.innerHTML =
+      '<tr><td class="empty">ไม่มีข้อมูล</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(function(row) {
+
+    return `
+      <tr>
+        <td data-label="ประเภท">${escapeHtml(row.name)}</td>
+        <td data-label="จำนวนบิล" class="center">${number(row.orderCount)}</td>
+        <td data-label="ยอดสุทธิ" class="amount">${money(row.netSales)}</td>
+      </tr>
+    `;
+
+  }).join('');
+}
+
+
+function renderPaymentMethods(rows) {
+
+  const tbody = document.getElementById('paymentRows');
+
+  if (!rows.length) {
+    tbody.innerHTML =
+      '<tr><td class="empty">ไม่มีรายการชำระเงิน</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(function(row) {
+
+    return `
+      <tr>
+        <td data-label="วิธีชำระ">${escapeHtml(row.name)}</td>
+        <td data-label="จำนวนครั้ง" class="center">${number(row.count)}</td>
+        <td data-label="ยอดเงิน" class="amount">${money(row.amount)}</td>
+      </tr>
+    `;
+
+  }).join('');
+}
+
+
+function renderMenus(elementId, rows, valueKey) {
+
+  const container = document.getElementById(elementId);
+
+  if (!rows.length) {
+    container.innerHTML =
+      '<div class="empty">ไม่มีข้อมูลเมนูในช่วงวันที่เลือก</div>';
+    return;
+  }
+
+  const maxValue = Math.max.apply(
+    null,
+    rows.map(function(row) {
+      return Number(row[valueKey] || 0);
+    })
+  ) || 1;
+
+  container.innerHTML = rows.map(function(row) {
+
+    const value = Number(row[valueKey] || 0);
+    const width = Math.max(0, value / maxValue * 100);
+
+    return `
+      <div class="bar-row">
+        <div class="bar-name">${escapeHtml(row.menuName)}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${width}%"></div>
+        </div>
+        <div class="bar-value">${number(value)} จาน</div>
+      </div>
+      <div class="subtext">${money(row.sales)}</div>
+    `;
+
+  }).join('');
+}
+
+
+function renderBusiestHours(rows) {
+
+  const container = document.getElementById('busiestHours');
+
+  if (!rows.length) {
+    container.innerHTML =
+      '<div class="empty">ไม่มีข้อมูล</div>';
+    return;
+  }
+
+  const maxValue = Math.max.apply(
+    null,
+    rows.map(function(row) {
+      return Number(row.orders || 0);
+    })
+  ) || 1;
+
+  container.innerHTML = rows.map(function(row) {
+
+    const value = Number(row.orders || 0);
+    const width = value / maxValue * 100;
+
+    return `
+      <div class="bar-row">
+        <div class="bar-name">${escapeHtml(row.hour)}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${width}%"></div>
+        </div>
+        <div class="bar-value">${number(value)} ออเดอร์</div>
+      </div>
+    `;
+
+  }).join('');
+}
+
+
+function money(value) {
+
+  return Number(value || 0).toLocaleString('th-TH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }) + ' ฿';
+}
+
+
+function number(value) {
+
+  return Number(value || 0).toLocaleString('th-TH', {
+    maximumFractionDigits: 2
+  });
+}
+
+
+function setText(id, value) {
+  document.getElementById(id).textContent = value;
+}
+
+
+function escapeHtml(value) {
+
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+
+function showMessage(message, type) {
+
+  const element = document.getElementById('message');
+
+  element.className = 'message ' + type;
+  element.textContent = message;
+}
+
+
+function clearMessage() {
+
+  const element = document.getElementById('message');
+
+  element.className = 'message';
+  element.textContent = '';
+}
+</script>
+
+</body>
+</html>
