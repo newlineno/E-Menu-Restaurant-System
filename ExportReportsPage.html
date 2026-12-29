@@ -8,9 +8,7 @@
   <title>ส่งออกรายงาน</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -20,10 +18,7 @@
       color: #222;
     }
 
-    .container {
-      max-width: 1100px;
-      margin: auto;
-    }
+    .container { max-width: 1100px; margin: auto; }
 
     .header {
       display: flex;
@@ -42,16 +37,8 @@
       font-size: 14px;
     }
 
-    h1 {
-      font-size: 24px;
-      margin: 0;
-    }
-
-    .subtitle {
-      color: #666;
-      margin-top: 7px;
-      font-size: 14px;
-    }
+    h1 { font-size: 24px; margin: 0; }
+    .subtitle { color: #666; margin-top: 7px; font-size: 14px; }
 
     .panel {
       background: white;
@@ -61,10 +48,7 @@
       box-shadow: 0 2px 8px rgba(0,0,0,.04);
     }
 
-    .panel h2 {
-      font-size: 18px;
-      margin: 0 0 18px;
-    }
+    .panel h2 { font-size: 18px; margin: 0 0 18px; }
 
     .filters {
       display: grid;
@@ -79,8 +63,7 @@
       font-weight: bold;
     }
 
-    .field input,
-    .field select {
+    .field input {
       width: 100%;
       padding: 11px;
       border: 1px solid #ddd;
@@ -102,16 +85,14 @@
       background: white;
     }
 
-    .report-card h3 {
-      margin: 0 0 8px;
-      font-size: 16px;
-    }
+    .report-card h3 { margin: 0 0 8px; font-size: 16px; }
 
     .report-card p {
       margin: 0 0 14px;
       color: #666;
       font-size: 13px;
       line-height: 1.5;
+      min-height: 40px;
     }
 
     .status {
@@ -122,11 +103,6 @@
       background: #e8f5e9;
       color: #26733a;
       margin-bottom: 12px;
-    }
-
-    .status.pending {
-      background: #f1f1f1;
-      color: #777;
     }
 
     .export-button {
@@ -142,7 +118,7 @@
 
     .export-button:disabled {
       background: #aaa;
-      cursor: not-allowed;
+      cursor: wait;
     }
 
     .message {
@@ -174,246 +150,258 @@
     }
 
     @media (max-width: 650px) {
-      body {
-        padding: 12px;
-      }
-
-      h1 {
-        font-size: 20px;
-      }
-
-      .panel {
-        padding: 16px;
-      }
-
-      .filters,
-      .reports {
-        grid-template-columns: 1fr;
-      }
+      body { padding: 12px; }
+      h1 { font-size: 20px; }
+      .panel { padding: 16px; }
+      .filters, .reports { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 
 <body>
-  <div class="container">
+<div class="container">
 
-    <div class="header">
-      <button class="back-button" onclick="goBack()">← กลับหน้าหลัก</button>
-      <div>
-        <h1>ส่งออกรายงาน</h1>
-        <div class="subtitle">จัดเตรียมและดาวน์โหลดรายงานของร้านอาหาร</div>
-      </div>
+  <div class="header">
+    <button class="back-button" onclick="goBack()">← กลับหน้าหลัก</button>
+    <div>
+      <h1>ส่งออกรายงาน</h1>
+      <div class="subtitle">จัดเตรียมและดาวน์โหลดรายงานของร้านอาหาร</div>
     </div>
-
-    <div class="panel">
-      <h2>กำหนดช่วงเวลารายงาน</h2>
-
-      <div class="filters">
-        <div class="field">
-          <label for="startDate">วันที่เริ่มต้น</label>
-          <input type="date" id="startDate">
-        </div>
-
-        <div class="field">
-          <label for="endDate">วันที่สิ้นสุด</label>
-          <input type="date" id="endDate">
-        </div>
-      </div>
-
-      <div class="note">
-        เลือกช่วงวันที่ก่อนกดส่งออกรายงาน ระบบจะนำช่วงวันที่นี้ไปใช้กับรายงานยอดขาย
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>เลือกรายงานที่ต้องการส่งออก</h2>
-
-      <div class="reports">
-
-        <div class="report-card">
-          <h3>รายงานยอดขาย</h3>
-          <p>ข้อมูลยอดขาย รายการอาหาร จำนวนที่ขาย และยอดรวมตามช่วงวันที่</p>
-          <span class="status">พร้อมใช้งาน</span>
-          <button class="export-button" id="salesExportButton"
-                  onclick="exportSalesReport()">
-            ส่งออก Excel
-          </button>
-        </div>
-
-        <div class="report-card">
-          <h3>รายงานสต็อกสินค้า</h3>
-          <p>ข้อมูลวัตถุดิบ ปริมาณคงเหลือ และรายการวัตถุดิบที่ต้องตรวจสอบ</p>
-          <span class="status pending">เตรียมพัฒนา</span>
-          <button class="export-button" disabled>ยังไม่พร้อมใช้งาน</button>
-        </div>
-
-        <div class="report-card">
-          <h3>รายงานต้นทุนอาหาร</h3>
-          <p>ข้อมูลต้นทุนวัตถุดิบ ต้นทุนต่อเมนู และสัดส่วนต้นทุนอาหาร</p>
-          <span class="status pending">เตรียมพัฒนา</span>
-          <button class="export-button" disabled>ยังไม่พร้อมใช้งาน</button>
-        </div>
-
-        <div class="report-card">
-          <h3>รายงานค่าใช้จ่าย</h3>
-          <p>สรุปรายการค่าใช้จ่ายและยอดรวมตามช่วงวันที่</p>
-          <span class="status pending">เตรียมพัฒนา</span>
-          <button class="export-button" disabled>ยังไม่พร้อมใช้งาน</button>
-        </div>
-
-        <div class="report-card">
-          <h3>รายงานกำไรและขาดทุน</h3>
-          <p>สรุปรายได้ ต้นทุน ค่าใช้จ่าย และผลกำไรหรือขาดทุน</p>
-          <span class="status pending">เตรียมพัฒนา</span>
-          <button class="export-button" disabled>ยังไม่พร้อมใช้งาน</button>
-        </div>
-
-      </div>
-
-      <div id="message" class="message"></div>
-    </div>
-
   </div>
 
-  <script>
-    const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+  <div class="panel">
+    <h2>กำหนดช่วงเวลารายงาน</h2>
 
-    let currentToken = '';
+    <div class="filters">
+      <div class="field">
+        <label for="startDate">วันที่เริ่มต้น</label>
+        <input type="date" id="startDate">
+      </div>
 
-    window.addEventListener('load', function() {
-      currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+      <div class="field">
+        <label for="endDate">วันที่สิ้นสุด</label>
+        <input type="date" id="endDate">
+      </div>
+    </div>
 
-      if (!currentToken) {
-        showMessage('ไม่พบข้อมูลเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่', 'error');
-        document.getElementById('salesExportButton').disabled = true;
-      }
+    <div class="note">
+      รายงานยอดขาย ค่าใช้จ่าย และกำไรขาดทุนจะใช้ช่วงวันที่นี้
+      ส่วนรายงานสต็อกและต้นทุนอาหารจะแสดงข้อมูลปัจจุบัน
+    </div>
+  </div>
 
-      setDefaultDates();
-    });
+  <div class="panel">
+    <h2>เลือกรายงานที่ต้องการส่งออก</h2>
 
-    function setDefaultDates() {
-      const today = new Date();
-      const localToday = new Date(
-        today.getTime() - today.getTimezoneOffset() * 60000
-      ).toISOString().slice(0, 10);
+    <div class="reports">
 
-      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-      const localFirstDay = new Date(
-        firstDay.getTime() - firstDay.getTimezoneOffset() * 60000
-      ).toISOString().slice(0, 10);
+      <div class="report-card">
+        <h3>รายงานยอดขาย</h3>
+        <p>ยอดขาย รายการอาหาร จำนวนที่ขาย และยอดรวมตามช่วงวันที่</p>
+        <span class="status">พร้อมใช้งาน</span>
+        <button class="export-button" id="salesButton"
+          onclick="exportReport('sales', this)">ส่งออก Excel</button>
+      </div>
 
-      document.getElementById('startDate').value = localFirstDay;
-      document.getElementById('endDate').value = localToday;
+      <div class="report-card">
+        <h3>รายงานสต็อกสินค้า</h3>
+        <p>วัตถุดิบ ปริมาณคงเหลือ รายการสต็อกต่ำ และประวัติการเคลื่อนไหว</p>
+        <span class="status">พร้อมใช้งาน</span>
+        <button class="export-button" id="stockButton"
+          onclick="exportReport('stock', this)">ส่งออก Excel</button>
+      </div>
+
+      <div class="report-card">
+        <h3>รายงานต้นทุนอาหาร</h3>
+        <p>ต้นทุนวัตถุดิบ ต้นทุนต่อเมนู และสถานะความครบถ้วนของสูตร</p>
+        <span class="status">พร้อมใช้งาน</span>
+        <button class="export-button" id="costButton"
+          onclick="exportReport('cost', this)">ส่งออก Excel</button>
+      </div>
+
+      <div class="report-card">
+        <h3>รายงานค่าใช้จ่าย</h3>
+        <p>รายการค่าใช้จ่าย หมวดหมู่ ผู้ขาย และยอดรวมตามช่วงวันที่</p>
+        <span class="status">พร้อมใช้งาน</span>
+        <button class="export-button" id="expenseButton"
+          onclick="exportReport('expense', this)">ส่งออก Excel</button>
+      </div>
+
+      <div class="report-card">
+        <h3>รายงานกำไรและขาดทุน</h3>
+        <p>รายได้ ยอดคืนเงิน ต้นทุนอาหาร ค่าใช้จ่าย และกำไรสุทธิ</p>
+        <span class="status">พร้อมใช้งาน</span>
+        <button class="export-button" id="profitButton"
+          onclick="exportReport('profit', this)">ส่งออก Excel</button>
+      </div>
+
+    </div>
+
+    <div id="message" class="message"></div>
+  </div>
+
+</div>
+
+<script>
+  const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+  let currentToken = '';
+
+  window.addEventListener('load', function() {
+    currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+    setDefaultDates();
+
+    if (!currentToken) {
+      showMessage('ไม่พบข้อมูลเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่', 'error');
+      document.querySelectorAll('.export-button').forEach(function(btn) {
+        btn.disabled = true;
+      });
+    }
+  });
+
+  function setDefaultDates() {
+    const today = new Date();
+
+    const localToday = new Date(
+      today.getTime() - today.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    const firstDay = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      1
+    );
+
+    const localFirstDay = new Date(
+      firstDay.getTime() - firstDay.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    document.getElementById('startDate').value = localFirstDay;
+    document.getElementById('endDate').value = localToday;
+  }
+
+  function exportReport(type, button) {
+    if (!currentToken) {
+      showMessage('กรุณาเข้าสู่ระบบใหม่ก่อนส่งออกรายงาน', 'error');
+      return;
     }
 
-    function exportSalesReport() {
-      if (!currentToken) {
-        showMessage('กรุณาเข้าสู่ระบบใหม่ก่อนส่งออกรายงาน', 'error');
-        return;
-      }
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
 
-      const startDate = document.getElementById('startDate').value;
-      const endDate = document.getElementById('endDate').value;
-
+    if (type !== 'stock' && type !== 'cost') {
       if (!startDate || !endDate) {
-        showMessage('กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุด', 'error');
+        showMessage('กรุณาระบุวันที่เริ่มต้นและวันที่สิ้นสุด', 'error');
         return;
       }
 
       if (startDate > endDate) {
-        showMessage('วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด', 'error');
+        showMessage('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด', 'error');
         return;
       }
-
-      const button = document.getElementById('salesExportButton');
-      button.disabled = true;
-      button.textContent = 'กำลังสร้างไฟล์...';
-      showMessage('กำลังจัดเตรียมรายงานยอดขาย กรุณารอสักครู่', 'success');
-
-      const filters = {
-        startDate: startDate,
-        endDate: endDate
-      };
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          button.disabled = false;
-          button.textContent = 'ส่งออก Excel';
-
-          if (!result || !result.success) {
-            showMessage(
-              result && result.message
-                ? result.message
-                : 'ไม่สามารถสร้างรายงานได้',
-              'error'
-            );
-            return;
-          }
-
-          downloadExcelFile(result);
-        })
-        .withFailureHandler(function(error) {
-          button.disabled = false;
-          button.textContent = 'ส่งออก Excel';
-
-          showMessage(
-            error && error.message
-              ? error.message
-              : 'เกิดข้อผิดพลาดในการส่งออกรายงาน',
-            'error'
-          );
-        })
-        .exportSalesReportExcel(currentToken, filters);
     }
 
-    function downloadExcelFile(result) {
-      try {
-        if (!result.base64) {
-          showMessage('ไม่พบข้อมูลไฟล์ที่ส่งออก', 'error');
+    const filters = {
+      dateFrom: startDate,
+      dateTo: endDate
+    };
+
+    const functions = {
+      sales: 'exportSalesReportExcel',
+      stock: 'exportStockReportExcel',
+      cost: 'exportFoodCostReportExcel',
+      expense: 'exportExpenseReportExcel',
+      profit: 'exportProfitLossReportExcel'
+    };
+
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = 'กำลังสร้างไฟล์...';
+
+    showMessage('กำลังจัดเตรียมรายงาน กรุณารอสักครู่', 'success');
+
+    const runner = google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+        button.textContent = originalText;
+
+        if (!result || !result.success) {
+          showMessage(
+            result && result.message
+              ? result.message
+              : 'ไม่สามารถสร้างรายงานได้',
+            'error'
+          );
           return;
         }
 
-        const binary = atob(result.base64);
-        const bytes = new Uint8Array(binary.length);
+        downloadExcelFile(result);
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        button.textContent = originalText;
 
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
+        showMessage(
+          error && error.message
+            ? error.message
+            : 'เกิดข้อผิดพลาดในการส่งออกรายงาน',
+          'error'
+        );
+      });
 
-        const blob = new Blob([bytes], {
-          type: result.mimeType ||
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        });
+    runner[functions[type]](currentToken, filters);
+  }
 
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-
-        link.href = url;
-        link.download = result.fileName || 'SalesReport.xlsx';
-
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        URL.revokeObjectURL(url);
-
-        showMessage('ส่งออกรายงานยอดขายเรียบร้อยแล้ว', 'success');
-
-      } catch (error) {
-        showMessage('ไม่สามารถดาวน์โหลดไฟล์ได้: ' + error.message, 'error');
+  function downloadExcelFile(result) {
+    try {
+      if (!result.base64) {
+        showMessage('ไม่พบข้อมูลไฟล์ที่ส่งออก', 'error');
+        return;
       }
-    }
 
-    function showMessage(message, type) {
-      const element = document.getElementById('message');
-      element.textContent = message;
-      element.className = 'message ' + type;
-    }
+      const binary = atob(result.base64);
+      const bytes = new Uint8Array(binary.length);
 
-    function goBack() {
-      const appUrl = '<?!= ScriptApp.getService().getUrl() ?>';
-      window.top.location.href = appUrl;
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      const blob = new Blob([bytes], {
+        type: result.mimeType ||
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = result.fileName || 'E-Menu_Report.xlsx';
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(function() {
+        URL.revokeObjectURL(url);
+      }, 1000);
+
+      showMessage('สร้างและดาวน์โหลดรายงานเรียบร้อยแล้ว', 'success');
+
+    } catch (error) {
+      showMessage('ไม่สามารถดาวน์โหลดไฟล์ได้: ' + error.message, 'error');
     }
-  </script>
+  }
+
+  function showMessage(message, type) {
+    const element = document.getElementById('message');
+    element.textContent = message;
+    element.className = 'message ' + type;
+  }
+
+  function goBack() {
+    const appUrl = '<?!= ScriptApp.getService().getUrl() ?>';
+    window.top.location.href = appUrl;
+  }
+</script>
+
 </body>
 </html>
