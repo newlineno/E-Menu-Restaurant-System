@@ -5,7 +5,7 @@
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ส่งออกรายงาน</title>
+  <title>E-Menu — ส่งออกรายงาน</title>
 
   <style>
     * { box-sizing: border-box; }
@@ -13,7 +13,7 @@
     body {
       margin: 0;
       padding: 20px;
-      font-family: Arial, sans-serif;
+      font-family: Arial, Tahoma, sans-serif;
       background: #f5f6fa;
       color: #222;
     }
@@ -38,7 +38,13 @@
     }
 
     h1 { font-size: 24px; margin: 0; }
-    .subtitle { color: #666; margin-top: 7px; font-size: 14px; }
+    h2 { font-size: 18px; margin: 0 0 18px; }
+
+    .subtitle {
+      color: #666;
+      margin-top: 7px;
+      font-size: 14px;
+    }
 
     .panel {
       background: white;
@@ -48,7 +54,41 @@
       box-shadow: 0 2px 8px rgba(0,0,0,.04);
     }
 
-    .panel h2 { font-size: 18px; margin: 0 0 18px; }
+    .archive-panel {
+      border: 2px solid #d8e7f7;
+    }
+
+    .archive-description {
+      color: #667085;
+      font-size: 13px;
+      line-height: 1.7;
+      margin-bottom: 18px;
+    }
+
+    .archive-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px;
+      margin-bottom: 18px;
+    }
+
+    .archive-card {
+      padding: 16px;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+    }
+
+    .archive-card strong {
+      display: block;
+      margin-bottom: 7px;
+      color: #183153;
+    }
+
+    .archive-card span {
+      color: #667085;
+      font-size: 12px;
+      line-height: 1.5;
+    }
 
     .filters {
       display: grid;
@@ -72,6 +112,29 @@
       background: white;
     }
 
+    .primary-button,
+    .export-button {
+      width: 100%;
+      border: 0;
+      background: #1769aa;
+      color: white;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .primary-button {
+      background: #183153;
+      margin-top: 17px;
+    }
+
+    button:disabled {
+      background: #aaa;
+      cursor: wait;
+    }
+
     .reports {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -85,7 +148,10 @@
       background: white;
     }
 
-    .report-card h3 { margin: 0 0 8px; font-size: 16px; }
+    .report-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
 
     .report-card p {
       margin: 0 0 14px;
@@ -105,29 +171,14 @@
       margin-bottom: 12px;
     }
 
-    .export-button {
-      width: 100%;
-      border: 0;
-      background: #1769aa;
-      color: white;
-      padding: 11px;
-      border-radius: 8px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    .export-button:disabled {
-      background: #aaa;
-      cursor: wait;
-    }
-
     .message {
       display: none;
       margin-top: 15px;
-      padding: 12px;
+      padding: 13px;
       border-radius: 8px;
-      font-size: 14px;
-      line-height: 1.5;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
     }
 
     .message.error {
@@ -142,18 +193,69 @@
       color: #26733a;
     }
 
+    .message.info {
+      display: block;
+      background: #edf4fc;
+      color: #285b8d;
+    }
+
+    .result-card {
+      display: none;
+      margin-top: 18px;
+      padding: 17px;
+      border: 1px solid #cfe6d5;
+      border-radius: 10px;
+      background: #f3fbf5;
+    }
+
+    .result-card h3 {
+      margin: 0 0 12px;
+      color: #24623a;
+      font-size: 16px;
+    }
+
+    .file-link {
+      display: block;
+      padding: 12px;
+      margin-top: 9px;
+      background: white;
+      border: 1px solid #dce8df;
+      border-radius: 8px;
+      color: #1769aa;
+      text-decoration: none;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .file-link:hover {
+      background: #edf7f0;
+    }
+
     .note {
       color: #777;
       font-size: 12px;
       margin-top: 16px;
-      line-height: 1.5;
+      line-height: 1.7;
+    }
+
+    .warning {
+      padding: 13px;
+      background: #fff7e6;
+      border: 1px solid #f0d9a8;
+      color: #76551c;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.7;
+      margin-top: 15px;
     }
 
     @media (max-width: 650px) {
       body { padding: 12px; }
       h1 { font-size: 20px; }
       .panel { padding: 16px; }
-      .filters, .reports { grid-template-columns: 1fr; }
+      .filters, .reports, .archive-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -162,15 +264,115 @@
 <div class="container">
 
   <div class="header">
-    <button class="back-button" onclick="goBack()">← กลับหน้าหลัก</button>
+    <button class="back-button" onclick="goBack()">
+      ← กลับหน้าหลัก
+    </button>
+
     <div>
       <h1>ส่งออกรายงาน</h1>
-      <div class="subtitle">จัดเตรียมและดาวน์โหลดรายงานของร้านอาหาร</div>
+      <div class="subtitle">
+        จัดเตรียมรายงานและสำรองข้อมูลของร้านอาหาร
+      </div>
     </div>
   </div>
 
+
+  <!-- MONTHLY ARCHIVE -->
+  <div class="panel archive-panel">
+
+    <h2>สำรองข้อมูลรายเดือน</h2>
+
+    <div class="archive-description">
+      สร้างไฟล์สำรองข้อมูลของร้านอาหารรวมทุกสาขา
+      โดยสร้าง Excel และ PDF อย่างละหนึ่งไฟล์ต่อเดือน
+      เพื่อเก็บสถิติและข้อมูลเชิงลึกสำหรับเปรียบเทียบผลประกอบการ
+    </div>
+
+    <div class="archive-grid">
+      <div class="archive-card">
+        <strong>Excel — Monthly Archive</strong>
+        <span>
+          รวมยอดขาย ต้นทุน สต็อก ค่าใช้จ่าย
+          กำไรขาดทุน เมนูขายดี และสถิติแต่ละสาขา
+        </span>
+      </div>
+
+      <div class="archive-card">
+        <strong>PDF — Management Report</strong>
+        <span>
+          สรุปผลประกอบการสำหรับผู้บริหาร
+          พร้อมกราฟและข้อมูลเปรียบเทียบ
+        </span>
+      </div>
+    </div>
+
+    <div class="filters">
+
+      <div class="field">
+        <label for="archiveMonth">เดือนที่ต้องการสำรอง</label>
+        <input type="month" id="archiveMonth">
+      </div>
+
+      <div class="field">
+        <label>ขอบเขตข้อมูล</label>
+        <input
+          type="text"
+          value="รวมทุกสาขาของร้าน"
+          readonly
+        >
+      </div>
+
+    </div>
+
+    <button
+      class="primary-button"
+      id="archiveButton"
+      onclick="generateMonthlyArchive()"
+    >
+      สร้างไฟล์สำรอง Excel + PDF
+    </button>
+
+    <div id="archiveMessage" class="message"></div>
+
+    <div id="archiveResult" class="result-card">
+      <h3>ไฟล์สำรองที่สร้างเสร็จแล้ว</h3>
+
+      <div id="archivePeriod"></div>
+
+      <a
+        id="excelLink"
+        class="file-link"
+        target="_blank"
+        rel="noopener"
+      >
+        เปิดไฟล์ Excel
+      </a>
+
+      <a
+        id="pdfLink"
+        class="file-link"
+        target="_blank"
+        rel="noopener"
+      >
+        เปิดไฟล์ PDF
+      </a>
+
+      <div class="note" id="verificationText"></div>
+    </div>
+
+    <div class="warning">
+      สำคัญ: การสร้างไฟล์สำรองยังไม่ใช่การอนุมัติลบข้อมูล
+      ระบบจะต้องตรวจสอบความครบถ้วนของข้อมูลและความถูกต้องของไฟล์
+      รวมถึงการทดสอบกู้คืน ก่อนเปิดใช้งานการล้างข้อมูลย้อนหลัง 3 เดือน
+    </div>
+
+  </div>
+
+
+  <!-- EXISTING REPORTS -->
   <div class="panel">
-    <h2>กำหนดช่วงเวลารายงาน</h2>
+
+    <h2>ส่งออกรายงานทั่วไป</h2>
 
     <div class="filters">
       <div class="field">
@@ -185,12 +387,16 @@
     </div>
 
     <div class="note">
-      รายงานยอดขาย ค่าใช้จ่าย และกำไรขาดทุนจะใช้ช่วงวันที่นี้
-      ส่วนรายงานสต็อกและต้นทุนอาหารจะแสดงข้อมูลปัจจุบัน
+      รายงานยอดขาย ค่าใช้จ่าย และกำไรขาดทุน
+      จะใช้ช่วงวันที่ที่เลือก
+      ส่วนรายงานสต็อกและต้นทุนอาหารจะแสดงข้อมูลตามระบบรายงานเดิม
     </div>
+
   </div>
 
+
   <div class="panel">
+
     <h2>เลือกรายงานที่ต้องการส่งออก</h2>
 
     <div class="reports">
@@ -199,64 +405,105 @@
         <h3>รายงานยอดขาย</h3>
         <p>ยอดขาย รายการอาหาร จำนวนที่ขาย และยอดรวมตามช่วงวันที่</p>
         <span class="status">พร้อมใช้งาน</span>
-        <button class="export-button" id="salesButton"
-          onclick="exportReport('sales', this)">ส่งออก Excel</button>
+        <button class="export-button"
+          onclick="exportReport('sales', this)">
+          ส่งออก Excel
+        </button>
       </div>
 
       <div class="report-card">
         <h3>รายงานสต็อกสินค้า</h3>
         <p>วัตถุดิบ ปริมาณคงเหลือ รายการสต็อกต่ำ และประวัติการเคลื่อนไหว</p>
         <span class="status">พร้อมใช้งาน</span>
-        <button class="export-button" id="stockButton"
-          onclick="exportReport('stock', this)">ส่งออก Excel</button>
+        <button class="export-button"
+          onclick="exportReport('stock', this)">
+          ส่งออก Excel
+        </button>
       </div>
 
       <div class="report-card">
         <h3>รายงานต้นทุนอาหาร</h3>
         <p>ต้นทุนวัตถุดิบ ต้นทุนต่อเมนู และสถานะความครบถ้วนของสูตร</p>
         <span class="status">พร้อมใช้งาน</span>
-        <button class="export-button" id="costButton"
-          onclick="exportReport('cost', this)">ส่งออก Excel</button>
+        <button class="export-button"
+          onclick="exportReport('cost', this)">
+          ส่งออก Excel
+        </button>
       </div>
 
       <div class="report-card">
         <h3>รายงานค่าใช้จ่าย</h3>
         <p>รายการค่าใช้จ่าย หมวดหมู่ ผู้ขาย และยอดรวมตามช่วงวันที่</p>
         <span class="status">พร้อมใช้งาน</span>
-        <button class="export-button" id="expenseButton"
-          onclick="exportReport('expense', this)">ส่งออก Excel</button>
+        <button class="export-button"
+          onclick="exportReport('expense', this)">
+          ส่งออก Excel
+        </button>
       </div>
 
       <div class="report-card">
         <h3>รายงานกำไรและขาดทุน</h3>
         <p>รายได้ ยอดคืนเงิน ต้นทุนอาหาร ค่าใช้จ่าย และกำไรสุทธิ</p>
         <span class="status">พร้อมใช้งาน</span>
-        <button class="export-button" id="profitButton"
-          onclick="exportReport('profit', this)">ส่งออก Excel</button>
+        <button class="export-button"
+          onclick="exportReport('profit', this)">
+          ส่งออก Excel
+        </button>
       </div>
 
     </div>
 
     <div id="message" class="message"></div>
+
   </div>
 
 </div>
 
+
 <script>
   const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+
   let currentToken = '';
+  let isGeneratingArchive = false;
 
   window.addEventListener('load', function() {
-    currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+    const hashParams = new URLSearchParams(
+      window.location.hash.substring(1)
+    );
+
+    const tokenFromUrl = hashParams.get('session') || '';
+
+    currentToken = tokenFromUrl ||
+      sessionStorage.getItem(SESSION_KEY) || '';
+
+    if (tokenFromUrl) {
+      sessionStorage.setItem(SESSION_KEY, tokenFromUrl);
+
+      window.history.replaceState(
+        null,
+        document.title,
+        window.location.pathname + window.location.search
+      );
+    }
+
     setDefaultDates();
+    setDefaultArchiveMonth();
 
     if (!currentToken) {
-      showMessage('ไม่พบข้อมูลเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่', 'error');
+      showMessage(
+        'ไม่พบข้อมูลเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่',
+        'error'
+      );
+
       document.querySelectorAll('.export-button').forEach(function(btn) {
         btn.disabled = true;
       });
+
+      document.getElementById('archiveButton').disabled = true;
     }
   });
+
 
   function setDefaultDates() {
     const today = new Date();
@@ -279,9 +526,179 @@
     document.getElementById('endDate').value = localToday;
   }
 
-  function exportReport(type, button) {
+
+  function setDefaultArchiveMonth() {
+    const today = new Date();
+
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+
+    document.getElementById('archiveMonth').value =
+      today.getFullYear() + '-' + month;
+  }
+
+
+  /**
+   * MONTHLY ARCHIVE
+   */
+  function generateMonthlyArchive() {
+
     if (!currentToken) {
-      showMessage('กรุณาเข้าสู่ระบบใหม่ก่อนส่งออกรายงาน', 'error');
+      showArchiveMessage(
+        'กรุณาเข้าสู่ระบบใหม่ก่อนสร้างไฟล์สำรอง',
+        'error'
+      );
+      return;
+    }
+
+    if (isGeneratingArchive) return;
+
+    const period = document.getElementById('archiveMonth').value;
+
+    if (!period || !/^\d{4}-\d{2}$/.test(period)) {
+      showArchiveMessage(
+        'กรุณาเลือกเดือนที่ต้องการสำรอง',
+        'error'
+      );
+      return;
+    }
+
+    const parts = period.split('-');
+
+    const filters = {
+      year: Number(parts[0]),
+      month: Number(parts[1])
+    };
+
+    const button = document.getElementById('archiveButton');
+
+    isGeneratingArchive = true;
+    button.disabled = true;
+    button.textContent = 'กำลังสร้างไฟล์ Excel และ PDF...';
+
+    document.getElementById('archiveResult').style.display = 'none';
+
+    showArchiveMessage(
+      'กำลังรวบรวมข้อมูลทุกสาขาและจัดทำไฟล์สำรอง กรุณารอสักครู่',
+      'info'
+    );
+
+    google.script.run
+
+      .withSuccessHandler(function(result) {
+
+        isGeneratingArchive = false;
+        button.disabled = false;
+        button.textContent = 'สร้างไฟล์สำรอง Excel + PDF';
+
+        if (!result || result.success !== true) {
+          showArchiveMessage(
+            result && result.message
+              ? result.message
+              : 'ไม่สามารถสร้างไฟล์สำรองได้',
+            'error'
+          );
+          return;
+        }
+
+        if (
+          !result.excel ||
+          !result.pdf ||
+          !result.verification ||
+          result.verification.success !== true
+        ) {
+          showArchiveMessage(
+            'ไฟล์สำรองยังไม่ผ่านการตรวจสอบ ห้ามนำไปอนุมัติล้างข้อมูล',
+            'error'
+          );
+          return;
+        }
+
+        renderArchiveResult(result);
+
+        showArchiveMessage(
+          'สร้างและตรวจสอบไฟล์สำรองทั้งสองรูปแบบเรียบร้อยแล้ว',
+          'success'
+        );
+
+      })
+
+      .withFailureHandler(function(error) {
+
+        isGeneratingArchive = false;
+        button.disabled = false;
+        button.textContent = 'สร้างไฟล์สำรอง Excel + PDF';
+
+        showArchiveMessage(
+          error && error.message
+            ? error.message
+            : 'เกิดข้อผิดพลาดในการสร้างไฟล์สำรอง',
+          'error'
+        );
+
+      })
+
+      .generateMonthlyBusinessArchive(currentToken, filters);
+  }
+
+
+  function renderArchiveResult(result) {
+
+    document.getElementById('archiveResult').style.display = 'block';
+
+    document.getElementById('archivePeriod').textContent =
+      'รอบรายงาน: ' + result.period;
+
+    const excel = document.getElementById('excelLink');
+    excel.href = result.excel.url;
+    excel.textContent =
+      'เปิด Excel: ' + result.excel.fileName +
+      ' (' + formatBytes(result.excel.sizeBytes) + ')';
+
+    const pdf = document.getElementById('pdfLink');
+    pdf.href = result.pdf.url;
+    pdf.textContent =
+      'เปิด PDF: ' + result.pdf.fileName +
+      ' (' + formatBytes(result.pdf.sizeBytes) + ')';
+
+    document.getElementById('verificationText').textContent =
+      'ผลตรวจสอบ: ' +
+      (result.verification.message || 'ผ่าน') +
+      ' | ยังไม่มีการลบข้อมูลต้นทาง';
+  }
+
+
+  function formatBytes(bytes) {
+
+    bytes = Number(bytes || 0);
+
+    if (bytes < 1024) return bytes + ' B';
+
+    if (bytes < 1024 * 1024) {
+      return (bytes / 1024).toFixed(2) + ' KB';
+    }
+
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+
+  function showArchiveMessage(message, type) {
+    const element = document.getElementById('archiveMessage');
+
+    element.textContent = message;
+    element.className = 'message ' + type;
+  }
+
+
+  /**
+   * EXISTING REPORT EXPORTS
+   */
+  function exportReport(type, button) {
+
+    if (!currentToken) {
+      showMessage(
+        'กรุณาเข้าสู่ระบบใหม่ก่อนส่งออกรายงาน',
+        'error'
+      );
       return;
     }
 
@@ -289,13 +706,20 @@
     const endDate = document.getElementById('endDate').value;
 
     if (type !== 'stock' && type !== 'cost') {
+
       if (!startDate || !endDate) {
-        showMessage('กรุณาระบุวันที่เริ่มต้นและวันที่สิ้นสุด', 'error');
+        showMessage(
+          'กรุณาระบุวันที่เริ่มต้นและวันที่สิ้นสุด',
+          'error'
+        );
         return;
       }
 
       if (startDate > endDate) {
-        showMessage('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด', 'error');
+        showMessage(
+          'วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด',
+          'error'
+        );
         return;
       }
     }
@@ -314,13 +738,19 @@
     };
 
     const originalText = button.textContent;
+
     button.disabled = true;
     button.textContent = 'กำลังสร้างไฟล์...';
 
-    showMessage('กำลังจัดเตรียมรายงาน กรุณารอสักครู่', 'success');
+    showMessage(
+      'กำลังจัดเตรียมรายงาน กรุณารอสักครู่',
+      'success'
+    );
 
     const runner = google.script.run
+
       .withSuccessHandler(function(result) {
+
         button.disabled = false;
         button.textContent = originalText;
 
@@ -335,8 +765,11 @@
         }
 
         downloadExcelFile(result);
+
       })
+
       .withFailureHandler(function(error) {
+
         button.disabled = false;
         button.textContent = originalText;
 
@@ -346,13 +779,17 @@
             : 'เกิดข้อผิดพลาดในการส่งออกรายงาน',
           'error'
         );
+
       });
 
     runner[functions[type]](currentToken, filters);
   }
 
+
   function downloadExcelFile(result) {
+
     try {
+
       if (!result.base64) {
         showMessage('ไม่พบข้อมูลไฟล์ที่ส่งออก', 'error');
         return;
@@ -384,24 +821,35 @@
         URL.revokeObjectURL(url);
       }, 1000);
 
-      showMessage('สร้างและดาวน์โหลดรายงานเรียบร้อยแล้ว', 'success');
+      showMessage(
+        'สร้างและดาวน์โหลดรายงานเรียบร้อยแล้ว',
+        'success'
+      );
 
     } catch (error) {
-      showMessage('ไม่สามารถดาวน์โหลดไฟล์ได้: ' + error.message, 'error');
+
+      showMessage(
+        'ไม่สามารถดาวน์โหลดไฟล์ได้: ' + error.message,
+        'error'
+      );
+
     }
   }
 
+
   function showMessage(message, type) {
     const element = document.getElementById('message');
+
     element.textContent = message;
     element.className = 'message ' + type;
   }
 
+
   function goBack() {
-    const appUrl = '<?!= ScriptApp.getService().getUrl() ?>';
+    const appUrl = '<?!= APP_URL ?>';
     window.top.location.href = appUrl;
   }
-</script>
 
+</script>
 </body>
 </html>
