@@ -1,7 +1,7 @@
 
 /**
  * E-MENU — MONTHLY BUSINESS ARCHIVE
- * Version 1.0
+ * Version 1.1
  *
  * One restaurant-wide archive per month:
  * - One Excel workbook
@@ -72,6 +72,11 @@ function generateMonthlyBusinessArchive(token, filters) {
     dateFrom,
     dateTo
   );
+
+  // ตรวจสอบประวัติสำรองก่อนเริ่มสร้างไฟล์
+  if (!ss.getSheetByName('BackupHistory')) {
+    throw new Error('ไม่พบชีต BackupHistory ไม่สามารถยืนยันประวัติสำรองได้');
+  }
 
   const timestamp = Utilities.formatDate(
     new Date(),
@@ -236,6 +241,31 @@ function monthlyArchiveCollectData_(
   const movements = read('StockMovements');
   const ingredients = read('Ingredients');
 
+  // Required sources must exist.
+  // Empty sheets are allowed, missing sheets are not.
+  const requiredSheets = [
+    'Branches',
+    'Orders',
+    'OrderItems',
+    'Payments',
+    'Refunds',
+    'PaymentMethods',
+    'Expenses',
+    'StockMovements',
+    'Ingredients'
+  ];
+
+  const missingRequired = requiredSheets.filter(function(name) {
+    return missing.indexOf(name) !== -1;
+  });
+
+  if (missingRequired.length) {
+    throw new Error(
+      'ไม่สามารถสร้างรายงานได้ เนื่องจากไม่พบชีตที่จำเป็น: ' +
+      missingRequired.join(', ')
+    );
+  }
+
   const methodMap = {};
 
   methods.forEach(function(method) {
@@ -280,6 +310,7 @@ function monthlyArchiveCollectData_(
     orderTypes: {},
     expenseCategories: {},
     stockMovements: {},
+
     refunds: {
       count: 0,
       amount: 0
@@ -612,6 +643,7 @@ function monthlyArchiveCollectData_(
 
   result.paymentMethods = Object.values(result.paymentMethods);
   result.orderTypes = Object.values(result.orderTypes);
+
   result.expenseCategories = Object.keys(result.expenseCategories)
     .map(function(key) {
       return {
@@ -1002,9 +1034,14 @@ function monthlyArchiveGetFolder_(restaurantId) {
 
 /**
  * VERIFY FILES AFTER SAVING.
+ * ตรวจสอบไฟล์จาก Google Drive หลังบันทึกจริง
  */
 function monthlyArchiveVerifyFiles_(excelFile, pdfFile) {
   try {
+    if (!excelFile || !pdfFile) {
+      throw new Error('ไม่พบไฟล์ Excel หรือ PDF');
+    }
+
     const excel = DriveApp.getFileById(excelFile.getId());
     const pdf = DriveApp.getFileById(pdfFile.getId());
 
@@ -1012,23 +1049,54 @@ function monthlyArchiveVerifyFiles_(excelFile, pdfFile) {
       throw new Error('พบไฟล์ที่อยู่ในถังขยะ');
     }
 
-    if (excel.getSize() <= 0 || pdf.getSize() <= 0) {
-      throw new Error('ไฟล์มีขนาดเป็นศูนย์');
+    const excelBlob = excel.getBlob();
+    const pdfBlob = pdf.getBlob();
+
+    const excelBytes = excelBlob.getBytes();
+    const pdfBytes = pdfBlob.getBytes();
+
+    if (excelBytes.length < 100 || pdfBytes.length < 100) {
+      throw new Error('ไฟล์มีขนาดเล็กผิดปกติหรือไม่มีข้อมูล');
     }
 
-    const excelBytes = excel.getBlob().getBytes();
-    const pdfBytes = pdf.getBlob().getBytes();
-
-    // XLSX is a ZIP container.
     if (
-      excelBytes.length < 4 ||
+      excel.getMimeType() !==
+      MONTHLY_ARCHIVE_CONFIG.XLSX_MIME
+    ) {
+      throw new Error('ชนิดไฟล์ Excel ไม่ตรงกับ XLSX');
+    }
+
+    // XLSX ZIP signature.
+    if (
       excelBytes[0] !== 80 ||
       excelBytes[1] !== 75
     ) {
-      throw new Error('ไฟล์ Excel ไม่ใช่รูปแบบ XLSX ที่ถูกต้อง');
+      throw new Error('ไฟล์ Excel ไม่มี ZIP signature ที่ถูกต้อง');
     }
 
-    // PDF starts with %PDF.
+    // ตรวจโครงสร้าง XLSX ภายในด้วยการแตก ZIP
+    const entries = Utilities.unzip(excelBlob);
+
+    const entryNames = entries.map(function(entry) {
+      return entry.getName();
+    });
+
+    const requiredParts = [
+      '[Content_Types].xml',
+      'xl/workbook.xml'
+    ];
+
+    const missingParts = requiredParts.filter(function(name) {
+      return entryNames.indexOf(name) === -1;
+    });
+
+    if (missingParts.length) {
+      throw new Error(
+        'โครงสร้าง XLSX ไม่ครบ: ' + missingParts.join(', ')
+      );
+    }
+
+    // PDF header.
     const pdfHeader = String.fromCharCode(
       pdfBytes[0],
       pdfBytes[1],
@@ -1037,19 +1105,55 @@ function monthlyArchiveVerifyFiles_(excelFile, pdfFile) {
     );
 
     if (pdfHeader !== '%PDF') {
-      throw new Error('ไฟล์ PDF มีรูปแบบไม่ถูกต้อง');
+      throw new Error('ไฟล์ PDF ไม่มี PDF header ที่ถูกต้อง');
+    }
+
+    // PDF EOF marker.
+    const pdfTail = String.fromCharCode.apply(
+      null,
+      pdfBytes.slice(-1024)
+    );
+
+    if (pdfTail.indexOf('%%EOF') === -1) {
+      throw new Error('ไฟล์ PDF ไม่มี EOF marker');
+    }
+
+    // Read saved files back from Drive.
+    const excelReadBack = DriveApp
+      .getFileById(excel.getId())
+      .getBlob()
+      .getBytes();
+
+    const pdfReadBack = DriveApp
+      .getFileById(pdf.getId())
+      .getBlob()
+      .getBytes();
+
+    if (
+      excelReadBack.length !== excelBytes.length ||
+      pdfReadBack.length !== pdfBytes.length
+    ) {
+      throw new Error(
+        'ขนาดไฟล์หลังอ่านกลับไม่ตรงกับไฟล์ที่บันทึก'
+      );
     }
 
     return {
       success: true,
       excelVerified: true,
       pdfVerified: true,
-      message: 'ไฟล์ทั้งสองถูกบันทึกและตรวจสอบรูปแบบแล้ว'
+      excelSizeBytes: excelReadBack.length,
+      pdfSizeBytes: pdfReadBack.length,
+      workbookParts: entryNames.length,
+      message:
+        'ตรวจสอบไฟล์ที่บันทึกใน Drive และโครงสร้างไฟล์เบื้องต้นสำเร็จ'
     };
 
   } catch (error) {
     return {
       success: false,
+      excelVerified: false,
+      pdfVerified: false,
       message: error.message
     };
   }
@@ -1073,9 +1177,15 @@ function monthlyArchiveWriteHistory_(
     throw new Error('ไม่พบชีต BackupHistory');
   }
 
+  if (sheet.getLastColumn() < 1) {
+    throw new Error('ชีต BackupHistory ไม่มีหัวคอลัมน์');
+  }
+
   const headers = sheet.getRange(
     1, 1, 1, sheet.getLastColumn()
-  ).getValues()[0].map(String);
+  ).getValues()[0].map(function(value) {
+    return String(value || '').trim();
+  });
 
   const record = {
     backup_id: Utilities.getUuid(),
@@ -1101,6 +1211,8 @@ function monthlyArchiveWriteHistory_(
   });
 
   sheet.appendRow(row);
+
+  SpreadsheetApp.flush();
 }
 
 
@@ -1115,11 +1227,16 @@ function monthlyArchiveReadSheet_(ss, name, missing) {
     return [];
   }
 
-  if (sheet.getLastRow() < 2 || sheet.getLastColumn() < 1) {
+  if (sheet.getLastColumn() < 1) {
+    return [];
+  }
+
+  if (sheet.getLastRow() < 2) {
     return [];
   }
 
   const values = sheet.getDataRange().getValues();
+
   const headers = values[0].map(function(value) {
     return String(value || '').trim();
   });
@@ -1128,7 +1245,9 @@ function monthlyArchiveReadSheet_(ss, name, missing) {
     const obj = {};
 
     headers.forEach(function(header, index) {
-      if (header) obj[header] = row[index];
+      if (header) {
+        obj[header] = row[index];
+      }
     });
 
     return obj;
