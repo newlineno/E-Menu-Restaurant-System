@@ -1,7 +1,8 @@
 
 /**
  * E-MENU — WEB APP ENTRY
- * Sales Report Integration
+ * Main Page Router
+ * Version: 1.0.1
  */
 
 function doGet(e) {
@@ -12,6 +13,7 @@ function doGet(e) {
   let fileName = 'Login';
   let title = 'E-Menu — เข้าสู่ระบบ';
 
+  // Restaurant Management
   if (page === 'restaurant') {
     fileName = 'RestaurantProfilePage';
     title = 'E-Menu — ข้อมูลร้านอาหาร';
@@ -32,6 +34,7 @@ function doGet(e) {
     fileName = 'MenuOptionsPage';
     title = 'E-Menu — ตัวเลือกและการตั้งค่าสาขา';
 
+  // Inventory Management
   } else if (page === 'ingredients') {
     fileName = 'IngredientManagementPage';
     title = 'E-Menu — จัดการวัตถุดิบ';
@@ -44,6 +47,7 @@ function doGet(e) {
     fileName = 'RecipeManagementPage';
     title = 'E-Menu — จัดการสูตรอาหาร';
 
+  // Order Management
   } else if (page === 'orders') {
     fileName = 'OrderManagementPage';
     title = 'E-Menu — รายการสั่งอาหาร';
@@ -56,10 +60,12 @@ function doGet(e) {
     fileName = 'KitchenCancellationReviewPage';
     title = 'E-Menu — อนุมัติยกเลิกออเดอร์';
 
+  // Table Management
   } else if (page === 'tables') {
     fileName = 'TableManagementPage';
     title = 'E-Menu — จัดการโต๊ะ';
 
+  // Payment Management
   } else if (page === 'cashier') {
     fileName = 'CashierPage';
     title = 'E-Menu — แคชเชียร์และคิดเงิน';
@@ -68,10 +74,7 @@ function doGet(e) {
     fileName = 'CashierPaymentHistoryPage';
     title = 'E-Menu — ประวัติการชำระเงิน';
 
-  } else if (page === 'sales-report') {
-    fileName = 'SalesReportPage';
-    title = 'E-Menu — รายงานยอดขาย';
-
+  // Reports
   } else if (page === 'sales-report') {
     fileName = 'SalesReportPage';
     title = 'E-Menu — รายงานยอดขาย';
@@ -79,8 +82,6 @@ function doGet(e) {
   } else if (page === 'export-reports') {
     fileName = 'ExportReportsPage';
     title = 'E-Menu — ส่งออกรายงาน';
-
-  } else if (page === 'cost-report') {
 
   } else if (page === 'cost-report') {
     fileName = 'RecipeCostReportPage';
@@ -94,19 +95,24 @@ function doGet(e) {
     fileName = 'ExpenseManagementPage';
     title = 'E-Menu — จัดการค่าใช้จ่าย';
 
+  // Customer
   } else if (page === 'customer') {
     fileName = 'CustomerPage';
     title = 'E-Menu — ยินดีต้อนรับ';
   }
 
+  // Create HTML template
   const template = HtmlService.createTemplateFromFile(fileName);
 
+  // Application URL
   template.APP_URL = ScriptApp.getService().getUrl();
 
+  // Customer token
   template.CUSTOMER_TOKEN = e && e.parameter
     ? String(e.parameter.token || '').trim()
     : '';
 
+  // Render page
   return template
     .evaluate()
     .setTitle(title)
