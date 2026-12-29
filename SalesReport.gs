@@ -947,3 +947,278 @@ function salesReportRound_(value) {
     (Number(value || 0) + Number.EPSILON) * 100
   ) / 100;
 }
+
+
+/**
+ * EXPORT SALES REPORT TO EXCEL (.xlsx)
+ * ใช้ข้อมูลจาก getSalesReportData เดิม
+ * และใช้ตัวกรองเดียวกับหน้ารายงาน
+ */
+function exportSalesReportExcel(token, filters) {
+
+  // ตรวจสิทธิ์และดึงข้อมูลผ่าน API รายงานเดิม
+  const report = getSalesReportData(token, filters);
+
+  if (!report || report.success !== true) {
+    throw new Error('ไม่สามารถสร้างรายงาน Excel ได้');
+  }
+
+  const temp = SpreadsheetApp.create(
+    'TEMP_SALES_REPORT_' +
+    Utilities.formatDate(
+      new Date(),
+      'Asia/Bangkok',
+      'yyyyMMdd_HHmmss'
+    )
+  );
+
+  try {
+
+    const summary = report.summary || {};
+
+    // Sheet 1: Summary
+    const summarySheet = temp.getSheets()[0];
+    summarySheet.setName('สรุปยอดขาย');
+
+    const summaryRows = [
+      ['รายงานยอดขาย E-MENU'],
+      ['วันที่เริ่มต้น', report.period.dateFrom],
+      ['วันที่สิ้นสุด', report.period.dateTo],
+      ['ประเภทออเดอร์', filters.orderType || 'ALL'],
+      [],
+      ['รายการ', 'จำนวนเงิน / จำนวน'],
+      ['ยอดรับชำระ', summary.totalSales],
+      ['ยอดคืนเงิน', summary.totalRefunds],
+      ['ยอดขายสุทธิ', summary.netSales],
+      ['ส่วนลดรวม', summary.discountTotal],
+      ['จำนวนออเดอร์', summary.totalOrders],
+      ['ออเดอร์ยกเลิก', summary.cancelledOrders],
+      ['จำนวนบิลที่ชำระ', summary.paidOrderCount],
+      ['จำนวนครั้งที่ชำระ', summary.paymentCount],
+      ['จำนวนครั้งคืนเงิน', summary.refundCount],
+      ['จำนวนอาหารที่ขาย', summary.totalItemsSold],
+      ['ยอดเฉลี่ยต่อบิล', summary.averageBill],
+      ['เมนูไม่มียอดขาย', summary.unsoldMenuCount]
+    ];
+
+    salesExportWriteSheet_(
+      summarySheet,
+      summaryRows,
+      [280, 180]
+    );
+
+    // Sheet 2: Daily Sales
+    const dailySheet = temp.insertSheet('ยอดขายรายวัน');
+
+    salesExportWriteSheet_(
+      dailySheet,
+      [
+        ['วันที่', 'จำนวนออเดอร์', 'ยอดรับชำระ', 'คืนเงิน', 'ยอดสุทธิ']
+      ].concat(
+        (report.daily || []).map(function(row) {
+          return [
+            row.date,
+            row.orders,
+            row.sales,
+            row.refunds,
+            row.netSales
+          ];
+        })
+      ),
+      [120, 130, 150, 150, 150]
+    );
+
+    // Sheet 3: Order Types
+    const typeSheet = temp.insertSheet('ประเภทออเดอร์');
+
+    salesExportWriteSheet_(
+      typeSheet,
+      [
+        ['ประเภทออเดอร์', 'จำนวนบิล', 'ยอดขาย', 'คืนเงิน', 'ยอดสุทธิ']
+      ].concat(
+        (report.orderTypes || []).map(function(row) {
+          return [
+            row.name,
+            row.orderCount,
+            row.sales,
+            row.refunds,
+            row.netSales
+          ];
+        })
+      ),
+      [180, 120, 150, 150, 150]
+    );
+
+    // Sheet 4: Payment Methods
+    const paymentSheet = temp.insertSheet('วิธีชำระเงิน');
+
+    salesExportWriteSheet_(
+      paymentSheet,
+      [
+        ['วิธีชำระเงิน', 'จำนวนครั้ง', 'ยอดเงิน']
+      ].concat(
+        (report.paymentMethods || []).map(function(row) {
+          return [
+            row.name,
+            row.count,
+            row.amount
+          ];
+        })
+      ),
+      [200, 120, 160]
+    );
+
+    // Sheet 5: Top Menus
+    const topSheet = temp.insertSheet('เมนูขายดี');
+
+    salesExportWriteSheet_(
+      topSheet,
+      [
+        ['ชื่อเมนู', 'จำนวนที่ขาย', 'ยอดขาย']
+      ].concat(
+        (report.topMenus || []).map(function(row) {
+          return [
+            row.menuName,
+            row.quantity,
+            row.sales
+          ];
+        })
+      ),
+      [250, 130, 150]
+    );
+
+    // Sheet 6: Least Menus
+    const leastSheet = temp.insertSheet('เมนูขายน้อย');
+
+    salesExportWriteSheet_(
+      leastSheet,
+      [
+        ['ชื่อเมนู', 'จำนวนที่ขาย', 'ยอดขาย']
+      ].concat(
+        (report.leastMenus || []).map(function(row) {
+          return [
+            row.menuName,
+            row.quantity,
+            row.sales
+          ];
+        })
+      ),
+      [250, 130, 150]
+    );
+
+    // Sheet 7: Busiest Hours
+    const hourSheet = temp.insertSheet('ช่วงเวลาขาย');
+
+    salesExportWriteSheet_(
+      hourSheet,
+      [
+        ['ช่วงเวลา', 'จำนวนออเดอร์']
+      ].concat(
+        (report.busiestHours || []).map(function(row) {
+          return [
+            row.hour,
+            row.orders
+          ];
+        })
+      ),
+      [150, 150]
+    );
+
+    SpreadsheetApp.flush();
+
+    // Export as XLSX
+    const url =
+      'https://docs.google.com/spreadsheets/d/' +
+      temp.getId() +
+      '/export?format=xlsx';
+
+    const response = UrlFetchApp.fetch(url, {
+      method: 'get',
+      headers: {
+        Authorization: 'Bearer ' + ScriptApp.getOAuthToken()
+      },
+      muteHttpExceptions: true
+    });
+
+    if (response.getResponseCode() !== 200) {
+      throw new Error(
+        'ไม่สามารถสร้างไฟล์ Excel ได้ HTTP ' +
+        response.getResponseCode()
+      );
+    }
+
+    const fileName =
+      'Sales_Report_' +
+      report.period.dateFrom +
+      '_to_' +
+      report.period.dateTo +
+      '.xlsx';
+
+    const blob = response.getBlob()
+      .setName(fileName);
+
+    return {
+      success: true,
+      fileName: fileName,
+      mimeType:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      base64: Utilities.base64Encode(blob.getBytes())
+    };
+
+  } finally {
+
+    // ลบไฟล์ชั่วคราวหลัง Export
+    DriveApp.getFileById(temp.getId()).setTrashed(true);
+
+  }
+}
+
+
+/**
+ * Format Excel Sheet
+ */
+function salesExportWriteSheet_(sheet, rows, widths) {
+
+  if (!rows || !rows.length) return;
+
+  const columns = rows.reduce(function(max, row) {
+    return Math.max(max, row.length);
+  }, 1);
+
+  sheet.getRange(
+    1,
+    1,
+    rows.length,
+    columns
+  ).setValues(
+    rows.map(function(row) {
+      const result = row.slice();
+
+      while (result.length < columns) {
+        result.push('');
+      }
+
+      return result;
+    })
+  );
+
+  sheet.setFrozenRows(1);
+
+  sheet.getRange(
+    1,
+    1,
+    1,
+    columns
+  )
+  .setFontWeight('bold')
+  .setBackground('#183153')
+  .setFontColor('#ffffff');
+
+  widths.forEach(function(width, index) {
+    sheet.setColumnWidth(index + 1, width);
+  });
+
+  sheet.getDataRange()
+    .setVerticalAlignment('middle');
+
+}
