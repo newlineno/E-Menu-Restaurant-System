@@ -281,6 +281,7 @@ function dashboardHasAnyPermission_(userPermissions, requiredPermissions) {
 }
 
 
+
 function dashboardIsReady_(itemId) {
   const readyItems = [
     'RESTAURANT_PROFILE',
@@ -311,11 +312,15 @@ function dashboardIsReady_(itemId) {
     'COST_REPORT',
 
     // Profit & Loss report
-    'PROFIT_REPORT'
+    'PROFIT_REPORT',
+
+    // Export Reports
+    'REPORT_EXPORT'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
 }
+
 
 
 function getDashboardMenu(token) {
