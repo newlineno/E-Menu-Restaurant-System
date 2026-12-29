@@ -352,6 +352,7 @@
           const isCostReport = item.id === 'COST_REPORT';
           const isProfitReport = item.id === 'PROFIT_REPORT';
           const isExpenseManagement = item.id === 'EXPENSE_MANAGEMENT';
+          const isReportExport = item.id === 'REPORT_EXPORT';
 
           if (
             isReady &&
@@ -361,7 +362,8 @@
               isStock || isRecipe || isOrders || isKitchen ||
               isTables || isPayment || isPaymentHistory ||
               isSalesReport || isCostReport ||
-              isProfitReport || isExpenseManagement
+              isProfitReport || isExpenseManagement ||
+              isReportExport
             )
           ) {
             card.classList.add('clickable');
@@ -386,6 +388,7 @@
             else if (isCostReport) ariaLabel = 'เปิดหน้ารายงานต้นทุนอาหาร';
             else if (isProfitReport) ariaLabel = 'เปิดหน้ารายงานกำไรและขาดทุน';
             else if (isExpenseManagement) ariaLabel = 'เปิดหน้าจัดการค่าใช้จ่าย';
+            else if (isReportExport) ariaLabel = 'เปิดหน้าส่งออกรายงาน';
 
             card.setAttribute('aria-label', ariaLabel);
 
@@ -473,6 +476,9 @@
       if (itemId === 'EXPENSE_MANAGEMENT') {
         openExpenseManagement(); return;
       }
+      if (itemId === 'REPORT_EXPORT') {
+        openExportReports(); return;
+      }
     }
 
     function openAppPage(page) {
@@ -506,6 +512,7 @@
     function openSalesReport() { openAppPage('sales-report'); }
     function openCostReport() { openAppPage('cost-report'); }
     function openProfitLossReport() { openAppPage('profit-loss'); }
+    function openExportReports() { openAppPage('export-reports'); }
 
     function openExpenseManagement() {
       openAppPage('expenses');
