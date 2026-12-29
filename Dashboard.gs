@@ -1,7 +1,7 @@
 
 /**
  * E-MENU — DASHBOARD MENU SERVICE
- * Stage 5.5 — Sales Report Integration
+ * Dashboard Menu + Data Retention
  */
 
 const DASHBOARD_CONFIG = Object.freeze({
@@ -236,6 +236,12 @@ function getDashboardMenuCatalog_() {
           title: 'ส่งออกรายงาน',
           description: 'ส่งออกรายงานสำหรับใช้งานภายนอก',
           requiredPermissions: ['REPORT_EXPORT']
+        },
+        {
+          id: 'DATA_RETENTION',
+          title: 'จัดการพื้นที่และข้อมูลระบบ',
+          description: 'ตรวจสอบพื้นที่จัดเก็บและข้อมูลที่เข้าเกณฑ์เก็บรักษา 3 เดือน',
+          requiredPermissions: ['BACKUP_CREATE']
         }
       ]
     },
@@ -281,7 +287,6 @@ function dashboardHasAnyPermission_(userPermissions, requiredPermissions) {
 }
 
 
-
 function dashboardIsReady_(itemId) {
   const readyItems = [
     'RESTAURANT_PROFILE',
@@ -315,12 +320,14 @@ function dashboardIsReady_(itemId) {
     'PROFIT_REPORT',
 
     // Export Reports
-    'REPORT_EXPORT'
+    'REPORT_EXPORT',
+
+    // Data Retention overview
+    'DATA_RETENTION'
   ];
 
   return readyItems.indexOf(itemId) >= 0;
 }
-
 
 
 function getDashboardMenu(token) {
