@@ -72,6 +72,16 @@ function doGet(e) {
     fileName = 'SalesReportPage';
     title = 'E-Menu — รายงานยอดขาย';
 
+  } else if (page === 'sales-report') {
+    fileName = 'SalesReportPage';
+    title = 'E-Menu — รายงานยอดขาย';
+
+  } else if (page === 'export-reports') {
+    fileName = 'ExportReportsPage';
+    title = 'E-Menu — ส่งออกรายงาน';
+
+  } else if (page === 'cost-report') {
+
   } else if (page === 'cost-report') {
     fileName = 'RecipeCostReportPage';
     title = 'E-Menu — รายงานต้นทุนอาหาร';
