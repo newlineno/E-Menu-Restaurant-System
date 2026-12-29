@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>จัดการพื้นที่และข้อมูลระบบ</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #f5f6fa;
+      color: #222;
+    }
+
+    .container { max-width: 1100px; margin: auto; }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    h1 { font-size: 23px; margin: 0; }
+    h2 { font-size: 17px; margin: 0 0 15px; }
+
+    .subtitle {
+      color: #667085;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .secondary {
+      background: white;
+      border: 1px solid #d8dde5;
+      color: #263445;
+    }
+
+    .primary {
+      background: #1769aa;
+      color: white;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 15px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      color: #667085;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 21px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .metric-detail {
+      color: #667085;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .policy {
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .notice {
+      background: #fff7e6;
+      border: 1px solid #f0d9a8;
+      border-radius: 9px;
+      padding: 13px 15px;
+      color: #76551c;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 14px;
+    }
+
+    .success-note {
+      background: #edf7f0;
+      border: 1px solid #cfe6d5;
+      border-radius: 9px;
+      padding: 12px 14px;
+      color: #24623a;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 650px;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 11px 10px;
+      border-bottom: 1px solid #edf0f3;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f7f8fa;
+      color: #475467;
+      font-weight: 700;
+    }
+
+    td.number {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .muted {
+      color: #667085;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .loading {
+      padding: 30px;
+      text-align: center;
+      color: #667085;
+    }
+
+    .error {
+      display: none;
+      padding: 13px;
+      border-radius: 8px;
+      background: #fff0f0;
+      color: #a52222;
+      margin-bottom: 15px;
+      line-height: 1.5;
+      font-size: 13px;
+    }
+
+    .empty {
+      color: #667085;
+      padding: 15px 0;
+      font-size: 13px;
+    }
+
+    @media(max-width: 650px) {
+      body { padding: 12px; }
+      h1 { font-size: 19px; }
+      .panel { padding: 15px; }
+      .summary-grid { grid-template-columns: 1fr; }
+      .metric-value { font-size: 19px; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="header">
+    <button class="secondary" onclick="goBack()">
+      ← กลับหน้าหลัก
+    </button>
+
+    <div>
+      <h1>จัดการพื้นที่และข้อมูลระบบ</h1>
+      <div class="subtitle">
+        ตรวจสอบพื้นที่ สำรองข้อมูล และนโยบายเก็บรักษาข้อมูล
+      </div>
+    </div>
+
+    <div style="margin-left:auto">
+      <button class="primary" id="refreshButton" onclick="loadOverview()">
+        ตรวจสอบอีกครั้ง
+      </button>
+    </div>
+  </div>
+
+  <div id="errorBox" class="error"></div>
+  <div id="loading" class="loading">กำลังตรวจสอบข้อมูล...</div>
+
+  <div id="content" style="display:none">
+
+    <div class="panel">
+      <h2>นโยบายเก็บรักษาข้อมูล</h2>
+
+      <div class="policy">
+        <div>• เก็บข้อมูลการดำเนินงานย้อนหลัง <strong>3 เดือนตามวันที่ปฏิทิน</strong></div>
+        <div>• วันที่ตัดข้อมูลรอบนี้: <strong id="cutoffDate">-</strong></div>
+        <div>• เขตเวลาอ้างอิง: Asia/Bangkok</div>
+        <div>• ต้องสร้างและตรวจสอบไฟล์ Excel และ PDF ให้ผ่านก่อน จึงจะพิจารณาล้างข้อมูลได้</div>
+      </div>
+
+      <div class="notice">
+        หน้านี้เป็นโหมดตรวจสอบเบื้องต้นเท่านั้น
+        ยังไม่มีการลบ แก้ไข หรือย้ายข้อมูลใด ๆ
+        จำนวนแถวที่แสดงยังต้องผ่านการตรวจสอบความสัมพันธ์และไฟล์สำรองก่อนอนุมัติล้างจริง
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>ภาพรวมข้อมูลและพื้นที่</h2>
+
+      <div class="summary-grid">
+        <div class="metric">
+          <div class="metric-label">แถวที่เข้าเกณฑ์เบื้องต้น</div>
+          <div class="metric-value" id="candidateRows">-</div>
+          <div class="metric-detail">ยังไม่ใช่จำนวนที่อนุมัติให้ลบ</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">ขนาดไฟล์ Google Sheets ฐานข้อมูล</div>
+          <div class="metric-value" id="spreadsheetSize">-</div>
+          <div class="metric-detail">ขนาดไฟล์ฐานข้อมูลหลักเท่านั้น</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">พื้นที่ Google Drive ที่บัญชีใช้</div>
+          <div class="metric-value" id="driveSize">-</div>
+          <div class="metric-detail">เป็นพื้นที่รวมของบัญชี ไม่ใช่เฉพาะโปรเจกต์นี้</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>ข้อมูลที่อาจเข้าเกณฑ์ล้าง</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ชีตข้อมูล</th>
+              <th>จำนวนทั้งหมด</th>
+              <th>เข้าเกณฑ์เบื้องต้น</th>
+              <th>หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody id="candidateBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>ข้อมูลที่ระบบปกป้องไว้</h2>
+
+      <div class="muted" style="margin-bottom:12px">
+        ข้อมูลเหล่านี้จะไม่ถูกลบโดยกระบวนการล้างข้อมูลทั่วไป
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ชีตข้อมูล</th>
+              <th>จำนวนแถว</th>
+              <th>นโยบาย</th>
+            </tr>
+          </thead>
+          <tbody id="protectedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>สถานะไฟล์สำรองล่าสุด</h2>
+      <div id="backupStatus" class="empty">
+        ยังไม่มีข้อมูลประวัติการสำรอง
+      </div>
+    </div>
+
+    <div class="panel" id="warningPanel" style="display:none">
+      <h2>รายการที่ต้องตรวจสอบ</h2>
+      <div id="warningList" class="muted"></div>
+    </div>
+
+    <div class="success-note">
+      ระบบยังไม่เปิดใช้งานการลบข้อมูลจริง
+      การลบจะถูกพัฒนาเป็นขั้นตอนแยก และต้องตรวจสอบไฟล์สำรองให้ผ่านก่อนเสมอ
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const SESSION_KEY = 'E_MENU_SESSION_TOKEN';
+  let currentToken = '';
+
+  window.addEventListener('load', function() {
+    currentToken = sessionStorage.getItem(SESSION_KEY) || '';
+
+    if (!currentToken) {
+      showError('ไม่พบข้อมูลเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
+      document.getElementById('loading').style.display = 'none';
+      return;
+    }
+
+    loadOverview();
+  });
+
+
+  function loadOverview() {
+    if (!currentToken) {
+      showError('กรุณาเข้าสู่ระบบใหม่');
+      return;
+    }
+
+    const button = document.getElementById('refreshButton');
+    button.disabled = true;
+    button.textContent = 'กำลังตรวจสอบ...';
+
+    document.getElementById('errorBox').style.display = 'none';
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('content').style.display = 'none';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+        button.textContent = 'ตรวจสอบอีกครั้ง';
+
+        document.getElementById('loading').style.display = 'none';
+
+        if (!result || result.success !== true) {
+          showError('ไม่สามารถอ่านข้อมูลการจัดเก็บได้');
+          return;
+        }
+
+        renderOverview(result);
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        button.textContent = 'ตรวจสอบอีกครั้ง';
+
+        document.getElementById('loading').style.display = 'none';
+
+        showError(
+          error && error.message
+            ? error.message
+            : 'เกิดข้อผิดพลาดในการตรวจสอบข้อมูล'
+        );
+      })
+      .getDataRetentionOverview(currentToken);
+  }
+
+
+  function renderOverview(data) {
+    document.getElementById('content').style.display = 'block';
+
+    document.getElementById('cutoffDate').textContent =
+      formatDate(data.policy.cutoffDate);
+
+    document.getElementById('candidateRows').textContent =
+      numberFormat(data.summary.potentialCleanupRows);
+
+    document.getElementById('spreadsheetSize').textContent =
+      formatBytes(data.storage.spreadsheetBytes);
+
+    document.getElementById('driveSize').textContent =
+      formatBytes(data.storage.driveStorageBytes);
+
+    renderCandidates(data.candidates || []);
+    renderProtected(data.protected || []);
+    renderBackup(data.latestBackup);
+    renderWarnings(data.missingSheets || []);
+  }
+
+
+  function renderCandidates(items) {
+    const body = document.getElementById('candidateBody');
+    body.textContent = '';
+
+    if (!items.length) {
+      body.innerHTML =
+        '<tr><td colspan="4">ไม่พบข้อมูล</td></tr>';
+      return;
+    }
+
+    items.forEach(function(item) {
+      const tr = document.createElement('tr');
+
+      addCell(tr, item.sheetName);
+      addCell(tr, numberFormat(item.totalRows), 'number');
+      addCell(tr, numberFormat(item.cleanupRows), 'number');
+      addCell(tr, item.note || '');
+
+      body.appendChild(tr);
+    });
+  }
+
+
+  function renderProtected(items) {
+    const body = document.getElementById('protectedBody');
+    body.textContent = '';
+
+    items.forEach(function(item) {
+      const tr = document.createElement('tr');
+
+      addCell(tr, item.sheetName);
+      addCell(tr, numberFormat(item.totalRows), 'number');
+      addCell(tr, 'ไม่ลบอัตโนมัติ');
+
+      body.appendChild(tr);
+    });
+  }
+
+
+  function renderBackup(backup) {
+    const element = document.getElementById('backupStatus');
+
+    if (!backup) {
+      element.textContent = 'ยังไม่มีประวัติการสำรองข้อมูลในระบบ';
+      return;
+    }
+
+    element.textContent =
+      'ไฟล์: ' + (backup.fileName || '-') +
+      ' | ประเภท: ' + (backup.backupType || '-') +
+      ' | สถานะ: ' + (backup.status || '-') +
+      ' | วันที่: ' + (backup.createdAt || '-');
+  }
+
+
+  function renderWarnings(items) {
+    const panel = document.getElementById('warningPanel');
+    const list = document.getElementById('warningList');
+
+    if (!items.length) {
+      panel.style.display = 'none';
+      return;
+    }
+
+    panel.style.display = 'block';
+    list.textContent =
+      'ไม่พบชีตต่อไปนี้: ' + items.join(', ') +
+      ' กรุณาตรวจสอบโครงสร้างฐานข้อมูลก่อนดำเนินการขั้นต่อไป';
+  }
+
+
+  function addCell(row, value, className) {
+    const cell = document.createElement('td');
+    cell.textContent = String(value == null ? '' : value);
+
+    if (className) {
+      cell.className = className;
+    }
+
+    row.appendChild(cell);
+  }
+
+
+  function numberFormat(value) {
+    return Number(value || 0).toLocaleString('th-TH');
+  }
+
+
+  function formatBytes(value) {
+    if (value === null || value === undefined) {
+      return 'ไม่สามารถอ่านได้';
+    }
+
+    const bytes = Number(value);
+
+    if (!Number.isFinite(bytes) || bytes < 0) {
+      return 'ไม่สามารถอ่านได้';
+    }
+
+    if (bytes === 0) return '0 B';
+
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const index = Math.min(
+      Math.floor(Math.log(bytes) / Math.log(1024)),
+      units.length - 1
+    );
+
+    return (
+      (bytes / Math.pow(1024, index)).toFixed(2) +
+      ' ' +
+      units[index]
+    );
+  }
+
+
+  function formatDate(value) {
+    if (!value) return '-';
+
+    const parts = String(value).split('-');
+
+    if (parts.length !== 3) return value;
+
+    return parts[2] + '/' + parts[1] + '/' + parts[0];
+  }
+
+
+  function showError(message) {
+    const element = document.getElementById('errorBox');
+    element.textContent = message;
+    element.style.display = 'block';
+  }
+
+
+  function goBack() {
+    const appUrl = '<?!= APP_URL ?>';
+    window.top.location.href = appUrl;
+  }
+</script>
+
+</body>
+</html>

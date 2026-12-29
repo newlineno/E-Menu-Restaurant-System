@@ -2,7 +2,7 @@
 /**
  * E-MENU — WEB APP ENTRY
  * Main Page Router
- * Version: 1.0.1
+ * Version: 1.0.2
  */
 
 function doGet(e) {
@@ -83,6 +83,10 @@ function doGet(e) {
     fileName = 'ExportReportsPage';
     title = 'E-Menu — ส่งออกรายงาน';
 
+  } else if (page === 'data-retention') {
+    fileName = 'DataRetentionPage';
+    title = 'E-Menu — จัดการพื้นที่และข้อมูลระบบ';
+
   } else if (page === 'cost-report') {
     fileName = 'RecipeCostReportPage';
     title = 'E-Menu — รายงานต้นทุนอาหาร';
@@ -101,18 +105,14 @@ function doGet(e) {
     title = 'E-Menu — ยินดีต้อนรับ';
   }
 
-  // Create HTML template
   const template = HtmlService.createTemplateFromFile(fileName);
 
-  // Application URL
   template.APP_URL = ScriptApp.getService().getUrl();
 
-  // Customer token
   template.CUSTOMER_TOKEN = e && e.parameter
     ? String(e.parameter.token || '').trim()
     : '';
 
-  // Render page
   return template
     .evaluate()
     .setTitle(title)
