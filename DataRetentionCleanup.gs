@@ -285,7 +285,7 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
       tables[name] = dataRetentionCleanupRead_(
         ss,
         name,
-        false
+        true
       );
     });
 
