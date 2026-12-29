@@ -339,13 +339,6 @@
         รีเฟรช
       </button>
 
-      <button
-        class="success"
-        type="button"
-        id="exportExcelButton"
-        onclick="exportSalesExcel()">
-        ส่งออก Excel
-      </button>
     </div>
   </header>
 
@@ -672,95 +665,6 @@ function loadReport() {
     .getSalesReportData(currentToken, filters);
 }
 
-/**
- * ส่งออกรายงานเป็น Excel
- * ต้องมี exportSalesReportExcel(token, filters)
- * อยู่ในไฟล์ SalesReport.gs
- */
-function exportSalesExcel() {
-  if (!currentToken) {
-    showMessage('ไม่พบ Session กรุณาเข้าสู่ระบบใหม่', 'error');
-    return;
-  }
-
-  const filters = getFilters_();
-
-  if (!validateFilters_(filters)) return;
-
-  const button = document.getElementById('exportExcelButton');
-
-  button.disabled = true;
-  button.textContent = 'กำลังสร้าง Excel...';
-  clearMessage();
-
-  google.script.run
-    .withSuccessHandler(function(result) {
-      button.disabled = false;
-      button.textContent = 'ส่งออก Excel';
-
-      if (!result || result.success !== true || !result.base64) {
-        showMessage(
-          result && result.message
-            ? result.message
-            : 'ไม่สามารถสร้างไฟล์ Excel ได้',
-          'error'
-        );
-        return;
-      }
-
-      try {
-        downloadExcelFile_(result);
-        showMessage('ส่งออกไฟล์ Excel เรียบร้อยแล้ว', 'success');
-      } catch (error) {
-        showMessage(
-          error && error.message
-            ? error.message
-            : 'เกิดข้อผิดพลาดในการดาวน์โหลดไฟล์',
-          'error'
-        );
-      }
-    })
-    .withFailureHandler(function(error) {
-      button.disabled = false;
-      button.textContent = 'ส่งออก Excel';
-
-      showMessage(
-        error && error.message
-          ? error.message
-          : 'เกิดข้อผิดพลาดในการส่งออก Excel',
-        'error'
-      );
-    })
-    .exportSalesReportExcel(currentToken, filters);
-}
-
-function downloadExcelFile_(result) {
-  const binary = atob(result.base64);
-  const bytes = new Uint8Array(binary.length);
-
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-
-  const blob = new Blob([bytes], {
-    type: result.mimeType ||
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  });
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-
-  link.href = url;
-  link.download = result.fileName || 'SalesReport.xlsx';
-
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-
-  setTimeout(function() {
-    URL.revokeObjectURL(url);
-  }, 1000);
-}
 
 function renderReport(data) {
   const s = data.summary || {};
