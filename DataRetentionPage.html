@@ -31,19 +31,19 @@
     .status.blocked{background:#fff0f0;color:#a52222;border:1px solid #f1cccc}
     .status.neutral{background:#edf4fc;color:#285b8d;border:1px solid #d6e6f8}
     .table-wrap{overflow-x:auto}
-    table{width:100%;border-collapse:collapse;min-width:680px;font-size:12px}
+    table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}
     th,td{padding:11px 9px;border-bottom:1px solid #edf0f3;text-align:left;vertical-align:top}
     th{background:#f7f8fa;color:#536173}
     td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     .tag{display:inline-block;padding:4px 8px;border-radius:5px;font-size:11px;background:#edf0f4;color:#536173}
     .tag.good{background:#e6f5eb;color:#21633b}
     .tag.bad{background:#fff0f0;color:#a52222}
-    .muted{font-size:12px;color:#718096;line-height:1.6}
+    .muted{font-size:12px;color:#718096;line-height:1.7}
     .loading{text-align:center;padding:35px;color:#718096}
     .error{display:none;padding:13px;background:#fff0f0;color:#a52222;border-radius:9px;margin-bottom:15px;font-size:13px}
     .empty{padding:15px;color:#718096;font-size:13px}
     @media(max-width:750px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:480px){body{padding:11px}h1{font-size:19px}.panel{padding:14px}.grid{grid-template-columns:1fr 1fr}.metric-value{font-size:19px}}
+    @media(max-width:480px){body{padding:11px}h1{font-size:19px}.panel{padding:14px}.metric-value{font-size:19px}}
   </style>
 </head>
 
@@ -69,15 +69,16 @@
     <div class="panel">
       <h2>นโยบายจัดเก็บข้อมูล</h2>
       <div class="muted">
-        ระยะเวลาเก็บข้อมูล: <strong>3 เดือนตามวันที่ปฏิทิน</strong><br>
+        ระยะเวลาเก็บข้อมูล: <strong id="retentionMonths">3 เดือน</strong><br>
         วันตัดข้อมูล: <strong id="cutoffDate">-</strong><br>
-        เขตเวลา: Asia/Bangkok<br>
+        เขตเวลา: <strong id="timezone">Asia/Bangkok</strong><br>
         ขอบเขต: ทุกสาขาภายในร้านเดียวกัน
       </div>
 
       <div class="notice">
-        การลบข้อมูลจะทำได้ต่อเมื่อไฟล์ Excel และ PDF ของทุกเดือนที่เกี่ยวข้องผ่านการตรวจสอบแล้วเท่านั้น
-        เวอร์ชันนี้ยังเป็น Preview ไม่มีการแก้ไขหรือลบข้อมูลต้นฉบับ
+        ระบบจะพิจารณาลบข้อมูลธุรกรรมเก่าต่อเมื่อไฟล์ Excel และ PDF
+        ของทุกเดือนที่เกี่ยวข้องผ่านการตรวจสอบแล้วเท่านั้น
+        หน้านี้เป็น Preview ไม่มีการลบหรือแก้ไขข้อมูลต้นฉบับ
       </div>
     </div>
 
@@ -87,22 +88,22 @@
         <div class="metric">
           <div class="metric-label">สาขาที่ตรวจสอบ</div>
           <div class="metric-value" id="branchCount">-</div>
-          <div class="metric-detail">รวมทั้งร้าน</div>
+          <div class="metric-detail">รวมทุกสาขาในร้าน</div>
         </div>
         <div class="metric">
-          <div class="metric-label">แถวที่เข้าเกณฑ์เบื้องต้น</div>
+          <div class="metric-label">ออเดอร์ที่เข้าเกณฑ์</div>
+          <div class="metric-value" id="eligibleOrders">-</div>
+          <div class="metric-detail">ออเดอร์เก่าที่ตรวจสอบแล้ว</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">แถวข้อมูลที่เข้าเกณฑ์</div>
           <div class="metric-value" id="candidateRows">-</div>
-          <div class="metric-detail">ยังไม่ใช่จำนวนที่อนุมัติลบ</div>
+          <div class="metric-detail">ยังไม่ใช่การอนุมัติลบ</div>
         </div>
         <div class="metric">
-          <div class="metric-label">เดือนที่สำรองผ่าน</div>
-          <div class="metric-value" id="verifiedMonths">-</div>
-          <div class="metric-detail">ตรวจ Excel และ PDF แล้ว</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">เดือนที่ยังขาดไฟล์สำรอง</div>
-          <div class="metric-value" id="missingMonths">-</div>
-          <div class="metric-detail">ต้องแก้ไขก่อนล้างข้อมูล</div>
+          <div class="metric-label">เดือนที่ต้องมีไฟล์สำรอง</div>
+          <div class="metric-value" id="requiredMonths">-</div>
+          <div class="metric-detail">Excel และ PDF</div>
         </div>
       </div>
     </div>
@@ -112,19 +113,17 @@
       <div id="readiness" class="status neutral">
         กำลังตรวจสอบ...
       </div>
-      <div class="muted">
-        สถานะนี้เป็นผลตรวจสอบเบื้องต้น ไม่ใช่การอนุมัติให้ลบข้อมูล
-      </div>
+      <div class="muted" id="previewMessage"></div>
     </div>
 
     <div class="panel">
-      <h2>ผลตรวจสอบไฟล์สำรองรายเดือน</h2>
+      <h2>เดือนที่ไฟล์สำรองยังไม่ผ่าน</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>เดือน</th>
-              <th>ผลตรวจสอบ</th>
+              <th>สถานะ</th>
             </tr>
           </thead>
           <tbody id="archiveBody"></tbody>
@@ -139,10 +138,8 @@
           <thead>
             <tr>
               <th>ชีตข้อมูล</th>
-              <th>ทั้งหมด</th>
-              <th>เข้าเกณฑ์</th>
-              <th>ยังไม่เข้าเกณฑ์</th>
-              <th>หมายเหตุ</th>
+              <th>จำนวนแถวทั้งหมด</th>
+              <th>แถวที่เข้าเกณฑ์</th>
             </tr>
           </thead>
           <tbody id="candidateBody"></tbody>
@@ -151,16 +148,30 @@
     </div>
 
     <div class="panel">
+      <h2>ออเดอร์ที่ติดเงื่อนไข</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัสออเดอร์</th>
+              <th>เหตุผลที่ยังไม่สามารถลบได้</th>
+            </tr>
+          </thead>
+          <tbody id="blockedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
       <h2>ข้อมูลที่ระบบปกป้องไว้</h2>
       <div class="muted" style="margin-bottom:12px">
-        ไม่รวมอยู่ในกระบวนการล้างข้อมูลธุรกรรม
+        ข้อมูลเหล่านี้ไม่อยู่ในรายการลบข้อมูลธุรกรรม
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>ชีต</th>
-              <th>จำนวนแถว</th>
               <th>สถานะ</th>
             </tr>
           </thead>
@@ -169,20 +180,10 @@
       </div>
     </div>
 
-    <div class="panel">
-      <h2>ไฟล์สำรองล่าสุด</h2>
-      <div id="latestBackup" class="empty">ยังไม่มีประวัติ</div>
-    </div>
-
-    <div class="panel" id="warningPanel" style="display:none">
-      <h2>รายการที่ต้องแก้ไข</h2>
-      <div id="warningList" class="muted"></div>
-    </div>
-
     <div class="notice">
-      <strong>ระบบลบข้อมูลจริงยังไม่เปิดใช้งาน</strong><br>
-      หลังจากนี้จะต้องตรวจสอบความสัมพันธ์ระหว่างออเดอร์ การชำระเงิน การคืนเงิน
-      ค่าใช้จ่าย และสต็อกให้ครบก่อนพัฒนาปุ่มยืนยันลบ
+      <strong>ยังไม่มีปุ่มลบข้อมูลจริงในหน้านี้</strong><br>
+      ต้องตรวจสอบความถูกต้องของรายการที่จะลบ การสำรองข้อมูล
+      และความปลอดภัยกรณีเกิดข้อผิดพลาดระหว่างลบให้ครบก่อน
     </div>
 
   </div>
@@ -240,9 +241,11 @@ function loadPreview() {
       button.textContent = 'ตรวจสอบข้อมูล';
       document.getElementById('loading').style.display = 'none';
 
-      showError(error && error.message
-        ? error.message
-        : 'เกิดข้อผิดพลาดในการตรวจสอบ');
+      showError(
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการตรวจสอบ'
+      );
     })
     .getDataRetentionCleanupPreview(currentToken);
 }
@@ -251,97 +254,98 @@ function loadPreview() {
 function render(data) {
   document.getElementById('content').style.display = 'block';
 
+  document.getElementById('retentionMonths').textContent =
+    number(data.policy.retentionMonths) + ' เดือน';
+
   document.getElementById('cutoffDate').textContent =
     formatDate(data.policy.cutoffDate);
 
+  document.getElementById('timezone').textContent =
+    data.policy.timezone || 'Asia/Bangkok';
+
   document.getElementById('branchCount').textContent =
-    number(data.restaurant.branchCount);
+    number(data.summary.branchCount);
+
+  document.getElementById('eligibleOrders').textContent =
+    number(data.summary.eligibleOrders);
 
   document.getElementById('candidateRows').textContent =
-    number(data.summary.potentialCleanupRows);
+    number(data.summary.candidateRows);
 
-  document.getElementById('verifiedMonths').textContent =
-    number(data.summary.verifiedArchiveMonths);
-
-  document.getElementById('missingMonths').textContent =
-    number(data.summary.missingArchiveMonths);
+  document.getElementById('requiredMonths').textContent =
+    number(data.summary.requiredArchiveMonths);
 
   renderReadiness(data);
-  renderArchives(data.archives || {});
+  renderArchives(data.missingArchivePeriods || []);
   renderCandidates(data.candidates || []);
+  renderBlocked(data.blockedOrders || []);
   renderProtected(data.protected || []);
-  renderLatestBackup(data.latestBackup);
-  renderWarnings(data);
+
+  document.getElementById('previewMessage').textContent =
+    data.message || '';
 }
 
 
 function renderReadiness(data) {
   const el = document.getElementById('readiness');
 
-  if (data.readyForNextStage) {
+  if (data.readyToDelete === true) {
     el.className = 'status ready';
     el.textContent =
-      'ผ่านการตรวจสอบเบื้องต้นแล้ว แต่ยังต้องตรวจความสัมพันธ์ของข้อมูลก่อนอนุมัติลบ';
+      'ผ่านเงื่อนไข Preview เบื้องต้น แต่ยังต้องตรวจสอบความปลอดภัยก่อนเปิดการลบจริง';
   } else {
     el.className = 'status blocked';
 
     const reasons = [];
 
-    if (data.missingSheets.length) {
-      reasons.push('พบชีตที่ขาด ' + data.missingSheets.length + ' รายการ');
+    if (data.summary.missingArchiveMonths > 0) {
+      reasons.push(
+        'ไฟล์สำรองยังไม่ผ่าน ' +
+        number(data.summary.missingArchiveMonths) +
+        ' เดือน'
+      );
     }
 
-    if (data.archives.missing.length) {
-      reasons.push('ไฟล์สำรองยังไม่ผ่าน ' + data.archives.missing.length + ' เดือน');
+    if (data.summary.blockedOrders > 0) {
+      reasons.push(
+        'มีออเดอร์ติดเงื่อนไข ' +
+        number(data.summary.blockedOrders) +
+        ' รายการ'
+      );
+    }
+
+    if (data.summary.candidateRows === 0) {
+      reasons.push('ไม่มีข้อมูลที่เข้าเกณฑ์');
     }
 
     if (!reasons.length) {
-      reasons.push('ยังไม่มีข้อมูลที่เข้าเกณฑ์ครบถ้วน');
+      reasons.push('ยังไม่ผ่านเงื่อนไขการตรวจสอบ');
     }
 
     el.textContent =
-      'ยังไม่พร้อมเข้าสู่ขั้นตอนลบข้อมูล: ' + reasons.join(' / ');
+      'ยังไม่พร้อมลบข้อมูล: ' + reasons.join(' / ');
   }
 }
 
 
-function renderArchives(archives) {
+function renderArchives(missingPeriods) {
   const body = document.getElementById('archiveBody');
   body.textContent = '';
 
-  const verified = archives.verified || [];
-  const missing = archives.missing || [];
-
-  const all = [];
-
-  verified.forEach(function(month) {
-    all.push({month:month,ok:true});
-  });
-
-  missing.forEach(function(month) {
-    all.push({month:month,ok:false});
-  });
-
-  all.sort(function(a,b) {
-    return a.month.localeCompare(b.month);
-  });
-
-  if (!all.length) {
-    emptyRow(body, 2, 'ไม่มีเดือนที่ต้องตรวจสอบ');
+  if (!missingPeriods.length) {
+    emptyRow(body, 2, 'ไม่พบเดือนที่ขาดไฟล์สำรอง');
     return;
   }
 
-  all.forEach(function(item) {
+  missingPeriods.forEach(function(month) {
     const tr = document.createElement('tr');
-    addCell(tr, item.month);
+    addCell(tr, month);
 
     const td = document.createElement('td');
     const tag = document.createElement('span');
 
-    tag.className = item.ok ? 'tag good' : 'tag bad';
-    tag.textContent = item.ok
-      ? 'Excel + PDF ผ่าน'
-      : 'ยังไม่ผ่าน / ไม่พบไฟล์';
+    tag.className = 'tag bad';
+    tag.textContent = 'ยังไม่ผ่าน / ไม่พบไฟล์';
 
     td.appendChild(tag);
     tr.appendChild(td);
@@ -355,7 +359,7 @@ function renderCandidates(items) {
   body.textContent = '';
 
   if (!items.length) {
-    emptyRow(body, 5, 'ไม่มีข้อมูล');
+    emptyRow(body, 3, 'ไม่มีข้อมูล');
     return;
   }
 
@@ -365,8 +369,26 @@ function renderCandidates(items) {
     addCell(tr, item.sheetName);
     addCell(tr, number(item.totalRows), 'num');
     addCell(tr, number(item.cleanupRows), 'num');
-    addCell(tr, number(item.protectedRows), 'num');
-    addCell(tr, item.note || '');
+
+    body.appendChild(tr);
+  });
+}
+
+
+function renderBlocked(items) {
+  const body = document.getElementById('blockedBody');
+  body.textContent = '';
+
+  if (!items.length) {
+    emptyRow(body, 2, 'ไม่มีออเดอร์ที่ติดเงื่อนไข');
+    return;
+  }
+
+  items.forEach(function(item) {
+    const tr = document.createElement('tr');
+
+    addCell(tr, item.orderId || '-');
+    addCell(tr, item.reason || 'ไม่ระบุเหตุผล');
 
     body.appendChild(tr);
   });
@@ -377,11 +399,15 @@ function renderProtected(items) {
   const body = document.getElementById('protectedBody');
   body.textContent = '';
 
-  items.forEach(function(item) {
+  if (!items.length) {
+    emptyRow(body, 2, 'ไม่มีรายการ');
+    return;
+  }
+
+  items.forEach(function(name) {
     const tr = document.createElement('tr');
 
-    addCell(tr, item.sheetName);
-    addCell(tr, number(item.totalRows), 'num');
+    addCell(tr, name);
 
     const td = document.createElement('td');
     const tag = document.createElement('span');
@@ -396,51 +422,13 @@ function renderProtected(items) {
 }
 
 
-function renderLatestBackup(backup) {
-  const el = document.getElementById('latestBackup');
-
-  if (!backup) {
-    el.textContent = 'ยังไม่มีไฟล์สำรองรายเดือนของร้านนี้';
-    return;
-  }
-
-  el.textContent =
-    'ชื่อไฟล์: ' + (backup.fileName || '-') +
-    ' | สถานะ: ' + (backup.status || '-') +
-    ' | วันที่: ' + (backup.createdAt || '-') +
-    ' | ' + (backup.notes || '');
-}
-
-
-function renderWarnings(data) {
-  const panel = document.getElementById('warningPanel');
-  const list = document.getElementById('warningList');
-
-  const warnings = [];
-
-  (data.missingSheets || []).forEach(function(name) {
-    warnings.push('ไม่พบชีต: ' + name);
-  });
-
-  (data.archives.missing || []).forEach(function(month) {
-    warnings.push('ไฟล์สำรองไม่ผ่านหรือไม่พบ: ' + month);
-  });
-
-  if (!warnings.length) {
-    panel.style.display = 'none';
-    return;
-  }
-
-  panel.style.display = 'block';
-  list.textContent = warnings.join(' | ');
-}
-
-
 function addCell(row, value, className) {
   const cell = document.createElement('td');
   cell.textContent = String(value == null ? '' : value);
 
-  if (className) cell.className = className;
+  if (className) {
+    cell.className = className;
+  }
 
   row.appendChild(cell);
 }
