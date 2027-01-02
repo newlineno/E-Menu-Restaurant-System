@@ -57,7 +57,8 @@
       <div class="subtitle">Data Retention & Monthly Archive Verification</div>
     </div>
     <div style="margin-left:auto">
-      <button class="primary" id="refreshButton" onclick="loadPreview()">ตรวจสอบข้อมูล</button>
+      <button class="secondary" id="refreshButton" onclick="loadPreview()">ตรวจสอบข้อมูล</button>
+      <button class="primary" id="dryRunButton" onclick="runDryRun()">ตรวจสอบ Dry Run</button>
     </div>
   </div>
 
@@ -105,6 +106,66 @@
           <div class="metric-value" id="requiredMonths">-</div>
           <div class="metric-detail">Excel และ PDF</div>
         </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>ผลตรวจสอบ Dry Run</h2>
+
+      <div class="muted">
+        เป็นการจำลองการลบข้อมูลแบบอ่านอย่างเดียว
+        ไม่มีการลบหรือแก้ไขข้อมูลจริง
+      </div>
+
+      <div id="dryRunStatus" class="status neutral">
+        ยังไม่ได้ตรวจสอบ Dry Run
+      </div>
+
+      <div class="grid" style="margin-bottom:15px">
+        <div class="metric">
+          <div class="metric-label">จำนวนแถวที่ตรวจสอบ</div>
+          <div class="metric-value" id="dryRunRows">-</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">จำนวนชีตที่ตรวจสอบ</div>
+          <div class="metric-value" id="dryRunSheets">-</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">ข้อผิดพลาด</div>
+          <div class="metric-value" id="dryRunErrors">-</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">สถานะไฟล์สำรอง</div>
+          <div class="metric-value" id="dryRunArchives">-</div>
+        </div>
+      </div>
+
+      <h2>รายละเอียดการตรวจสอบแต่ละชีต</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ชีต</th>
+              <th>จำนวนแถวที่ตรวจสอบ</th>
+              <th>แถวที่เข้าเกณฑ์</th>
+              <th>แถวที่เหลือ</th>
+            </tr>
+          </thead>
+          <tbody id="dryRunBody">
+            <tr>
+              <td colspan="4">ยังไม่มีผลตรวจสอบ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 style="margin-top:20px">ข้อผิดพลาดและคำเตือน</h2>
+      <div id="dryRunWarnings" class="muted">
+        ยังไม่มีข้อมูล
       </div>
     </div>
 
@@ -250,6 +311,183 @@ function loadPreview() {
     .getDataRetentionCleanupPreview(currentToken);
 }
 
+function runDryRun() {
+  if (!currentToken) {
+    showError('กรุณาเข้าสู่ระบบใหม่');
+    return;
+  }
+
+  const button = document.getElementById('dryRunButton');
+
+  button.disabled = true;
+  button.textContent = 'กำลังตรวจสอบ...';
+
+  const status = document.getElementById('dryRunStatus');
+  status.className = 'status neutral';
+  status.textContent = 'กำลังตรวจสอบข้อมูลทุกชีต กรุณารอสักครู่';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      button.disabled = false;
+      button.textContent = 'ตรวจสอบ Dry Run';
+
+      if (!result || result.success !== true) {
+        status.className = 'status blocked';
+        status.textContent =
+          result && result.message
+            ? result.message
+            : 'Dry Run ไม่สำเร็จ';
+
+        return;
+      }
+
+      renderDryRun(result);
+    })
+    .withFailureHandler(function(error) {
+      button.disabled = false;
+      button.textContent = 'ตรวจสอบ Dry Run';
+
+      status.className = 'status blocked';
+      status.textContent =
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาดในการตรวจสอบ Dry Run';
+    })
+    .runDataRetentionDryRun(currentToken);
+}
+
+
+function renderDryRun(data) {
+  const summary = data.summary || {};
+  const details = data.details || [];
+  const errors = data.errors || [];
+  const status = document.getElementById('dryRunStatus');
+
+  const passed =
+    data.allChecksPassed === true;
+
+  status.className =
+    passed ? 'status ready' : 'status blocked';
+
+  status.textContent =
+    passed
+      ? 'ผ่านการตรวจสอบ Dry Run เบื้องต้น — ยังไม่มีการลบข้อมูล'
+      : 'ยังไม่ผ่านการตรวจสอบ Dry Run — ห้ามดำเนินการลบข้อมูล';
+
+  document.getElementById('dryRunRows').textContent =
+    number(
+      summary.totalRows ||
+      summary.candidateRows ||
+      0
+    );
+
+  document.getElementById('dryRunSheets').textContent =
+    number(details.length);
+
+  document.getElementById('dryRunErrors').textContent =
+    number(errors.length);
+
+  document.getElementById('dryRunArchives').textContent =
+    number(data.missingArchivePeriods
+      ? data.missingArchivePeriods.length
+      : 0
+    );
+
+  const body = document.getElementById('dryRunBody');
+  body.textContent = '';
+
+  if (!details.length) {
+    emptyRow(body, 4, 'ไม่พบรายละเอียดการตรวจสอบ');
+  } else {
+    details.forEach(function(item) {
+      const tr = document.createElement('tr');
+
+      addCell(
+        tr,
+        item.sheetName ||
+        item.name ||
+        item.sheet ||
+        '-'
+      );
+
+      addCell(
+        tr,
+        number(
+          item.totalRows ||
+          item.currentRows ||
+          0
+        ),
+        'num'
+      );
+
+      addCell(
+        tr,
+        number(
+          item.cleanupRows ||
+          item.candidateRows ||
+          item.deleteRows ||
+          0
+        ),
+        'num'
+      );
+
+      addCell(
+        tr,
+        number(
+          item.remainingRows ||
+          item.rowsRemaining ||
+          0
+        ),
+        'num'
+      );
+
+      body.appendChild(tr);
+    });
+  }
+
+  const warningBox =
+    document.getElementById('dryRunWarnings');
+
+  warningBox.textContent = '';
+
+  const messages = [];
+
+  errors.forEach(function(error) {
+    messages.push(
+      typeof error === 'string'
+        ? error
+        : JSON.stringify(error)
+    );
+  });
+
+  (data.missingArchivePeriods || []).forEach(function(month) {
+    messages.push('ไฟล์สำรองยังไม่ผ่าน: ' + month);
+  });
+
+  (data.blockedOrders || []).forEach(function(order) {
+    messages.push(
+      'ออเดอร์ที่ติดเงื่อนไข: ' +
+      (order.orderId || '-') +
+      ' — ' +
+      (order.reason || 'ไม่ระบุเหตุผล')
+    );
+  });
+
+  if (!messages.length) {
+    warningBox.textContent =
+      'ไม่พบข้อผิดพลาดหรือคำเตือนจากผลตรวจสอบที่ส่งกลับ';
+  } else {
+    const ul = document.createElement('ul');
+
+    messages.forEach(function(message) {
+      const li = document.createElement('li');
+      li.textContent = message;
+      ul.appendChild(li);
+    });
+
+    warningBox.appendChild(ul);
+  }
+}
 
 function render(data) {
   document.getElementById('content').style.display = 'block';
