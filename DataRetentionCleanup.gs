@@ -1281,3 +1281,184 @@ function dataRetentionWriteCleanupLog_(
 
   SpreadsheetApp.flush();
 }
+
+
+/**
+ * E-MENU — DATA RETENTION DRY RUN
+ * Version 1.0
+ *
+ * READ ONLY:
+ * - Does not delete rows.
+ * - Does not modify business data.
+ * - Does not create archive files.
+ * - Does not change backup history.
+ */
+
+function runDataRetentionDryRun(token) {
+  const session = requireUserPermission(
+    token,
+    DATA_RETENTION_CLEANUP_CONFIG.REQUIRED_PERMISSION
+  );
+
+  const restaurantId = String(
+    session.user.restaurantId || ''
+  ).trim();
+
+  if (!restaurantId) {
+    throw new Error('ไม่พบรหัสร้านอาหาร');
+  }
+
+  const lock = LockService.getScriptLock();
+
+  lock.waitLock(30000);
+
+  try {
+    const ss = getRestaurantSetupSpreadsheet_();
+
+    // Build the same cleanup plan used by the real cleanup.
+    const plan = dataRetentionBuildCleanupPlan_(
+      restaurantId
+    );
+
+    const details = [];
+    const errors = [];
+
+    let totalRows = 0;
+    let verifiedSheets = 0;
+
+    const protectedNames = new Set(
+      plan.protected || []
+    );
+
+    DATA_RETENTION_CLEANUP_CONFIG.CLEANABLE_SHEETS
+      .forEach(function(sheetName) {
+
+        if (protectedNames.has(sheetName)) {
+          errors.push(
+            'ชีต ' + sheetName +
+            ' ถูกระบุเป็นข้อมูลห้ามลบ'
+          );
+          return;
+        }
+
+        const sheet = ss.getSheetByName(sheetName);
+
+        if (!sheet) {
+          errors.push(
+            'ไม่พบชีต ' + sheetName
+          );
+          return;
+        }
+
+        const rows = Array.from(
+          new Set(
+            plan.rowsToDelete[sheetName] || []
+          )
+        );
+
+        const lastRow = sheet.getLastRow();
+
+        let valid = true;
+
+        rows.forEach(function(rowNumber) {
+          if (
+            !Number.isInteger(rowNumber) ||
+            rowNumber < 2 ||
+            rowNumber > lastRow
+          ) {
+            valid = false;
+          }
+        });
+
+        if (!valid) {
+          errors.push(
+            'หมายเลขแถวไม่ถูกต้องในชีต ' +
+            sheetName
+          );
+          return;
+        }
+
+        const detail = {
+          sheetName: sheetName,
+          currentRows: Math.max(0, lastRow - 1),
+          candidateRows: rows.length,
+          remainingRows: Math.max(
+            0,
+            lastRow - 1 - rows.length
+          ),
+          status: 'CHECKED'
+        };
+
+        details.push(detail);
+
+        totalRows += rows.length;
+        verifiedSheets++;
+      });
+
+    const archivePassed =
+      Array.isArray(plan.missingArchivePeriods) &&
+      plan.missingArchivePeriods.length === 0;
+
+    const ordersPassed =
+      Array.isArray(plan.blockedOrders) &&
+      plan.blockedOrders.length === 0;
+
+    const allChecksPassed =
+      errors.length === 0 &&
+      archivePassed &&
+      ordersPassed &&
+      plan.readyToDelete === true;
+
+    return {
+      success: true,
+
+      mode: 'DRY_RUN',
+
+      readOnly: true,
+
+      deleted: false,
+
+      modified: false,
+
+      policy: plan.policy,
+
+      summary: {
+        totalSheets: DATA_RETENTION_CLEANUP_CONFIG
+          .CLEANABLE_SHEETS.length,
+
+        verifiedSheets: verifiedSheets,
+
+        candidateRows: totalRows,
+
+        blockedOrders:
+          plan.blockedOrders.length,
+
+        missingArchivePeriods:
+          plan.missingArchivePeriods.length,
+
+        errorCount: errors.length,
+
+        canProceed: allChecksPassed
+      },
+
+      details: details,
+
+      blockedOrders: plan.blockedOrders,
+
+      missingArchivePeriods:
+        plan.missingArchivePeriods,
+
+      errors: errors,
+
+      protectedSheets: plan.protected,
+
+      message: allChecksPassed
+        ? 'DRY RUN ผ่านทุกเงื่อนไข ไม่มีการลบหรือแก้ไขข้อมูล'
+        : 'DRY RUN ยังไม่ผ่าน กรุณาตรวจสอบรายการที่ติดเงื่อนไข'
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
