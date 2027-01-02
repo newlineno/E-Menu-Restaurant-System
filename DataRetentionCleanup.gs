@@ -1294,6 +1294,14 @@ function dataRetentionWriteCleanupLog_(
  * - Does not change backup history.
  */
 
+
+/**
+ * E-MENU — DATA RETENTION DRY RUN
+ * Version 1.1
+ *
+ * READ ONLY — NEVER DELETE OR MODIFY DATA.
+ */
+
 function runDataRetentionDryRun(token) {
   const session = requireUserPermission(
     token,
@@ -1309,13 +1317,11 @@ function runDataRetentionDryRun(token) {
   }
 
   const lock = LockService.getScriptLock();
-
   lock.waitLock(30000);
 
   try {
     const ss = getRestaurantSetupSpreadsheet_();
 
-    // Build the same cleanup plan used by the real cleanup.
     const plan = dataRetentionBuildCleanupPlan_(
       restaurantId
     );
@@ -1323,7 +1329,8 @@ function runDataRetentionDryRun(token) {
     const details = [];
     const errors = [];
 
-    let totalRows = 0;
+    let candidateRows = 0;
+    let currentRows = 0;
     let verifiedSheets = 0;
 
     const protectedNames = new Set(
@@ -1335,8 +1342,8 @@ function runDataRetentionDryRun(token) {
 
         if (protectedNames.has(sheetName)) {
           errors.push(
-            'ชีต ' + sheetName +
-            ' ถูกระบุเป็นข้อมูลห้ามลบ'
+            'พบชีตที่ถูกป้องกันอยู่ในรายการลบ: ' +
+            sheetName
           );
           return;
         }
@@ -1356,7 +1363,10 @@ function runDataRetentionDryRun(token) {
           )
         );
 
-        const lastRow = sheet.getLastRow();
+        const total = Math.max(
+          0,
+          sheet.getLastRow() - 1
+        );
 
         let valid = true;
 
@@ -1364,101 +1374,148 @@ function runDataRetentionDryRun(token) {
           if (
             !Number.isInteger(rowNumber) ||
             rowNumber < 2 ||
-            rowNumber > lastRow
+            rowNumber > sheet.getLastRow()
           ) {
             valid = false;
           }
         });
 
+        if (rows.length > total) {
+          valid = false;
+        }
+
         if (!valid) {
           errors.push(
-            'หมายเลขแถวไม่ถูกต้องในชีต ' +
+            'ตรวจสอบหมายเลขแถวไม่ผ่าน: ' +
             sheetName
           );
           return;
         }
 
-        const detail = {
+        details.push({
           sheetName: sheetName,
-          currentRows: Math.max(0, lastRow - 1),
-          candidateRows: rows.length,
-          remainingRows: Math.max(
-            0,
-            lastRow - 1 - rows.length
-          ),
+          totalRows: total,
+          cleanupRows: rows.length,
+          remainingRows: total - rows.length,
           status: 'CHECKED'
-        };
+        });
 
-        details.push(detail);
-
-        totalRows += rows.length;
+        currentRows += total;
+        candidateRows += rows.length;
         verifiedSheets++;
       });
 
+    const missingArchives =
+      plan.missingArchivePeriods || [];
+
+    const blockedOrders =
+      plan.blockedOrders || [];
+
     const archivePassed =
-      Array.isArray(plan.missingArchivePeriods) &&
-      plan.missingArchivePeriods.length === 0;
+      missingArchives.length === 0;
 
     const ordersPassed =
-      Array.isArray(plan.blockedOrders) &&
-      plan.blockedOrders.length === 0;
+      blockedOrders.length === 0;
 
-    const allChecksPassed =
+    const structurePassed =
       errors.length === 0 &&
+      verifiedSheets ===
+        DATA_RETENTION_CLEANUP_CONFIG.CLEANABLE_SHEETS.length;
+
+    const checksPassed =
+      structurePassed &&
       archivePassed &&
-      ordersPassed &&
+      ordersPassed;
+
+    const hasCandidates =
+      candidateRows > 0;
+
+    const canDelete =
+      checksPassed &&
+      hasCandidates &&
       plan.readyToDelete === true;
+
+    let status;
+
+    let message;
+
+    if (!checksPassed) {
+      status = 'BLOCKED';
+      message =
+        'ไม่ผ่านการตรวจสอบ กรุณาแก้ไขข้อผิดพลาดก่อน';
+
+    } else if (!hasCandidates) {
+      status = 'NO_CANDIDATES';
+      message =
+        'ตรวจสอบโครงสร้างและไฟล์สำรองผ่าน แต่ยังไม่มีข้อมูลเก่าที่เข้าเกณฑ์ลบ';
+
+    } else if (canDelete) {
+      status = 'READY_FOR_REVIEW';
+      message =
+        'Dry Run ผ่านเบื้องต้น ต้องตรวจสอบและอนุมัติขั้นตอนลบอีกครั้ง';
+
+    } else {
+      status = 'BLOCKED';
+      message =
+        'ยังไม่ผ่านเงื่อนไขอนุญาตให้ลบข้อมูล';
+    }
 
     return {
       success: true,
-
       mode: 'DRY_RUN',
 
       readOnly: true,
-
       deleted: false,
-
       modified: false,
+
+      status: status,
+      allChecksPassed: checksPassed,
 
       policy: plan.policy,
 
       summary: {
-        totalSheets: DATA_RETENTION_CLEANUP_CONFIG
-          .CLEANABLE_SHEETS.length,
+        totalSheets:
+          DATA_RETENTION_CLEANUP_CONFIG.CLEANABLE_SHEETS.length,
 
         verifiedSheets: verifiedSheets,
 
-        candidateRows: totalRows,
+        totalRows: currentRows,
 
-        blockedOrders:
-          plan.blockedOrders.length,
+        candidateRows: candidateRows,
 
-        missingArchivePeriods:
-          plan.missingArchivePeriods.length,
+        remainingRows: currentRows - candidateRows,
+
+        blockedOrders: blockedOrders.length,
+
+        missingArchivePeriods: missingArchives.length,
 
         errorCount: errors.length,
 
-        canProceed: allChecksPassed
+        archivePassed: archivePassed,
+
+        structurePassed: structurePassed,
+
+        checksPassed: checksPassed,
+
+        canProceed: canDelete
       },
 
       details: details,
 
-      blockedOrders: plan.blockedOrders,
+      blockedOrders: blockedOrders,
 
-      missingArchivePeriods:
-        plan.missingArchivePeriods,
+      missingArchivePeriods: missingArchives,
 
       errors: errors,
 
-      protectedSheets: plan.protected,
+      protectedSheets: plan.protected || [],
 
-      message: allChecksPassed
-        ? 'DRY RUN ผ่านทุกเงื่อนไข ไม่มีการลบหรือแก้ไขข้อมูล'
-        : 'DRY RUN ยังไม่ผ่าน กรุณาตรวจสอบรายการที่ติดเงื่อนไข'
+      message: message
     };
 
   } finally {
     lock.releaseLock();
   }
 }
+
 
