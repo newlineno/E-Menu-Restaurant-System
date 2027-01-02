@@ -1,7 +1,7 @@
 
 /**
  * E-MENU — DATA RETENTION CLEANUP
- * Version 1.0
+ * Version 1.1 — Safer deletion and progress audit
  *
  * Policy:
  * - Keep operational data for 3 calendar months.
@@ -43,9 +43,6 @@ const DATA_RETENTION_CLEANUP_CONFIG = Object.freeze({
     'EXPIRED'
   ],
 
-  // Only these sheets may be cleaned.
-  // Master data, current stock, audit logs and backup history
-  // are intentionally excluded.
   CLEANABLE_SHEETS: [
     'OrderItemModifiers',
     'KitchenTickets',
@@ -108,8 +105,25 @@ function getDataRetentionCleanupPreview(token) {
 /**
  * PUBLIC API
  * Actual deletion. Must be explicitly confirmed.
+ *
+ * SAFETY:
+ * 1. Rebuild cleanup plan under lock.
+ * 2. Verify all target sheets and row numbers.
+ * 3. Write STARTED audit record.
+ * 4. Delete dependent records first.
+ * 5. Verify row count after each sheet.
+ * 6. Persist progress after each sheet.
+ * 7. Write SUCCESS or PARTIAL/FAILED audit record.
+ *
+ * NOTE:
+ * Google Sheets does not support an atomic transaction
+ * spanning multiple sheets. Partial deletion cannot be
+ * automatically rolled back by this function.
  */
-function executeDataRetentionCleanup(token, confirmationText) {
+function executeDataRetentionCleanup(
+  token,
+  confirmationText
+) {
   const session = requireUserPermission(
     token,
     DATA_RETENTION_CLEANUP_CONFIG.REQUIRED_PERMISSION
@@ -119,15 +133,22 @@ function executeDataRetentionCleanup(token, confirmationText) {
     String(confirmationText || '').trim() !==
     DATA_RETENTION_CLEANUP_CONFIG.CONFIRMATION_TEXT
   ) {
-    throw new Error('คำยืนยันไม่ถูกต้อง ระบบไม่ได้ลบข้อมูล');
+    throw new Error(
+      'คำยืนยันไม่ถูกต้อง ระบบไม่ได้ลบข้อมูล'
+    );
   }
 
   const lock = LockService.getScriptLock();
 
   lock.waitLock(30000);
 
+  const progress = {};
+  let totalDeleted = 0;
+  let plan = null;
+  let restaurantId = '';
+
   try {
-    const restaurantId = String(
+    restaurantId = String(
       session.user.restaurantId || ''
     ).trim();
 
@@ -135,8 +156,8 @@ function executeDataRetentionCleanup(token, confirmationText) {
       throw new Error('ไม่พบรหัสร้านอาหาร');
     }
 
-    // Rebuild and revalidate immediately before deletion.
-    const plan = dataRetentionBuildCleanupPlan_(
+    // Rebuild plan and reverify archives while holding the lock.
+    plan = dataRetentionBuildCleanupPlan_(
       restaurantId
     );
 
@@ -147,8 +168,6 @@ function executeDataRetentionCleanup(token, confirmationText) {
     }
 
     const ss = getRestaurantSetupSpreadsheet_();
-    const deleted = {};
-    let totalDeleted = 0;
 
     // Delete dependent records before parent records.
     const deletionOrder = [
@@ -168,31 +187,126 @@ function executeDataRetentionCleanup(token, confirmationText) {
       'TableSessions'
     ];
 
+    // PREFLIGHT:
+    // Verify every sheet and every row before the first deletion.
+    const preflight = {};
+
     deletionOrder.forEach(function(sheetName) {
-      const rowNumbers =
-        plan.rowsToDelete[sheetName] || [];
-
-      if (!rowNumbers.length) {
-        deleted[sheetName] = 0;
-        return;
-      }
-
       const sheet = ss.getSheetByName(sheetName);
 
       if (!sheet) {
         throw new Error(
-          'ไม่พบชีต ' + sheetName +
-          ' ระหว่างดำเนินการ ระบบหยุดการลบ'
+          'ตรวจสอบก่อนลบไม่ผ่าน: ไม่พบชีต ' +
+          sheetName
         );
       }
 
-      const count = dataRetentionDeleteRows_(
-        sheet,
-        rowNumbers
+      const rows = Array.from(
+        new Set(plan.rowsToDelete[sheetName] || [])
       );
 
-      deleted[sheetName] = count;
-      totalDeleted += count;
+      const lastRow = sheet.getLastRow();
+
+      rows.forEach(function(rowNumber) {
+        if (
+          !Number.isInteger(rowNumber) ||
+          rowNumber < 2 ||
+          rowNumber > lastRow
+        ) {
+          throw new Error(
+            'ตรวจสอบก่อนลบไม่ผ่าน: หมายเลขแถวไม่ถูกต้องในชีต ' +
+            sheetName
+          );
+        }
+      });
+
+      preflight[sheetName] = {
+        sheet: sheet,
+        rows: rows,
+        beforeRows: Math.max(0, lastRow - 1)
+      };
+    });
+
+    // Durable STARTED record before deletion begins.
+    dataRetentionWriteCleanupLog_(
+      ss,
+      session,
+      restaurantId,
+      plan,
+      progress,
+      0,
+      'STARTED'
+    );
+
+    deletionOrder.forEach(function(sheetName) {
+      const item = preflight[sheetName];
+
+      const expected = item.rows.length;
+
+      if (!expected) {
+        progress[sheetName] = {
+          expected: 0,
+          deleted: 0,
+          status: 'NO_ROWS'
+        };
+
+        return;
+      }
+
+      const deletedCount = dataRetentionDeleteRows_(
+        item.sheet,
+        item.rows
+      );
+
+      SpreadsheetApp.flush();
+
+      const afterRows = Math.max(
+        0,
+        item.sheet.getLastRow() - 1
+      );
+
+      const observedDifference =
+        item.beforeRows - afterRows;
+
+      progress[sheetName] = {
+        expected: expected,
+        deleted: deletedCount,
+        beforeRows: item.beforeRows,
+        afterRows: afterRows,
+        observedDifference: observedDifference,
+
+        status:
+          deletedCount === expected &&
+          observedDifference === expected
+            ? 'VERIFIED'
+            : 'MISMATCH'
+      };
+
+      totalDeleted += deletedCount;
+
+      // Save progress after every sheet.
+      dataRetentionWriteCleanupLog_(
+        ss,
+        session,
+        restaurantId,
+        plan,
+        progress,
+        totalDeleted,
+
+        progress[sheetName].status === 'VERIFIED'
+          ? 'PROGRESS'
+          : 'PARTIAL'
+      );
+
+      if (
+        progress[sheetName].status !== 'VERIFIED'
+      ) {
+        throw new Error(
+          'จำนวนแถวหลังลบไม่ตรงกับแผนในชีต ' +
+          sheetName +
+          ' ระบบหยุดแล้ว'
+        );
+      }
     });
 
     SpreadsheetApp.flush();
@@ -202,35 +316,39 @@ function executeDataRetentionCleanup(token, confirmationText) {
       session,
       restaurantId,
       plan,
-      deleted,
+      progress,
       totalDeleted,
       'SUCCESS'
     );
 
     return {
       success: true,
-      deleted: deleted,
+      deleted: progress,
       totalDeleted: totalDeleted,
       cutoffDate: plan.policy.cutoffDate,
+
       message:
-        'ลบข้อมูลเก่าตามเงื่อนไขเสร็จแล้ว'
+        'ลบข้อมูลเก่าตามเงื่อนไขเสร็จแล้วและตรวจจำนวนแถวหลังลบแล้ว'
     };
 
   } catch (error) {
+
     try {
       const ss = getRestaurantSetupSpreadsheet_();
 
       dataRetentionWriteCleanupLog_(
         ss,
         session,
-        String(
-          session.user.restaurantId || ''
-        ),
-        null,
-        {},
-        0,
-        'FAILED: ' + error.message
+        restaurantId,
+        plan,
+        progress,
+        totalDeleted,
+
+        totalDeleted > 0
+          ? 'PARTIAL: ' + error.message
+          : 'FAILED: ' + error.message
       );
+
     } catch (logError) {
       // Preserve the original error.
     }
@@ -363,12 +481,12 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
         orderId: orderId,
         reason: 'ยังมียอดค้างชำระ'
       });
+
       return;
     }
 
     if (status === 'CANCELLED') {
-      const cancelReference =
-        order.created_at;
+      const cancelReference = order.created_at;
 
       if (
         !dataRetentionIsOlderThan_(
@@ -378,6 +496,7 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
       ) {
         return;
       }
+
     } else if (
       !dataRetentionIsOlderThan_(
         order.closed_at,
@@ -388,6 +507,7 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
         orderId: orderId,
         reason: 'วันที่ปิดออเดอร์ยังไม่เก่ากว่าเกณฑ์'
       });
+
       return;
     }
 
@@ -420,10 +540,12 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
         paymentDate >= cutoffDate
       ) {
         valid = false;
+
       } else {
         requiredPeriods.add(
           paymentDate.substring(0, 7)
         );
+
         paymentIds.add(
           String(payment.payment_id || '')
         );
@@ -445,6 +567,7 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
         refundDate >= cutoffDate
       ) {
         valid = false;
+
       } else {
         requiredPeriods.add(
           refundDate.substring(0, 7)
@@ -472,11 +595,15 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
         reason:
           'พบรายการชำระเงิน คืนเงิน หรือรายการครัวที่ยังไม่สิ้นสุด'
       });
+
       return;
     }
 
     orderIds.add(orderId);
-    requiredPeriods.add(orderDate.substring(0, 7));
+
+    requiredPeriods.add(
+      orderDate.substring(0, 7)
+    );
 
     if (order.closed_at) {
       const closedDate = dataRetentionDateText_(
@@ -484,7 +611,9 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
       );
 
       if (closedDate) {
-        requiredPeriods.add(closedDate.substring(0, 7));
+        requiredPeriods.add(
+          closedDate.substring(0, 7)
+        );
       }
     }
 
@@ -524,39 +653,57 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
 
   // Order-related records.
   addRows('OrderItemModifiers', function(row) {
-    return itemIds.has(String(row.order_item_id || ''));
+    return itemIds.has(
+      String(row.order_item_id || '')
+    );
   });
 
   addRows('KitchenTickets', function(row) {
-    return orderIds.has(String(row.order_id || ''));
+    return orderIds.has(
+      String(row.order_id || '')
+    );
   });
 
   addRows('OrderRounds', function(row) {
-    return orderIds.has(String(row.order_id || ''));
+    return orderIds.has(
+      String(row.order_id || '')
+    );
   });
 
   addRows('PaymentAllocations', function(row) {
-    return paymentIds.has(String(row.payment_id || ''));
+    return paymentIds.has(
+      String(row.payment_id || '')
+    );
   });
 
   addRows('Refunds', function(row) {
-    return orderIds.has(String(row.order_id || ''));
+    return orderIds.has(
+      String(row.order_id || '')
+    );
   });
 
   addRows('Payments', function(row) {
-    return orderIds.has(String(row.order_id || ''));
+    return orderIds.has(
+      String(row.order_id || '')
+    );
   });
 
   addRows('TableSessionOrders', function(row) {
-    return orderIds.has(String(row.order_id || ''));
+    return orderIds.has(
+      String(row.order_id || '')
+    );
   });
 
   addRows('OrderItems', function(row) {
-    return orderIds.has(String(row.order_id || ''));
+    return orderIds.has(
+      String(row.order_id || '')
+    );
   });
 
   addRows('Orders', function(row) {
-    return orderIds.has(String(row.order_id || ''));
+    return orderIds.has(
+      String(row.order_id || '')
+    );
   });
 
 
@@ -583,7 +730,10 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
 
       if (!date || date >= cutoffDate) return false;
 
-      requiredPeriods.add(date.substring(0, 7));
+      requiredPeriods.add(
+        date.substring(0, 7)
+      );
+
       return true;
     }
   );
@@ -604,7 +754,9 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
 
   const movementsToDelete = movementTable.rows.filter(
     function(row) {
-      if (!branchIds.has(String(row.branch_id || ''))) {
+      if (
+        !branchIds.has(String(row.branch_id || ''))
+      ) {
         return false;
       }
 
@@ -614,7 +766,10 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
 
       if (!date || date >= cutoffDate) return false;
 
-      requiredPeriods.add(date.substring(0, 7));
+      requiredPeriods.add(
+        date.substring(0, 7)
+      );
+
       return true;
     }
   );
@@ -646,7 +801,10 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
       return false;
     }
 
-    requiredPeriods.add(date.substring(0, 7));
+    requiredPeriods.add(
+      date.substring(0, 7)
+    );
+
     return true;
   });
 
@@ -665,7 +823,10 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
       return false;
     }
 
-    requiredPeriods.add(date.substring(0, 7));
+    requiredPeriods.add(
+      date.substring(0, 7)
+    );
+
     return true;
   });
 
@@ -708,22 +869,30 @@ function dataRetentionBuildCleanupPlan_(restaurantId) {
 
       const linkedOrders = sessionOrders.filter(
         function(link) {
-          return String(link.table_session_id || '') === sessionId;
+          return String(
+            link.table_session_id || ''
+          ) === sessionId;
         }
       );
 
       return linkedOrders.every(function(link) {
-        return orderIds.has(String(link.order_id || ''));
+        return orderIds.has(
+          String(link.order_id || '')
+        );
       });
     }
   );
 
   rowsToDelete.TableSessions = sessionsToDelete.map(
     function(row) {
-      const date = dataRetentionDateText_(row.closed_at);
+      const date = dataRetentionDateText_(
+        row.closed_at
+      );
 
       if (date) {
-        requiredPeriods.add(date.substring(0, 7));
+        requiredPeriods.add(
+          date.substring(0, 7)
+        );
       }
 
       return row.__rowNumber;
@@ -826,7 +995,9 @@ function dataRetentionCleanupRead_(
 
   if (!sheet) {
     if (required) {
-      throw new Error('ไม่พบชีต ' + sheetName);
+      throw new Error(
+        'ไม่พบชีต ' + sheetName
+      );
     }
 
     return {
@@ -933,14 +1104,22 @@ function dataRetentionVerifyArchives_(
         /PDF=([A-Za-z0-9_-]+)/
       );
 
-      const excelId = String(row.file_id || '').trim();
+      const excelId = String(
+        row.file_id || ''
+      ).trim();
+
       const pdfId = pdfMatch ? pdfMatch[1] : '';
 
       if (!excelId || !pdfId) return;
 
       try {
-        const excelFile = DriveApp.getFileById(excelId);
-        const pdfFile = DriveApp.getFileById(pdfId);
+        const excelFile = DriveApp.getFileById(
+          excelId
+        );
+
+        const pdfFile = DriveApp.getFileById(
+          pdfId
+        );
 
         if (
           excelFile.isTrashed() ||
@@ -980,7 +1159,10 @@ function dataRetentionVerifyArchives_(
  * DELETE ROWS BOTTOM-UP.
  * Groups adjacent row numbers to reduce Spreadsheet calls.
  */
-function dataRetentionDeleteRows_(sheet, rowNumbers) {
+function dataRetentionDeleteRows_(
+  sheet,
+  rowNumbers
+) {
   const rows = Array.from(
     new Set(rowNumbers)
   ).filter(function(row) {
@@ -999,6 +1181,7 @@ function dataRetentionDeleteRows_(sheet, rowNumbers) {
     if (rows[i] === start - 1) {
       start = rows[i];
       count++;
+
     } else {
       sheet.deleteRows(start, count);
       deleted += count;
@@ -1017,6 +1200,9 @@ function dataRetentionDeleteRows_(sheet, rowNumbers) {
 
 /**
  * WRITE CLEANUP AUDIT LOG.
+ *
+ * Every call creates a new record:
+ * STARTED / PROGRESS / SUCCESS / PARTIAL / FAILED
  */
 function dataRetentionWriteCleanupLog_(
   ss,
@@ -1027,35 +1213,56 @@ function dataRetentionWriteCleanupLog_(
   totalDeleted,
   status
 ) {
-  const sheet = ss.getSheetByName('SystemLogs');
+  const sheet = ss.getSheetByName(
+    'SystemLogs'
+  );
 
   if (!sheet) {
-    throw new Error('ไม่พบชีต SystemLogs');
+    throw new Error(
+      'ไม่พบชีต SystemLogs'
+    );
+  }
+
+  const lastColumn = sheet.getLastColumn();
+
+  if (lastColumn < 1) {
+    throw new Error(
+      'ชีต SystemLogs ไม่มีหัวคอลัมน์'
+    );
   }
 
   const headers = sheet.getRange(
     1,
     1,
     1,
-    sheet.getLastColumn()
+    lastColumn
   ).getValues()[0].map(function(value) {
     return String(value || '').trim();
   });
 
   const record = {
     log_id: Utilities.getUuid(),
+
     event_type: 'DATA_RETENTION_CLEANUP',
+
     module_name: 'DATA_RETENTION',
+
     reference_id: restaurantId,
+
     message: JSON.stringify({
       status: status,
+
       cutoffDate: plan
         ? plan.policy.cutoffDate
         : '',
+
       totalDeleted: totalDeleted,
+
       deleted: deleted
     }),
+
     created_at: new Date(),
+
     actor_user_id: String(
       session.user.userId ||
       session.user.username ||
@@ -1071,5 +1278,6 @@ function dataRetentionWriteCleanupLog_(
   });
 
   sheet.appendRow(values);
+
   SpreadsheetApp.flush();
 }
